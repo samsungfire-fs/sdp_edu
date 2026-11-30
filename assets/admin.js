@@ -520,16 +520,17 @@
   }
   function cstOf(key, prefix){
     if (!CST.s) return null;
-    var o = { views: 0, downs: 0 };
-    Object.keys(CST.s).forEach(function(k){ if (k === key || (prefix && k.indexOf(key + "/") === 0)){ o.views += CST.s[k].views || 0; o.downs += CST.s[k].downs || 0; } });
+    var o = { views: 0, downs: 0, bv: 0 };
+    Object.keys(CST.s).forEach(function(k){ if (k === key || (prefix && k.indexOf(key + "/") === 0)){ var c = CST.s[k]; o.views += c.views || 0; o.downs += c.downs || 0; o.bv += c.bv != null ? c.bv : (c.views || 0); } });
     return o;
   }
   function fmtK(n){ n = n || 0; if (n >= 10000){ var x = Math.round(n / 1000) / 10; return (x % 1 ? x.toFixed(1) : String(x)) + "만"; } return nf(n); }
   var IC_DN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>';
   function statLine(st, noV){
     if (!st && CST.busy) return '<div class="sl"><span class="sl-ld">세는 중…</span></div>';   /* #103 숫자 받는 동안 */
-    var v = st ? st.views : null, d = st ? st.downs : null, t = function(x){ return x == null ? "—" : fmtK(x); };
-    return '<div class="sl">' + (noV ? '' : '<span title="조회수" aria-label="조회 ' + t(v) + '회">' + IC.eye + t(v) + '</span>') +
+    /* v34 #283 조회수 = 사이트에 보이는 숫자(실제 + 보정) · 뒤에 흐린 '실제 N'(보정 뺀 값) — 관리자 모두 */
+    var v = st ? (st.bv != null ? st.bv : st.views) : null, rv = st ? st.views : null, d = st ? st.downs : null, t = function(x){ return x == null ? "—" : fmtK(x); };
+    return '<div class="sl">' + (noV ? '' : '<span title="조회수(사이트에 보이는 숫자)" aria-label="조회 ' + t(v) + '회, 실제 ' + t(rv) + '회">' + IC.eye + t(v) + (st ? '<span class="vreal" title="실제 조회수(보정 뺀 값)">실제 ' + t(rv) + '</span>' : '') + '</span>') +
       '<span title="다운로드 수(교육자료 받은 횟수 합)" aria-label="다운로드 ' + t(d) + '회">' + IC_DN + t(d) + '</span></div>';
   }
   function whoLine(html){ return '<div class="wh">' + IC_CLK + html + '</div>'; }
@@ -1741,6 +1742,12 @@
       showLast(newCommit.committer && newCommit.committer.date); Deploy.expect(newCommit.sha);
       if (blank) data.videos = data.videos.filter(function(v){ return v.id; });
       var items = auditItems(before, out, rout);
+      /* v34 #282 조회수 보정: 이번에 처음 공개된 강의 = 새 강의(올린 시각 = 지금)로 창구에 등록 — 이미 등록된 강의는 창구가 그대로 둠 */
+      try {
+        var bk = out.videos.filter(function(v){ if (!v.id || v.visible === false) return false; var b = (before.v && before.v.videos || []).filter(function(x){ return x.id === v.id; })[0]; return !b || b.visible === false; })
+          .map(function(v){ return "v:" + v.id; });
+        if (bk.length && GATE_URL && adminSes && adminSes.sid) gateFetch({ action:"boostNew", sid: adminSes.sid, keys: bk }).catch(function(){});
+      } catch (er) {}
       data.videos.forEach(function(v){ v._oid = v.id; }); rdata.months.forEach(function(m){ m._oym = m.ym; });
       render(); updateSaveBar(); Audit.add(items);
       if (opts.msg) toastAct(opts.msg + " · 1~2분 뒤 사이트에 반영돼요", opts.undo);
@@ -2625,6 +2632,7 @@
         if (!r.ok){ kmsg("admMsg", "er", "목록을 불러오지 못했어요."); return; }
         lastList = r.admins; keys = r.keys || {}; drawAdmins();
         $("keepRule").value = r.keepRule || "today";
+        bstLoad();
         $("ghMask").textContent = keys.gh || "없음"; $("apiMask").textContent = keys.api || "없음";
       }).catch(function(){ kmsg("admMsg", "er", "목록을 불러오지 못했어요."); });
     }
@@ -2639,6 +2647,28 @@
         if (!r.ok) throw new Error(r.error);
         lastList = r.admins; drawAdmins(); kmsg("admMsg", "ok", "초기화했어요. 처음 비밀번호 0000을 그 사람에게 알려 주세요.");
       }).catch(function(){ drawAdmins(); kmsg("admMsg", "er", "초기화하지 못했어요."); });
+    });
+    /* v34 #282 · #284 🔒 조회수 보정 칸(마스터만) */
+    var BST = null;
+    function bstPaint(){
+      if (!BST) return;
+      $("bstOn").setAttribute("aria-checked", !!BST.on);
+      [["bstBase", "base"], ["bstM1", "m1"], ["bstM2", "m2"], ["bstM3", "m3"]].forEach(function(x){ if (document.activeElement !== $(x[0])) $(x[0]).value = BST[x[1]]; });
+    }
+    function bstLoad(){ gateFetch({ action:"boostGet", sid: adminSes.sid }).then(function(r){ if (r.ok){ BST = r.cfg; bstPaint(); } }).catch(function(){}); }
+    function bstSave(part, msg){
+      var b = $("bstSave"); b.disabled = true; $("bstOn").disabled = true;
+      gateFetch({ action:"boostSet", sid: adminSes.sid, cfg: part }).then(function(r){
+        b.disabled = false; $("bstOn").disabled = false;
+        if (!r.ok) throw new Error(r.error);
+        BST = r.cfg; bstPaint(); kmsg("bstMsg", "ok", msg);
+      }).catch(function(){ b.disabled = false; $("bstOn").disabled = false; bstPaint(); kmsg("bstMsg", "er", "저장하지 못했어요. 숫자를 확인하고 잠시 뒤 다시 해 주세요."); });
+    }
+    $("bstOn").addEventListener("click", function(){ var on = this.getAttribute("aria-checked") !== "true"; this.setAttribute("aria-checked", on); bstSave({ on: on }, on ? "조회수 보정을 켰어요. 10분마다 조금씩 늘어나요." : "조회수 보정을 껐어요. 지금 숫자에서 멈춰요."); });
+    $("bstSave").addEventListener("click", function(){
+      var c = { base: +$("bstBase").value, m1: +$("bstM1").value, m2: +$("bstM2").value, m3: +$("bstM3").value }, bad = Object.keys(c).filter(function(k){ return !(c[k] >= 0) || $("bst" + (k === "base" ? "Base" : k.toUpperCase())).value === ""; });
+      if (bad.length){ kmsg("bstMsg", "er", "숫자를 모두 넣어 주세요(0 이상)."); return; }
+      bstSave(c, "저장했어요. 바꾼 값은 앞으로 새로 올리는 강의 · 늘어나는 몫에만 적용돼요.");
     });
     $("keepRule").addEventListener("change", function(){
       var v = this.value;

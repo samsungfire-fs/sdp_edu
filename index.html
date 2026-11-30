@@ -11,7 +11,7 @@
 <meta property="og:site_name" content="영업개발파트 교육 자료">
 <meta property="og:description" content="강의 영상을 보고, 현장에서 바로 쓰는 교육자료를 내려받으세요.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://samsungfire-fs.github.io/sdp_edu/assets/og-home.jpg">
+<meta property="og:image" content="https://samsungfire-fs.github.io/sdp_edu/assets/og-image-1200x630.png?v=20261130">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -45,7 +45,7 @@
 <!-- #268 사번 로그인 배너 SALES DEVELOPMENT DEPARTMENT 그림 — 첫 화면부터 보이게 미리 받음(휴대폰 = 자간 .22em 그림) -->
 <link rel="preload" href="assets/ci-sdp-w.png?v=1" as="image" media="(min-width:641px)">
 <link rel="preload" href="assets/ci-sdp-w-mo.png?v=1" as="image" media="(max-width:640px)">
-<link rel="stylesheet" href="assets/site.css?v=20261130a">
+<link rel="stylesheet" href="assets/site.css?v=20261130d">
 </head>
 <body>
 
@@ -599,7 +599,9 @@
     if (!all.length){
       L = null;
       lastList = menuUrl(r.m);
-      $("app").innerHTML = '<section class="list-page">' + emptyBox(IC.video, "아직 등록된 강의가 없어요", "강의가 올라오면 여기에서 바로 보고 자료를 받을 수 있어요.") + '</section>';
+      /* #279 ① 메뉴에 강의가 없을 때: 제목 '메뉴 이름 0'(검색칸 없음) + 빈 카드 — 상품연구 빈 화면과 같은 틀 */
+      $("app").innerHTML = '<section class="list-page" aria-labelledby="listH"><div class="list-head"><h1 id="listH">' + esc(r.m === "all" ? "전체 강의" : SC.catLabel(r.m)) + ' <span class="num zero">0</span></h1></div>' +
+        emptyBox(IC.video, "아직 등록된 강의가 없어요", "강의가 올라오면 여기에서 바로 보고 자료를 받을 수 있어요.") + '</section>';
       return menuUrl(r.m);
     }
     var title = r.m === "all" ? "전체 강의" : SC.catLabel(r.m);
@@ -984,7 +986,7 @@
     if (!LT){ reveal(".watch .comments, .watch .others"); playLr($("app")); }
     else { LT.v = v; ytWire(document.querySelector(".watch .player")); }
     if (!LT){ var yf = document.querySelector(".watch .player iframe"); if (yf){ ytHoldStart(); yf.addEventListener("load", function(){ setTimeout(ytHoldEnd, 800); }, { once: true }); ytWire(document.querySelector(".watch .player")); } }
-    track("siteView", "v:" + v.id);
+    track("siteView", "v:" + v.id); vwOpen("v:" + v.id);
   }
   function ytFrame(v){
     return '<iframe src="https://www.youtube-nocookie.com/embed/' + esc(v.id) + '?rel=0&playsinline=1&modestbranding=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin) + '" title="' + esc(v.title || "강의 영상") + '" ' +
@@ -1377,8 +1379,12 @@
   function sesFrom(r){ return { t: r.t, s: r.sabun, n: r.name, a: r.admin ? 1 : 0, m: r.master ? 1 : 0, e: r.exp, k: r.key }; }
   function renew(){
     if (!live() || !GATE || !SES.a) return;
+    var cur = sesRaw(); if (!cur || cur.t !== SES.t) return;   /* 다른 탭에서 로그아웃했으면 늘리지 않음 */
     var k = "sdp-renew", last = +(lsGet(k) || 0); if (Date.now() - last < 3600 * 1000) return; lsSet(k, String(Date.now()));
-    gate({ action: "siteRenew", t: SES.t }).then(function(r){
+    var t0 = SES.t;
+    gate({ action: "siteRenew", t: t0 }).then(function(r){
+      /* 11-30 사용자: 로그아웃 → 새로고침했더니 다시 로그인됨 — 답을 기다리는 사이 로그아웃(또는 다른 사번으로 로그인)했으면 그 답은 버림 */
+      var now = sesRaw(); if (!SES || SES.t !== t0 || !now || now.t !== t0) return;
       if (r.ok && r.t && r.exp && r.key){ SES = sesFrom(r); sesSet(SES); paintWho(); }   /* 빈 답이면 지금 로그인 그대로 */
       else if (r.error === "nosession"){ sesSet(null); SES = null; showLogin(""); }
     }).catch(function(){});
@@ -1434,10 +1440,20 @@
     if (!(SES && (SES.a || SES.m))) return "";
     return '<span class="act-sep" aria-hidden="true"></span><a class="ab an rp press" href="' + ROOT + 'admin.html#/analytics/' + encodeURIComponent(key) + '" target="_blank" rel="noopener" title="관리자 페이지 분석에서 이 ' + what + '를 새 탭으로 열어요" aria-label="분석 보기 (관리자 페이지 새 탭)">' + IC.chart + '분석 보기<span class="ext">' + IC.ext + '</span></a>';
   }
+  /* #281 (11-30) #277 취소 — 조회수 · 받은 사람 수는 다시 모두에게. #283 관리자 사번이면 강의 페이지 정보 줄에 '· 실제 N'(보정 뺀 값, 창구가 관리자에게만 보냄) */
+  function rvHtml(k){ return isAdm() && STATS && STATS.real ? '<span class="vreal" title="실제 조회수(보정 뺀 값)">실제 ' + fmtN(STATS.real[k] || 0) + '</span>' : ''; }
   function vwHtml(id){
     if (!LOCKED) return "";
     var k = "v:" + id, n = STATS ? (STATS.views[k] || 0) : 0;
-    return '<span class="vw" data-vw="' + esc(k) + '"' + (STATS ? '' : ' hidden') + '>' + IC.eye + '<span>조회 ' + fmtN(n) + '</span></span>';
+    return '<span class="vw" data-vw="' + esc(k) + '"' + (STATS ? '' : ' hidden') + '>' + IC.eye + '<span>조회 ' + fmtN(n) + '</span>' + rvHtml(k) + '</span>';
+  }
+  /* #282 실제 1명 = +1: 강의를 연 화면은 열 때 받은 숫자를 쓰고, 이 조회가 세지면(일반 회원) 그 화면만 +1 — 그 사이 보정이 늘어도 이 화면 숫자는 안 바뀜 */
+  function vwOpen(k){
+    var el = document.querySelector('.lec-meta [data-vw="' + k + '"]');
+    if (live() && !SES.a && STATS){ STATS.views[k] = (STATS.views[k] || 0) + 1; }
+    if (!el) return;
+    if (STATS){ el.querySelector("span").textContent = "조회 " + fmtN(STATS.views[k] || 0); el.hidden = false; el.dataset.fix = "1"; }
+    else el.dataset.lec = "1";   /* 숫자를 아직 못 받았으면 처음 받은 값으로 채운 뒤 고정 */
   }
   function dnHtml(key){
     if (!LOCKED || !key) return "";
@@ -1447,15 +1463,22 @@
   function privTag(){ return '<span class="priv" aria-hidden="true"><span>' + IC.lock + '비공개 · 관리자에게만 보여요</span></span>'; }
   function paintStats(){
     if (!STATS) return;
-    document.querySelectorAll("[data-vw]").forEach(function(el){ el.hidden = false; var n = fmtN(STATS.views[el.dataset.vw] || 0); if (el.classList.contains("vw2")) el.firstChild.textContent = "조회 " + n + "회"; else el.lastChild.textContent = "조회 " + n; });
+    document.querySelectorAll("[data-vw]").forEach(function(el){
+      if (el.dataset.fix) return;   /* #282 강의를 연 화면 = 열 때 숫자 그대로 */
+      el.hidden = false; var k = el.dataset.vw, n = fmtN(STATS.views[k] || 0);
+      if (el.classList.contains("vw2")) el.firstChild.textContent = "조회 " + n + "회";
+      else { el.querySelector("span").textContent = "조회 " + n; var rv = el.querySelector(".vreal"), h = rvHtml(k); if (rv) rv.remove(); if (h) el.insertAdjacentHTML("beforeend", h); }
+      if (el.dataset.lec) el.dataset.fix = "1";
+    });
     document.querySelectorAll("[data-dn]").forEach(function(el){ el.hidden = false; el.lastChild.textContent = fmtN(STATS.downs[el.dataset.dn] || 0) + "명"; });
   }
   function loadStats(){
     if (!live()) return Promise.resolve();
     /* 11-12 속도: 마지막으로 받은 조회수 · 받은 사람 수를 먼저 보여 주고, 최신은 뒤에서 */
-    if (!STATS){ try { var c = JSON.parse(lsGet("sdp-stats") || "null"); if (c && c.views){ STATS = c; paintStats(); } } catch(e){} }
+    if (!STATS){ try { var c = JSON.parse(lsGet("sdp-stats") || "null"); if (c && c.views){ if (!isAdm()) delete c.real; STATS = c; paintStats(); } } catch(e){} }
     return gate({ action:"siteStats", t: SES.t }).then(function(r){
-      if (r.ok){ STATS = { views: r.views || {}, downs: r.downs || {} }; paintStats(); lsSet("sdp-stats", JSON.stringify(STATS)); }
+      if (!live()) return;   /* 답을 기다리는 사이 로그아웃 */
+      if (r.ok && r.views){ STATS = { views: r.views || {}, downs: r.downs || {} }; if (r.real && isAdm()) STATS.real = r.real; paintStats(); lsSet("sdp-stats", JSON.stringify(STATS)); }
       else if (r.error === "nosession"){ sesSet(null); SES = null; showLogin(""); }
     }).catch(function(){});
   }
@@ -1531,7 +1554,7 @@
   heroW(); window.addEventListener("resize", heroW);
   function headKeyOf(r){
     if (!r) return "all";
-    if (r.v){ var v = (DATA.videos || []).filter(function(x){ return x.id === r.v; })[0]; return v ? SC.catOf(v) : ""; }
+    if (r.v){ var v = (DATA.videos || []).filter(function(x){ return x.id === r.v; })[0]; return v ? SC.catOf(v) : ((DATA.videos || []).length ? "all" : ""); }   /* #279 ② 강의를 찾을 수 없어요 = 홈 배너 */
     if (r.r) return "research";
     return r.m || "all";
   }
@@ -1779,7 +1802,7 @@
   /* #191 로그아웃 새 전환 = PC · 태블릿 · 휴대폰 모두(좁은 강의 · 자료 페이지는 배너가 달라서 예전 방식) */
   function lgoAll(){ var B = document.body; return !REDUCE && !!$("hero").animate && !(NARROW && NARROW.matches && (B.classList.contains("watch-page") || B.classList.contains("back-page"))); }
   var lgoBusy = false;   /* #189 전환 중 뒤로 가기로 홈에 못 돌아가게 */
-  function doLogout(){ onSend("bye"); if (lgoMob()) mmGhost(); MM.close(true); sesSet(null); SES = null; STATS = null; logoutTrans(); }   /* 세션은 누르자마자 지움, 전환은 그 위에서 */
+  function doLogout(){ onSend("bye"); if (lgoMob()) mmGhost(); MM.close(true); sesSet(null); SES = null; STATS = null; lsSet("sdp-stats", null); logoutTrans(); }   /* 세션은 누르자마자 지움, 전환은 그 위에서 */
   /* #170 로그아웃 → 로그인 화면(로그인 → 홈을 거꾸로, cubic-bezier(.2,.8,.2,1)):
      0~120 로그아웃 눌림 · 0~300 내 정보 줄 · SDP 위로 8px / 메뉴 줄 · ⏸ 아래로 10px 사라짐 · 본문 아래에서 위로 걷힘
      300~1,080 배너 → 460 + 영상 50% 58% → 42% + 로고 묶음 로그인 자리로(×1.065 → 1) · 라이트/다크 버튼 위 18px에서
@@ -2160,7 +2183,7 @@
     var hr = H.getBoundingClientRect(), BH = Math.round(hr.height), kb = kr.getBoundingClientRect(), Y = Math.round(kb.top + kb.height / 2 - hr.top), VW = document.documentElement.clientWidth;
     var D = innerWidth > 980 ? 260 : innerWidth > 640 ? 200 : 140;
     /* 빛 머리 지름: PC 260 · 태블릿 200 · 휴대폰 140 */
-    var EZ_B = "cubic-bezier(.55,0,.2,1)", EZ_O = "cubic-bezier(.16,1,.3,1)", EZ_I = "cubic-bezier(.22,1,.36,1)", EZ_W = "cubic-bezier(.65,0,.35,1)";
+    var EZ_B = "cubic-bezier(.6,0,.2,1)", EZ_O = "cubic-bezier(.16,1,.3,1)", EZ_I = "cubic-bezier(.22,1,.36,1)", EZ_W = "cubic-bezier(.65,0,.35,1)";
     var lay = [], anims = [], done = false, lgC = [], lgT = null;
     /* 11-24 사용자(아이폰 캡처): 인트로 중에 '저장된 암호' 판 · 키패드가 올라옴 → 인트로 동안은 사번 칸을 잠그고(로그인 칸으로 안 보이게 · 누를 수 없게)
        인트로가 끝나 로그인 화면이 뜨면 풀고 칸에 커서 → 그때 키패드 · 자동 완성 판 */
@@ -2190,9 +2213,11 @@
     if (DARK) A(cv, [{ opacity: 1 }, { opacity: 0 }], 1100, 2100, EZ_O);
     else A(cv, [{ transform: "translateY(0px)", offset: 0 }, { transform: "translateY(0px)", offset: 2059 / 2650 }, { transform: "translateY(" + BH + "px)", offset: 2060 / 2650, easing: EZ_W }, { transform: "translateY(" + VH + "px)", offset: 1 }], 0, 2650);   /* #258 덮개 걷힘도 transform으로 */
     /* ② 빛줄기 + 빛 머리 */
-    A(lnIn, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], 300, 1050, EZ_B);
-    A(hd, [{ transform: "translateX(0px)" }, { transform: "translateX(" + VW + "px)" }], 300, 1050, EZ_B);
-    A(hd, [{ opacity: 0, offset: 0 }, { opacity: 0, offset: 299 / 1150 }, { opacity: 1, offset: 300 / 1150 }, { opacity: 1, offset: 1050 / 1150 }, { opacity: 0, offset: 1 }], 0, 1150);   /* 300에 나타나 줄 끝을 따라가고, 오른쪽 끝에 닿자마자 1,050~1,150에 사라짐(#250 ⑱) */
+    /* #280 (11-30) 더 빠르게 '휙': 가로지르는 시간 750 → 450ms(시작 300 → 600, 끝 1,050 그대로 — 뒤 시간은 안 바뀜) · 곡선 (.6,0,.2,1) · 0~600 까만 화면 */
+    A(lnIn, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], 600, 1050, EZ_B);
+    A(lnIn, [{ opacity: 0 }, { opacity: 1 }], 600, 630);   /* 선 600 → 630 나타남 */
+    A(hd, [{ transform: "translateX(0px)" }, { transform: "translateX(" + VW + "px)" }], 600, 1050, EZ_B);
+    A(hd, [{ opacity: 0, offset: 0 }, { opacity: 0, offset: 600 / 1150 }, { opacity: 1, offset: 640 / 1150 }, { opacity: 1, offset: 1050 / 1150 }, { opacity: 0, offset: 1 }], 0, 1150);   /* 600 → 640 나타나 줄 끝을 따라가고, 오른쪽 끝에 닿자마자 1,050~1,150에 사라짐(#250 ⑱) */
     /* ③ 줄이 위아래로 6배 두꺼워지고(1,050~1,200) 1,600까지 사라짐 · 번쩍 */
     A(ln, [{ transform: "scaleY(1)", opacity: 1, offset: 0 }, { transform: "scaleY(6)", offset: 150 / 550 }, { transform: "scaleY(6)", opacity: 0, offset: 1 }], 1050, 1600);
     A(fl, [{ opacity: 0, offset: 0 }, { opacity: .85, offset: 100 / 600 }, { opacity: 0, offset: 1 }], 1050, 1650);

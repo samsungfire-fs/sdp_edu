@@ -2431,3 +2431,12 @@ body{overflow-x:clip}
 .g-log .t3, .tr.g-log.grp > span:not(:nth-child(3)), .tr.g-log.grp > span .t2{color:var(--k-t3)}
 .g-log .nowrap{white-space:nowrap}
 .tr.g-log > span:first-child{white-space:nowrap}   /* #275 ㊱ 날짜시각 칸은 한 줄 */
+
+/* ===== v34 #283 (11-30) 강의 관리 목록 · 카드: 조회수 뒤 흐린 '실제 N'(보정 뺀 값) — 관리자 모두 ===== */
+.sl .vreal{color:var(--k-t3); font-size:11.5px; font-weight:500; margin-left:0; white-space:nowrap}
+.sl .vreal::before{content:"·"; margin:0 5px 0 0; opacity:.7}
+/* #282 🔒 마스터 설정 '조회수 보정' 칸 */
+#boostBox .bst-n{width:110px; height:40px; border-radius:10px; font-size:15px; text-align:right; padding:0 12px; flex:none}
+#boostBox .k-kv{gap:16px}
+#boostBox .bst-act{display:flex; justify-content:flex-end; margin-top:4px}
+#app .lrow .sl .vreal{gap:0}
