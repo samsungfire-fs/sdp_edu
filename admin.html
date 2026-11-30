@@ -14,8 +14,8 @@
 <!-- #126 모든 글자 = 삼성금융서체(SFN) -->
 <link rel="preload" href="assets/sfn400.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/sfn700.woff2?v=2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=20261126b">
-<link rel="stylesheet" href="assets/admin.css?v=20261126a">
+<link rel="stylesheet" href="assets/site.css?v=20261130a">
+<link rel="stylesheet" href="assets/admin.css?v=20261130b">
 </head>
 <body>
 <script>/* 11-12: 저장된 관리자 로그인이 있으면 처음부터 관리자 화면으로 그림('확인 중' 화면 없이). 확인은 admin.js가 뒤에서 */(function(){try{var k="sdp-admin-sid",o=JSON.parse(localStorage.getItem(k)||sessionStorage.getItem(k)||"null"),n=new Date(Date.now()+324e5).toISOString().slice(0,19);if(o&&o.sid&&o.p&&localStorage.getItem("sdp-gate-url")&&!(o.exp&&String(o.exp).slice(0,19)<=n))document.body.classList.add("authed")}catch(e){}})();</script>
@@ -218,13 +218,13 @@
           <div class="k-msg er" id="syncFail" hidden></div>
           <div class="k-kv"><span>마지막 갱신</span><span class="k-row k-g8"><b class="k-val" id="syncLast">–</b><span class="k-pill" id="syncLastPill" hidden></span></span></div>
           <div id="syncStamps"></div>
-          <div class="k-kv"><span>자동 갱신 <span class="k-t3">· 매일 새벽 5시</span></span><button type="button" class="k-sw" role="switch" id="syncAuto" aria-checked="false" aria-label="자동 갱신"></button></div>
+          <div class="k-kv"><span>자동 갱신 <span class="k-t3">· 1시간마다(매시 정각)</span></span><button type="button" class="k-sw" role="switch" id="syncAuto" aria-checked="false" aria-label="자동 갱신"></button></div>
           <div class="k-row"><button type="button" class="k-btn k-btn3 sm k-grow rp" id="syncDry" title="명단을 받아서 인원수만 보여 줘요. 실제 명단은 바뀌지 않아요."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>미리 확인</button><button type="button" class="k-btn sm k-grow rp" id="syncGo" title="받은 명단으로 실제로 바꿔요."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>지금 갱신</button></div>
           <div class="k-msg" id="syncMsg" role="status" hidden></div>
           <ul class="k-note sync-help">
             <li><b>미리 확인</b> 명단을 받아서 인원수만 보여 줘요. 실제 명단은 바뀌지 않아요.</li>
             <li><b>지금 갱신</b> 받은 명단으로 실제로 바꿔요. 새 사번은 바로 로그인할 수 있어요.</li>
-            <li><b>안전장치</b> 받아 온 정상 회원이 어제의 절반도 안 되면 잘못 받은 걸로 보고, 어제 명단을 그대로 써요.</li>
+            <li><b>안전장치</b> 받아 온 정상 회원이 바로 전 갱신의 절반보다 적으면 잘못 받은 걸로 보고, 바로 전 명단을 그대로 둬요.</li>
           </ul>
           <button type="button" class="k-lnk k-tog" id="syncTraceBtn" aria-expanded="false" hidden>자세히 보기 (개발팀 전달용) <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
           <div class="k-trace" id="syncTrace" hidden><pre class="k-mono" id="syncTraceText"></pre>
@@ -313,7 +313,7 @@
       <!-- 회원 관리 (P7) -->
       <div class="spage memv">
         <div class="ph"><h1 class="k-h1">회원 관리</h1>
-          <p class="k-lead">세일즈온 사번 목록의 회원 명단이에요.<br>이름 · 소속 · 가입상태는 세일즈온 어드민에서 매일 가져와서 여기서는 고칠 수 없어요.</p>
+          <p class="k-lead">세일즈온 사번 목록의 회원 명단이에요.<br>이름 · 소속 · 가입상태는 세일즈온 어드민에서 1시간마다 가져와서 여기서는 고칠 수 없어요.</p>
           <div class="meta" id="memMeta"></div></div>
         <div class="mt" id="memTabs" role="tablist" aria-label="회원 구분"><button type="button" role="tab" data-tab="all" aria-selected="true">전체<b id="mtAll"></b></button><button type="button" role="tab" data-tab="normal" aria-selected="false">정상 회원<b id="mtN"></b></button><button type="button" role="tab" data-tab="abnormal" aria-selected="false">비정상 회원<b id="mtA"></b></button><button type="button" role="tab" data-tab="nosabun" aria-selected="false">사번 없음<b id="mtS"></b></button></div>
         <div class="k-msg wa" id="memNoLog" hidden></div>
@@ -353,6 +353,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="assets/common.js?v=20261124e"></script>
-<script src="assets/admin.js?v=20261126a"></script>
+<script src="assets/admin.js?v=20261130b"></script>
 </body>
 </html>

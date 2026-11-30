@@ -45,7 +45,7 @@
 <!-- #268 사번 로그인 배너 SALES DEVELOPMENT DEPARTMENT 그림 — 첫 화면부터 보이게 미리 받음(휴대폰 = 자간 .22em 그림) -->
 <link rel="preload" href="assets/ci-sdp-w.png?v=1" as="image" media="(min-width:641px)">
 <link rel="preload" href="assets/ci-sdp-w-mo.png?v=1" as="image" media="(max-width:640px)">
-<link rel="stylesheet" href="assets/site.css?v=20261126b">
+<link rel="stylesheet" href="assets/site.css?v=20261130a">
 </head>
 <body>
 
@@ -2107,7 +2107,7 @@
     var KAKAO = SC.inApp && SC.inApp() === "kakao" ? '<p class="lg-kakao"><span>카카오톡 안에서 열면 창을 닫을 때 로그인이 풀릴 수 있어요.</span>' +
       '<a class="rp" href="kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href) + '">기본 브라우저로 열기 ↗</a></p>' : '';
     var NOTES = '<ul class="lg-notes"><li><span class="mk" aria-hidden="true">※</span><span><span class="t">본 페이지는 삼성화재금융서비스 RC 전용입니다.</span><br><span class="nw">RC가 아닌 사람에게</span> <span class="nw">링크나 내용을 공유하는 것을 금지합니다.</span></span></li>' +
-      '<li><span class="mk" aria-hidden="true">※</span><span><span class="t">사번 업데이트는 실시간이 아닙니다.</span><br><span class="nw">사번 부여 후 1~2일 소요될 수 있습니다.</span></span></li></ul>';
+      '<li><span class="mk" aria-hidden="true">※</span><span><span class="t">사번 업데이트는 실시간이 아닙니다.</span><br><span class="nw">세일즈온 사번 부여 후 로그인까지 약간의 시간이 필요합니다.</span></span></li></ul>';
     /* #127 로그인 = 위 배너(#hero: 같은 영상 · 흰 로고 · 메뉴 이름 줄, 라이트/다크 두 칸은 배너 오른쪽 위) + 아래 카드(제목 = 글자 '교육 자료실') */
     $("heroMenus").innerHTML = MN;
     $("app").innerHTML = '<div class="lg lg2">' +

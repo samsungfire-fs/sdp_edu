@@ -2978,7 +2978,8 @@
     function sum(id, cls, text){ $(id).innerHTML = text ? (cls ? '<span class="k-dot ' + cls + '"></span>' : '') + '<span>' + esc(text) + '</span>' : ""; }
     function todayKst(){ var d = new Date(Date.now() + 9 * 3600 * 1000); return d.toISOString().slice(0, 10); }
     function hm(s){ var m = /T(\d\d:\d\d)/.exec(s || ""); return m ? m[1] : ""; }
-    function addHour(s){ var t = Date.parse(String(s).slice(0, 19) + "+09:00"); if (isNaN(t)) return ""; var d = new Date(t + 3600 * 1000 + 9 * 3600 * 1000); return z2(d.getUTCHours()) + ":" + z2(d.getUTCMinutes()); }
+    function nextHour(){ var d = new Date(Date.now() + 9 * 3600 * 1000); return z2((d.getUTCHours() + 1) % 24) + ":00"; }   /* #273 다음 정각(한국 시각) */
+  function addHour(s){ var t = Date.parse(String(s).slice(0, 19) + "+09:00"); if (isNaN(t)) return ""; var d = new Date(t + 3600 * 1000 + 9 * 3600 * 1000); return z2(d.getUTCHours()) + ":" + z2(d.getUTCMinutes()); }
     var TEST = {
       ok: ["ok", "접속 성공"],
       badcred: ["er", "아이디나 비밀번호가 맞지 않아요"],
@@ -3033,7 +3034,7 @@
         (ns.bad ? "<br>8자리가 아닌 값 " + ns.bad + "개는 무시" : "") + (ns.dup ? "<br>회원 탭에 이미 있는 사번 " + ns.dup + "개는 회원 탭 우선" : "") + "<br>시트 '사번 없음' 탭에 있어요" : "";
       $("syncLast").textContent = L ? fmtAt(L.at) : "아직 안 받음";
       var lp = $("syncLastPill"); lp.hidden = !L; if (L){ lp.className = "k-pill " + (L.ok ? "ok" : "er"); lp.innerHTML = L.ok ? K.ck + "성공" : "실패"; }
-      kmsg("syncFail", "er", L && !L.ok ? K.alert + "<span><b>" + esc(fmtAt(L.at)) + " 갱신 실패</b><br>" + esc(L.msg || "명단을 받지 못했어요.") + " 어제 명단을 그대로 쓰고 있" + (sy.retry ? "고, " + addHour(L.at) + "에 한 번 더 해요." : "어요.") + "</span>" : "");
+      kmsg("syncFail", "er", L && !L.ok ? K.alert + "<span><b>" + esc(fmtAt(L.at)) + " 갱신 실패</b><br>" + esc(L.msg || "명단을 받지 못했어요.") + " 바로 전 명단을 그대로 쓰고 있" + (sy.auto ? "고, " + nextHour() + " 갱신 때 다시 해요." : sy.retry ? "고, " + addHour(L.at) + "에 한 번 더 해요." : "어요.") + "</span>" : "");   /* #273 1시간마다 → 다음 정각 */
       var miss = L && L.admins && L.admins.missed || [];
       kmsg("syncMissed", "wa", miss.length ? K.warn + "<span><b>영업개발파트인데 못 넣은 사람 " + miss.length + "명</b><br>" + miss.map(function(x){ var m = /^(.*?)\((.*)\)$/.exec(x); return esc(m ? m[1] + " — " + m[2] : x); }).join("<br>") + "</span>" : "");
       var sw = $("syncAuto"); sw.setAttribute("aria-checked", !!sy.auto); sw.disabled = sy.auto === null || syncBusy;
@@ -3133,7 +3134,7 @@
           if (j.noSabun) parts.push(noSabunLine(j.noSabun));
           if (A && A.missed && A.missed.length) parts.push("영업개발파트인데 못 넣은 사람: " + A.missed.join(", "));
           kmsg("syncMsg", "ok", K.ok + "<span><b>" + (dry ? "미리 확인" : "갱신했어요") + "</b><br>" + parts.map(esc).join("<br>") + (dry ? "<br>미리 확인이라 실제 명단은 바꾸지 않았어요." : "") + "</span>");
-        } else kmsg("syncMsg", "er", K.alert + "<span>" + esc(j.msg || "명단을 받지 못했어요.") + (dry ? "" : " 시트는 어제 명단 그대로예요.") + " — '자세히 보기'를 복사해 개발팀에 알려 주세요.</span>");
+        } else kmsg("syncMsg", "er", K.alert + "<span>" + esc(j.msg || "명단을 받지 못했어요.") + (dry ? "" : " 시트는 바로 전 명단 그대로예요.") + " — '자세히 보기'를 복사해 개발팀에 알려 주세요.</span>");
         showSyncDiag(info, !j.ok || dry);
         if (!dry) Audit.load();
       }).catch(function(){ kmsg("syncMsg", "er", K.alert + "<span>사번 목록 응답을 받지 못했어요. 잠시 뒤 [사번 명단 · 갱신]을 다시 열어 결과를 확인해 주세요.</span>"); })
@@ -3143,7 +3144,7 @@
       var on = !(st && st.sync && st.sync.auto), sw = $("syncAuto"); sw.disabled = true; sw.setAttribute("aria-checked", on);
       call("syncAuto", { on: on }).then(function(j){
         if (!j.ok) throw new Error(j.error);
-        st = j.status; paint(); kmsg("syncMsg", "ok", on ? "자동 갱신을 켰어요. 매일 새벽 5시에 명단을 받아요." : "자동 갱신을 껐어요.");
+        st = j.status; paint(); kmsg("syncMsg", "ok", on ? "자동 갱신을 켰어요. 1시간마다(매시 정각) 명단을 받아요." : "자동 갱신을 껐어요.");
         Audit.load();
       }).catch(function(){ kmsg("syncMsg", "er", "바꾸지 못했어요. Apps Script에서 setup을 한 번 실행해 권한을 승인해 주세요."); paint(); });
     }
@@ -3438,7 +3439,7 @@
       $("memMeta").className = "meta mbx";
       $("memMeta").innerHTML =
         '<div class="mb"><span class="ic">' + PI.refresh + '</span><span class="k-col"><span class="l1"><i>사번 갱신</i><b>' + (ls ? esc(fmtAt(ls)) : "아직 없음") + '</b></span>' +
-          '<span class="l2">' + (ls ? "세일즈온 사번 목록을 매일 새벽 5시에 가져와요" : "설정 → 사번 명단 · 갱신에서 [지금 갱신]") + '</span></span>' +
+          '<span class="l2">' + (ls ? "세일즈온 사번 목록을 1시간마다(매시 정각) 가져와요" : "설정 → 사번 명단 · 갱신에서 [지금 갱신]") + '</span></span>' +
           '<button type="button" class="slg-btn rp" data-synclog>' + PI.refresh + '갱신 기록' + PI.next + '</button></div>' +
         '<div class="mb hi"><span class="ic">' + PI.cal + '</span><span class="k-col"><span class="l1"><i>통계 기록 시작</i><b>' + (m ? m[1] + "년 " + (+m[2]) + "월 " + (+m[3]) + "일부터" : "아직 없음") + '</b></span>' +
           '<span class="l2">' + (m ? "모든 분석 자료를 카운트하기 시작한 날이에요" : "사이트에 사번 로그인이 붙으면 이날부터 세요") + '</span></span></div>' +
@@ -3800,7 +3801,7 @@
     function n(v, t2){ return '<span class="r' + (t2 ? " t2" : "") + '">' + (v == null ? "—" : nf(v)) + '</span>'; }
     var HEAD = '<div class="tr th g-log" role="row"><span>날짜시각</span><span>방식</span><span>결과</span><span class="r">정상 회원</span><span class="r">비정상 회원</span><span class="r">사번 없음</span><span class="r">새 사번</span><span class="r">실패 사번</span><span>실패 이유 · 변동</span></div>';
     function open(){
-      Modal.show('<div class="lgh"><span class="slg-ic">' + PI.refresh + '</span><div class="k-col slg-t"><h3 id="modalT">사번 갱신 기록</h3><p class="lgs">세일즈온 사번 목록을 가져온 기록이에요 · 최근 것이 위</p></div>' +
+      Modal.show('<div class="lgh"><span class="slg-ic">' + PI.refresh + '</span><div class="k-col slg-t"><h3 id="modalT">사번 갱신 기록</h3><p class="lgs">세일즈온 사번 목록을 1시간마다 가져온 기록이에요 · 최근 것이 위 · 바뀐 것 없는 자동 갱신은 한 줄로 묶어요</p></div>' +
         '<button type="button" class="xx rp" data-close aria-label="닫기">' + IC_X + '</button></div><div class="slg-b"><div class="tbl cards scrollx" id="logTbl" style="--mw:1060px"></div></div>', "logm syncm pv2");
       page = 1; show();
     }
@@ -3819,15 +3820,20 @@
         if (!r.rows.length){ t.innerHTML = emptyHtml("log", "아직 사번 갱신 기록이 없어요.", "사번 명단 · 갱신에서 [지금 갱신]을 누르거나 자동 갱신을 켜면 여기에 쌓여요."); return; }
         rows = r.rows;
         t.innerHTML = HEAD + r.rows.map(function(x, i){
+          /* #273 바뀐 것 없는 자동 갱신 묶음 한 줄: '11.28 06:02 ~ 13:02' · 숫자 · 글자 흐리게 · '8번 · 바뀐 것 없음 (한 줄로 묶음)' */
+          if (x.q) return '<div class="tr g-log grp" role="row"><span class="t3">' + rangeAt(x.at0, x.at) + '</span><span class="t3" data-k="방식">' + esc(x.how) + '</span>' +
+            '<span><span class="k-pill ok s">성공</span></span>' + n(x.normal, 1) + n(x.abnormal, 1) + n(x.nosabun, 1) + '<span class="r t3">0</span><span class="r t3">0</span>' +
+            '<span class="el t3">' + nf(x.n) + '번 · 바뀐 것 없음 (한 줄로 묶음)</span></div>';
           return '<div class="tr g-log' + (x.ok ? '' : ' bad') + '" role="row"><span class="t2">' + esc(fmtAt(x.at, "dot")) + '</span><span class="t2" data-k="방식">' + esc(x.how) + '</span>' +
             '<span>' + (x.ok ? '<span class="k-pill ok s">성공</span>' : '<span class="k-pill er s">실패</span>') + '</span>' +
             (x.ok ? n(x.normal) + n(x.abnormal, 1) + n(x.nosabun, 1) + '<span class="r">' + (x.added == null ? "—" : x.added ? "+" + nf(x.added) : "0") + '</span>' : n(null) + n(null, 1) + n(null, 1) + n(null)) +
             /* 11-24 사용자: 성공한 갱신은 전 갱신과 달라진 것(정상 → 비정상 등, 창구 v27)을 같은 칸에 — 실패 이유가 있으면 그것 먼저 */
             fcell(x, i) + (function(){ var t = x.why || x.ch || "", v = x.why ? t : chShort(t); return '<span class="el' + (!x.why && x.ch ? ' t2' : '') + '" title="' + esc(t) + '">' + esc(v) + '</span>'; })() + '</div>';
-        }).join("") + '<div class="tf"><span>모두 <b>' + nf(r.total) + '</b>번</span>' + pager(r.page, r.total, r.size, "data-lpg") + '</div>';
+        }).join("") + '<div class="tf"><span>' + (r.n30 != null ? '최근 30일 · <b>' + nf(r.n30) + '</b>번' + (r.f30 ? ' (실패 ' + nf(r.f30) + '번)' : '') : '모두 <b>' + nf(r.total) + '</b>번') + '</span>' + pager(r.page, r.total, r.size, "data-lpg") + '</div>';
         LRX(t);   /* #105 창 안 표 처음 나올 때 */
       }).catch(function(){ if (my !== seq || !$("logTbl")) return; $("logTbl").innerHTML = LOADERR; });
     }
+    function rangeAt(a, b){ var A = fmtAt(a, "dot"), B = fmtAt(b, "dot"); return esc(A + " ~ " + (A.slice(0, 5) === B.slice(0, 5) ? B.slice(6) : B)); }   /* #275 ㊱ 묶음은 같은 날짜 안 → 'MM.DD HH:MM ~ HH:MM' 한 줄 */
     /* #269 ㉙ 변동 글: 이름은 3명까지만 쓰고 '외 N명'(칸이 두 줄 넘게 늘지 않게) — 예전 기록(이름 10명 · '외')도 같게. 전체는 칸에 마우스를 올리면(title) */
     function chShort(t){
       return String(t || "").replace(/(\d[\d,]*)명\(([^)]*)\)/g, function(all, n, list){
@@ -3848,7 +3854,9 @@
         '<p class="fp-f">다음 갱신 때 다시 시도해요. 계속 실패하면 <span class="nowrap">소희수 프로에게</span> 알려 주세요.</p>';
       document.body.appendChild(pop); b.setAttribute("aria-expanded", "true");
       var r = b.getBoundingClientRect(), w = Math.min(330, innerWidth - 24);
-      pop.style.width = w + "px"; pop.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.right - w)) + "px"; pop.style.top = (r.bottom + 6) + "px";
+      pop.style.width = w + "px"; pop.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.right - w)) + "px";
+      var ph = pop.offsetHeight;   /* #273 아래가 모자라면 그 줄 위로 */
+      pop.style.top = (r.bottom + 6 + ph > innerHeight - 12 && r.top - 6 - ph >= 12 ? r.top - 6 - ph : r.bottom + 6) + "px";
     });
     window.addEventListener("keydown", function(e){ if (e.key === "Escape" && document.querySelector(".fpop")){ e.stopImmediatePropagation(); e.preventDefault(); closePop(); } }, true);   /* 창보다 먼저: Esc 한 번 = 작은 창만 */
     new MutationObserver(function(){ if ($("modal").hidden) closePop(); }).observe($("modal"), { attributes:true, attributeFilter:["hidden"] });

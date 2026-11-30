@@ -2077,6 +2077,12 @@ body .ath.ath2 .b.t1{font-weight:700 !important}
 .card:has(> .card-body.yt-b), .card:has(> .yt-b){border-bottom-left-radius:0; border-bottom-right-radius:0}
 .ys:has(.new){padding:2px 0 2px 2px; margin-left:-2px; margin-bottom:-2px}
 .new{box-sizing:border-box}
+/* #274 ① NEW 배지 ↔ 옆 글자(조회 · 날짜 · 자료 수 / 연령 · 자료 수) 위아래 가운데 — 글줄 정렬이 아니라 한 줄 flex의 형제(줄 높이 1).
+   디자인의 text-box(대문자 높이로 자르기)는 SFN 글꼴에 대문자 높이 값이 없어 크롬이 0.5em으로 잘라 오히려 어긋남(실측) → 쓰지 않고,
+   SFN 숫자 · 한글 잉크 가운데가 줄 상자 가운데보다 약 0.08em 위라 글자를 .1em 내림(화면 실측: PC · 태블릿 · 휴대폰 모두 1px 안) */
+.ys:has(.new){display:flex; align-items:center}
+.ys:has(.new) > span:not(.new), .ys:has(.new) > i, .ys:has(.new) .vw2 > span, .ys:has(.new) .vw2 > i{line-height:1; position:relative; top:var(--ys-nudge, .1em)}
+.ys .new{height:20px; line-height:1; align-self:center}
 
 /* ===== 11-23 #235 사용자 사이트 메뉴 · 큰 제목 · 칸 제목 약 20% 작게(줄 높이 · 굵기 · 색 · 간격 그대로, 관리자 · 로그인 큰 문구 · 전환 설명 글은 그대로) ===== */
 /* ① 맨 위 메뉴 23 → 19 · 21 → 17 · 17 → 14 */
