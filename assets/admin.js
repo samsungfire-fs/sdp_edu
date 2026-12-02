@@ -509,6 +509,16 @@
   /* #66 목록 카드 셋째 줄: 조회수 · 다운로드 수 (분석과 같은 숫자, 1분 보관) */
   var CST = { s: null, at: 0, busy: false };
   try { var cst0 = JSON.parse(SS.get("sc-cstats") || "null"); if (cst0){ CST.s = cst0.s; CST.at = cst0.at; } } catch(e){}
+  /* v46 12-02 사용자: 조회수 보정의 '올린 때' = 그 강의를 올린 때 — 유튜브에 올린 시각(publishedAt), 없으면 날짜 오전 10시. 오늘 날짜면 보내지 않음(창구가 지금을 올린 때로) */
+  function boostUps(list){
+    var o = {}, today = SC.today();
+    (list || []).forEach(function(v){
+      if (!v.id) return;
+      if (v.publishedAt && String(v.publishedAt).slice(0, 10) !== today) o["v:" + v.id] = v.publishedAt;
+      else if (!v.publishedAt && v.date && v.date !== today && /^\d{4}-\d{2}-\d{2}$/.test(v.date)) o["v:" + v.id] = v.date + "T10:00:00+09:00";
+    });
+    return o;
+  }
   function cstLoad(){
     if (CST.busy || Date.now() - CST.at < 60000 || !(GATE_URL && adminSes && adminSes.sid)) return;
     CST.busy = true;
@@ -517,8 +527,8 @@
       /* v36 12-02 이미 있던 강의도 새 강의 규칙으로: 창구가 아직 모르는 공개 강의(본 사람 0명이라 기록이 없는 것 포함)를 알려 줌 — 이미 등록된 강의는 창구가 그대로 둠. 이 페이지에서 한 번만 */
       try {
         if (!CST.reg && S.v && S.v.videos){ CST.reg = 1;
-          var bk = S.v.videos.filter(function(v){ return v.id && v.visible !== false; }).map(function(v){ return "v:" + v.id; });
-          if (bk.length) gateFetch({ action:"boostNew", sid: adminSes.sid, keys: bk }).catch(function(){ CST.reg = 0; });
+          var pub = S.v.videos.filter(function(v){ return v.id && v.visible !== false; }), bk = pub.map(function(v){ return "v:" + v.id; });
+          if (bk.length) gateFetch({ action:"boostNew", sid: adminSes.sid, keys: bk, ups: boostUps(pub) }).catch(function(){ CST.reg = 0; });
         }
       } catch (er) {}
       try { SS.set("sc-cstats", JSON.stringify({ s: CST.s, at: CST.at })); } catch(e){}
@@ -1755,7 +1765,7 @@
       try {
         var bk = out.videos.filter(function(v){ if (!v.id || v.visible === false) return false; var b = (before.v && before.v.videos || []).filter(function(x){ return x.id === v.id; })[0]; return !b || b.visible === false; })
           .map(function(v){ return "v:" + v.id; });
-        if (bk.length && GATE_URL && adminSes && adminSes.sid) gateFetch({ action:"boostNew", sid: adminSes.sid, keys: bk }).catch(function(){});
+        if (bk.length && GATE_URL && adminSes && adminSes.sid) gateFetch({ action:"boostNew", sid: adminSes.sid, keys: bk, ups: boostUps(out.videos.filter(function(v){ return bk.indexOf("v:" + v.id) >= 0; })) }).catch(function(){});
       } catch (er) {}
       data.videos.forEach(function(v){ v._oid = v.id; }); rdata.months.forEach(function(m){ m._oym = m.ym; });
       render(); updateSaveBar(); Audit.add(items);
