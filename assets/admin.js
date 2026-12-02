@@ -245,7 +245,7 @@
           if (lost) toast("다른 곳에서 바뀐 내용이 있어 최신 목록으로 다시 불러왔어요");
           cacheSave();
         }
-        canSave = true; setConn("ok", "연결됨", (adminSes ? "로그인 " + adminSes.name + (adminSes.master ? "(마스터)" : "") + " · 사번 " + adminSes.sabun + " · 오늘 밤 12시까지\n" : "") + "저장소 " + owner + "/" + repo);
+        canSave = true; setTimeout(boostReg, 0); setConn("ok", "연결됨", (adminSes ? "로그인 " + adminSes.name + (adminSes.master ? "(마스터)" : "") + " · 사번 " + adminSes.sabun + " · 오늘 밤 12시까지\n" : "") + "저장소 " + owner + "/" + repo);
         lastUpdate(); Deploy.start();
         if (apiKey){
           data.videos.forEach(function(v){ v.files.forEach(function(f){ if (f.link.trim()) fetchFile(f, true); }); });
@@ -519,18 +519,22 @@
     });
     return o;
   }
+  /* 12-02 고침: 예전엔 없는 이름(S)을 써서 늘 조용히 건너뛰었음 → 불러온 강의 목록(data)으로. 강의 목록을 다 불러온 뒤 · 숫자를 받은 뒤 둘 다에서 부름(이 페이지에서 한 번) */
+  function boostReg(){
+    try {
+      if (CST.reg || !(GATE_URL && adminSes && adminSes.sid) || !canSave || !data || !data.videos || !data.videos.length) return;
+      CST.reg = 1;
+      var pub = data.videos.filter(function(v){ return v.id && v.visible !== false; }), bk = pub.map(function(v){ return "v:" + v.id; });
+      if (bk.length) gateFetch({ action:"boostNew", sid: adminSes.sid, keys: bk, ups: boostUps(pub) }).then(function(r){ if (r && r.ok && r.moved){ CST.at = 0; cstLoad(); } }).catch(function(){ CST.reg = 0; });
+    } catch (er) {}
+  }
   function cstLoad(){
     if (CST.busy || Date.now() - CST.at < 60000 || !(GATE_URL && adminSes && adminSes.sid)) return;
     CST.busy = true;
     gateFetch({ action:"contentStats", sid: adminSes.sid }).then(function(r){
       CST.busy = false; if (!r.ok) return; CST.s = r.stats || {}; CST.at = Date.now();
       /* v36 12-02 이미 있던 강의도 새 강의 규칙으로: 창구가 아직 모르는 공개 강의(본 사람 0명이라 기록이 없는 것 포함)를 알려 줌 — 이미 등록된 강의는 창구가 그대로 둠. 이 페이지에서 한 번만 */
-      try {
-        if (!CST.reg && S.v && S.v.videos){ CST.reg = 1;
-          var pub = S.v.videos.filter(function(v){ return v.id && v.visible !== false; }), bk = pub.map(function(v){ return "v:" + v.id; });
-          if (bk.length) gateFetch({ action:"boostNew", sid: adminSes.sid, keys: bk, ups: boostUps(pub) }).catch(function(){ CST.reg = 0; });
-        }
-      } catch (er) {}
+      boostReg();
       try { SS.set("sc-cstats", JSON.stringify({ s: CST.s, at: CST.at })); } catch(e){}
       if (document.body.dataset.view === "courses") render();
     }).catch(function(){ CST.busy = false; CST.at = Date.now() - 45000; });
