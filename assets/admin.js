@@ -514,6 +514,13 @@
     CST.busy = true;
     gateFetch({ action:"contentStats", sid: adminSes.sid }).then(function(r){
       CST.busy = false; if (!r.ok) return; CST.s = r.stats || {}; CST.at = Date.now();
+      /* v36 12-02 이미 있던 강의도 새 강의 규칙으로: 창구가 아직 모르는 공개 강의(본 사람 0명이라 기록이 없는 것 포함)를 알려 줌 — 이미 등록된 강의는 창구가 그대로 둠. 이 페이지에서 한 번만 */
+      try {
+        if (!CST.reg && S.v && S.v.videos){ CST.reg = 1;
+          var bk = S.v.videos.filter(function(v){ return v.id && v.visible !== false; }).map(function(v){ return "v:" + v.id; });
+          if (bk.length) gateFetch({ action:"boostNew", sid: adminSes.sid, keys: bk }).catch(function(){ CST.reg = 0; });
+        }
+      } catch (er) {}
       try { SS.set("sc-cstats", JSON.stringify({ s: CST.s, at: CST.at })); } catch(e){}
       if (document.body.dataset.view === "courses") render();
     }).catch(function(){ CST.busy = false; CST.at = Date.now() - 45000; });
