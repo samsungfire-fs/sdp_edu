@@ -148,7 +148,7 @@
     }, true);
     function ask(o){
       open('<span class="mi">' + (o.icon || IC_BIN) + '</span><h3 id="modalT">' + esc(o.title) + '</h3>' + (o.body ? '<p>' + esc(o.body) + '</p>' : '') +
-        '<div class="bt"><button type="button" class="bb g rp" data-close>취소</button><button type="button" class="bb p rp" data-ok>' + esc(o.ok) + '</button></div>', "");
+        '<div class="bt"><button type="button" class="bb g rp" data-close>' + esc(o.cancel || "취소") + '</button><button type="button" class="bb p rp' + (o.danger ? ' er' : '') + '" data-ok>' + esc(o.ok) + '</button></div>', "");
       box.querySelector("[data-ok]").addEventListener("click", function(){ close(); o.onOk(); });
     }
     function howto(){
@@ -286,7 +286,7 @@
       return {
         id: v.id || "", _url: v.id ? "https://youtu.be/" + v.id : "", title: v.title || "", channel: v.channel || "",
         description: v.description || "", duration: v.duration || "", date: v.date || "", _st: v.id ? "ok" : "",
-        category: SC.catOf(v), visible: v.visible !== false, publishedAt: v.publishedAt || "", _oid: v.id || "", tv: v.tv || "",
+        category: SC.catOf(v), visible: v.visible !== false, publishedAt: v.publishedAt || "", pubAt: v.pubAt || "", _oid: v.id || "", tv: v.tv || "",
         files: (v.files || []).map(fileIn)
       };
     }) };
@@ -506,6 +506,122 @@
   function lsw(on, attrs, label){
     return '<button type="button" class="vs lsw' + (on ? " y" : "") + '" role="switch" aria-checked="' + on + '" ' + attrs + ' aria-label="' + (label || "사이트에 공개") + '"><i aria-hidden="true"></i><span class="vs-t">' + (on ? "공개" : "비공개") + '</span></button>';
   }
+  /* ===== #287 (12-02) 공개 예약 — 비공개 강의에 pubAt(시각)을 적어 두면 그 시각부터 사이트에 보임(SC.isPublic). 상태: 공개 · 예약 · 비공개 ===== */
+  var WDK = ["일", "월", "화", "수", "목", "금", "토"];
+  function z2(n){ return (n < 10 ? "0" : "") + n; }
+  function schAt(v){ var t = v && v.pubAt ? Date.parse(v.pubAt) : NaN; return isNaN(t) ? 0 : t; }
+  function vState(v){ if (!v) return "priv"; if (v.visible !== false) return "pub"; var t = schAt(v); return t ? (t <= Date.now() ? "pub" : "sch") : "priv"; }
+  function isPubV(v){ return vState(v) === "pub"; }
+  function setVis(v, on){ v.pubAt = ""; v.visible = !!on; }
+  function schShort(t){ var d = new Date(t); return z2(d.getMonth() + 1) + "." + z2(d.getDate()) + "(" + WDK[d.getDay()] + ") " + z2(d.getHours()) + ":" + z2(d.getMinutes()); }
+  function schLong(t){ var d = new Date(t), h = d.getHours(); return (d.getMonth() + 1) + "월 " + d.getDate() + "일(" + WDK[d.getDay()] + ") " + (h < 12 ? "오전" : "오후") + " " + (h % 12 || 12) + ":" + z2(d.getMinutes()); }
+  function schSw(v, attrs){
+    var t = schAt(v);
+    return '<button type="button" class="lsw sch" role="switch" aria-checked="mixed" ' + attrs + ' title="' + esc(schLong(t)) + '에 공개돼요" aria-label="공개 예약 ' + esc(schLong(t)) + '. 누르면 지금 공개할지 물어봐요"><i aria-hidden="true"></i>' +
+      '<span class="sch-t"><b>' + IC_CLK + '예약</b><small>' + esc(schShort(t)) + '</small></span></button>';
+  }
+  /* #287 · #288 · #289 공개 예약 고르는 창 — PC: 버튼 밑 팝오버(400px) · 980px 이하: 아래에서 올라오는 시트.
+     날짜 = 처음부터 한 달 달력(일요일부터 · 오늘 테두리 · 일요일·공휴일 빨강 · 토요일 블루), 시간 = 정각 드롭다운(00~23시, 처음 오전 9시).
+     고를 수 있는 범위: 지금부터 10분 뒤 ~ 60일 */
+  /* 공휴일(대체 · 임시 포함) — 우주항공청 월력요항 기준. 해마다 다음 해 것을 더해 주세요 */
+  var HOLI = {
+    "2026-01-01":"신정","2026-02-16":"설날","2026-02-17":"설날","2026-02-18":"설날","2026-03-01":"삼일절","2026-03-02":"대체공휴일",
+    "2026-05-01":"노동절","2026-05-05":"어린이날","2026-05-24":"부처님오신날","2026-05-25":"대체공휴일","2026-06-03":"지방선거","2026-06-06":"현충일",
+    "2026-07-17":"제헌절","2026-08-15":"광복절","2026-08-17":"대체공휴일","2026-09-24":"추석","2026-09-25":"추석","2026-09-26":"추석",
+    "2026-10-03":"개천절","2026-10-05":"대체공휴일","2026-10-09":"한글날","2026-12-25":"성탄절",
+    "2027-01-01":"신정","2027-02-06":"설날","2027-02-07":"설날","2027-02-08":"설날","2027-02-09":"대체공휴일","2027-03-01":"삼일절",
+    "2027-05-01":"노동절","2027-05-03":"대체공휴일","2027-05-05":"어린이날","2027-05-13":"부처님오신날","2027-06-06":"현충일",
+    "2027-07-17":"제헌절","2027-07-19":"대체공휴일","2027-08-15":"광복절","2027-08-16":"대체공휴일","2027-09-14":"추석","2027-09-15":"추석","2027-09-16":"추석",
+    "2027-10-03":"개천절","2027-10-04":"대체공휴일","2027-10-09":"한글날","2027-10-11":"대체공휴일","2027-12-25":"성탄절","2027-12-27":"대체공휴일"
+  };
+  var Sch = (function(){
+    var box = null, scrim = null, v = null, back = null, st = null;
+    var IC_L = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+    var IC_R = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+    function ymd(d){ return d.getFullYear() + "-" + z2(d.getMonth() + 1) + "-" + z2(d.getDate()); }
+    function tOf(day, h){ if (!day || h == null) return NaN; var p = day.split("-"); return new Date(+p[0], +p[1] - 1, +p[2], +h, 0).getTime(); }
+    function minT(){ return Date.now() + 600000; }
+    function maxT(){ return Date.now() + 60 * 864e5; }
+    function okT(t){ return !isNaN(t) && t >= minT() && t <= maxT(); }
+    function hours(day){ var a = []; for (var h = 0; h < 24; h++) if (okT(tOf(day, h))) a.push(h); return a; }
+    function hLabel(h){ return (h < 12 ? "오전 " + h : "오후 " + (h === 12 ? 12 : h - 12)) + "시 (" + z2(h) + ":00)"; }
+    function mKey(d){ return d.getFullYear() * 12 + d.getMonth(); }
+    function cal(){
+      var y = Math.floor(st.mon / 12), m = st.mon % 12, first = new Date(y, m, 1), n = new Date(y, m + 1, 0).getDate();
+      var today = ymd(new Date()), lo = mKey(new Date()), hi = mKey(new Date(maxT()));
+      var h = '<div class="sch-mh"><button type="button" class="sch-nav rp" data-mv="-1" aria-label="이전 달"' + (st.mon <= lo ? ' disabled' : '') + '>' + IC_L + '</button>' +
+        '<b id="schM" aria-live="polite">' + y + '년 ' + (m + 1) + '월</b>' +
+        '<button type="button" class="sch-nav rp" data-mv="1" aria-label="다음 달"' + (st.mon >= hi ? ' disabled' : '') + '>' + IC_R + '</button></div>' +
+        '<div class="sch-wk" aria-hidden="true">' + WDK.map(function(w, i){ return '<span' + (i === 0 ? ' class="su"' : i === 6 ? ' class="sa"' : '') + '>' + w + '</span>'; }).join("") + '</div>' +
+        '<div class="sch-cal" role="grid" aria-labelledby="schM">';
+      for (var i = 0; i < first.getDay(); i++) h += '<span></span>';
+      for (var d = 1; d <= n; d++){
+        var dt = new Date(y, m, d), k = ymd(dt), hol = HOLI[k], wd = dt.getDay(), can = hours(k).length > 0;
+        var cls = "sch-d rp" + (wd === 0 || hol ? " su" : wd === 6 ? " sa" : "") + (k === today ? " td" : "") + (k === st.day ? " on" : "");
+        var al = (m + 1) + "월 " + d + "일 " + WDK[wd] + "요일" + (k === today ? " 오늘" : "") + (hol ? " " + hol : "");
+        h += '<button type="button" class="' + cls + '" data-day="' + k + '" aria-label="' + al + '" aria-pressed="' + (k === st.day) + '"' + (can ? '' : ' disabled') + '><b>' + d + '</b>' +
+          (hol ? '<small>' + esc(hol) + '</small>' : k === today ? '<small>오늘</small>' : '') + '</button>';
+      }
+      return h + '</div><div class="sch-lg" aria-hidden="true"><span><i class="lg-td"></i>오늘</span><span><i class="lg-on"></i>고른 날</span><span class="su">일요일 · 공휴일</span><span class="sa">토요일</span></div>';
+    }
+    function draw(){
+      var t = tOf(st.day, st.h), ok = okT(t), hs = st.day ? hours(st.day) : null, opt = "";
+      for (var h = 0; h < 24; h++) opt += '<option value="' + h + '"' + (h === st.h ? ' selected' : '') + (hs && hs.indexOf(h) < 0 ? ' disabled' : '') + '>' + hLabel(h) + '</option>';
+      box.innerHTML = '<div class="sch-h"><h3 id="schT">공개 예약</h3><button type="button" class="xx rp" data-sx aria-label="닫기">' + IC_X + '</button></div>' +
+        cal() +
+        '<label class="sch-l" for="schH">시간 · 1시간 단위 (정각)</label><select class="k-in k-sel sch-sel" id="schH">' + opt + '</select>' +
+        '<div class="sch-sum' + (ok ? '' : ' no') + '" aria-live="polite">' + (ok ? '<b>' + esc(schLong(t)) + '에 공개돼요</b><small>그때부터 회원에게 보이고 NEW가 붙어요 · 지금 저장된 내용으로 공개</small>'
+          : '<b>날짜와 시간을 골라 주세요</b>') + '</div>' +
+        '<p class="sch-er" role="alert"' + (st.er ? '' : ' hidden') + '>' + esc(st.er || "") + '</p>' +
+        '<div class="bt"><button type="button" class="bb g rp" data-sx>닫기</button><button type="button" class="bb p rp" data-sgo' + (ok ? '' : ' disabled') + '>' + (v && schAt(v) ? '바꾸기' : '예약하기') + '</button></div>';
+    }
+    function place(){
+      if (!box) return;
+      if (!wide.matches || !back || !document.contains(back)){ box.classList.add("sheet"); box.style.top = box.style.left = ""; return; }
+      box.classList.remove("sheet");
+      var r = back.getBoundingClientRect(), w = Math.min(400, innerWidth - 32), h = box.offsetHeight;
+      var left = Math.max(16, Math.min(r.left, innerWidth - w - 16)), top = r.bottom + 8;
+      if (top + h > innerHeight - 16) top = Math.max(16, innerHeight - 16 - h);
+      box.style.left = left + "px"; box.style.top = top + "px";
+    }
+    function redraw(focusSel){ draw(); place(); var f = focusSel && box.querySelector(focusSel); if (f && !f.disabled) f.focus({ preventScroll:true }); }
+    function close(){ if (!box) return; box.remove(); scrim.remove(); box = scrim = null; document.removeEventListener("keydown", key, true); if (back && document.contains(back)) back.focus({ preventScroll:true }); v = null; }
+    function key(e){ if (e.key === "Escape"){ e.preventDefault(); e.stopImmediatePropagation(); close(); } }
+    /* 고른 날에 지금 시간이 못 고르는 시간이면 → 고를 수 있는 가장 이른 정각 */
+    function fix(){ if (!st.day) return; var hs = hours(st.day); if (hs.length && hs.indexOf(st.h) < 0){ var later = hs.filter(function(h){ return h > st.h; }); st.h = (later.length ? later : hs)[0]; } }
+    function open(video, btn){
+      if (box) close();
+      v = video; back = btn;
+      var cur = schAt(v), d0 = cur ? new Date(cur) : null;
+      st = d0 ? { day: ymd(d0), h: d0.getHours(), mon: mKey(d0) } : { day: "", h: 9, mon: mKey(new Date()) };
+      fix();
+      scrim = document.createElement("div"); scrim.className = "sch-scrim"; document.body.appendChild(scrim);
+      box = document.createElement("div"); box.className = "sch-pop"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", "schT");
+      document.body.appendChild(box); draw(); place();
+      scrim.addEventListener("click", close);
+      document.addEventListener("keydown", key, true);
+      box.addEventListener("click", function(e){
+        var b = e.target.closest("button"); if (!b || b.disabled) return;
+        if (b.hasAttribute("data-sx")){ close(); return; }
+        if (b.dataset.mv){ st.mon += +b.dataset.mv; redraw('[data-mv="' + b.dataset.mv + '"]'); return; }
+        if (b.dataset.day){ st.day = b.dataset.day; st.er = ""; fix(); redraw('[data-day="' + st.day + '"]'); return; }
+        if (b.hasAttribute("data-sgo")) go();
+      });
+      box.addEventListener("change", function(e){ if (e.target.id === "schH"){ st.h = +e.target.value; st.er = ""; redraw("#schH"); } });
+      var f = box.querySelector(".sch-d.on") || box.querySelector(".sch-d.td:not([disabled])") || box.querySelector(".sch-d:not([disabled])"); if (f) f.focus({ preventScroll:true });
+    }
+    function go(){
+      var t = tOf(st.day, st.h);
+      if (!okT(t)){ fix(); st.er = "지금부터 10분 뒤부터 고를 수 있어요"; redraw(); return; }
+      if (dirty){ st.er = "저장하지 않은 변경이 있어요. 먼저 저장해 주세요"; redraw(); return; }
+      if (!canSave){ st.er = "저장소에 연결되지 않아 예약할 수 없어요"; redraw(); return; }
+      var x = v, had = schAt(x); close();
+      x.visible = false; x.pubAt = new Date(t).toISOString(); markDirty(); render();
+      save({ msg: (had ? "예약 시간을 바꿨어요 · " : "공개 예약했어요 · ") + schShort(t) });
+    }
+    window.addEventListener("resize", function(){ place(); });
+    return { open: open, close: close };
+  })();
   /* #66 목록 카드 셋째 줄: 조회수 · 다운로드 수 (분석과 같은 숫자, 1분 보관) */
   var CST = { s: null, at: 0, busy: false };
   try { var cst0 = JSON.parse(SS.get("sc-cstats") || "null"); if (cst0){ CST.s = cst0.s; CST.at = cst0.at; } } catch(e){}
@@ -559,7 +675,7 @@
   function whoLine(html){ return '<div class="wh">' + IC_CLK + html + '</div>'; }
   var IC_CLK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
   function itemHtml(v, i){
-    var ed = v === openV, pub = v.visible !== false, n = v.files.length, miss = v.files.filter(function(f){ return !SC.download(f.link, f.type).url; }).length;
+    var ed = v === openV, st = vState(v), pub = st === "pub", n = v.files.length, miss = v.files.filter(function(f){ return !SC.download(f.link, f.type).url; }).length;
     var th = v.id ? '<div class="vthumb dim">' + SC.thumbImg(v.id, false, null, v.tv) + (v.duration ? '<span class="dur">' + esc(v.duration) + '</span>' : '') + '</div>' : '<div class="vthumb blank dim">영상 없음</div>';
     var mm = !v.id ? '<span class="new">새 강의 · 유튜브 주소를 넣어 주세요</span>'
       : (v.date ? '<span>' + IC.cal + SC.fmtDate(v.date) + '</span>' : '') + (v.duration ? '<span>' + esc(v.duration) + '</span>' : '') +
@@ -569,7 +685,7 @@
       '<div class="vtext"><h3 class="dim vtitle" title="' + esc(v.title || "") + '">' + esc(listTitle(v.title)) + '</h3><div class="mm">' + mm + '</div>' +
         statLine(v._oid ? cstOf("v:" + v._oid) : { views: 0, downs: 0 }) +
         whoLine(v._oid ? (Audit.rowWho("v:" + v._oid) || '<span class="am-who">업로드' + (v.date ? " " + esc(fmtAt(v.date + "T00:00", "md")) : "") + '</span>') : '<span class="am-who">아직 저장 전</span>') + '</div>' +
-      '<div class="lac">' + lsw(pub, 'data-act="vis" data-i="' + i + '"') + edBtn(ed, 'data-act="toggle" data-i="' + i + '"') + '</div>' +
+      '<div class="lac">' + (st === "sch" ? schSw(v, 'data-act="vis" data-i="' + i + '"') : lsw(pub, 'data-act="vis" data-i="' + i + '"')) + edBtn(ed, 'data-act="toggle" data-i="' + i + '"') + '</div>' +
       '</div></li>';
   }
   /* 교육자료 줄 (강의·연령 공통). attrs: 어느 강의/연령인지, idp: 입력칸 id 앞부분 */
@@ -656,8 +772,7 @@
       var v = x.v;
       if (SC.catOf(v) !== view.cat) return false;
       if (v === openV && !v.id) return true;
-      if (view.vf === "pub" && v.visible === false) return false;
-      if (view.vf === "priv" && v.visible !== false) return false;
+      if (view.vf !== "all" && vState(v) !== view.vf) return false;   /* #287 공개 · 예약 · 비공개 */
       return !q || norm(v.title).indexOf(q) > -1;
     });
     var byNew = function(a, b){ var ta = ts(a.v), tb = ts(b.v); return ta === tb ? a.i - b.i : (tb > ta ? 1 : -1); };
@@ -712,12 +827,14 @@
     $("aqBox").hidden = isR; $("asortBox").hidden = isR; $("rnote").hidden = !isR;
     $("addLabel").textContent = isR ? "월 추가" : "강의 추가";
     $("catName").textContent = label;
-    var all = isR ? rdata.months : V.filter(function(v){ return SC.catOf(v) === view.cat; }), on = all.filter(function(v){ return v.visible !== false; }).length;
+    var all = isR ? rdata.months : V.filter(function(v){ return SC.catOf(v) === view.cat; }), on = all.filter(function(v){ return isR ? v.visible !== false : isPubV(v); }).length;
     $("count").textContent = all.length;
     $("visCount").innerHTML = "<b>" + all.length + "</b>개" + (all.length ? " · 공개 " + on + " · 비공개 " + (all.length - on) : "");
     /* #88 개수는 [전체 · 공개 · 비공개] 칸 안에 — 메뉴 · 검색 기준(공개 고르기와 상관없이) */
-    var qn = isR ? "" : norm(view.q), base = all.filter(function(v){ return !qn || norm(v.title).indexOf(qn) > -1; }), bOn = base.filter(function(v){ return v.visible !== false; }).length;
-    $("vfnAll").textContent = base.length; $("vfnPub").textContent = bOn; $("vfnPriv").textContent = base.length - bOn;
+    var qn = isR ? "" : norm(view.q), base = all.filter(function(v){ return !qn || norm(v.title).indexOf(qn) > -1; }), bOn = base.filter(function(v){ return isR ? v.visible !== false : isPubV(v); }).length;
+    var bSch = isR ? 0 : base.filter(function(v){ return vState(v) === "sch"; }).length;   /* #287 '예약 N'은 예약이 1개 이상일 때만 */
+    $("vfnAll").textContent = base.length; $("vfnPub").textContent = bOn; $("vfnSch").textContent = bSch; $("vfnPriv").textContent = base.length - bOn - bSch;
+    var vfS = document.querySelector('#vfilter [data-vf="sch"]'); if (vfS){ vfS.hidden = !bSch; if (!bSch && view.vf === "sch"){ view.vf = "all"; syncVf(); } }
     placeAdd();
     if (isR){
       $("aresult").hidden = true;
@@ -834,7 +951,13 @@
     wrap.hidden = false; lay.classList.add("is-edit"); document.body.classList.toggle("sheet-open", !wide.matches); placeAdd();
     var cid = isR ? RID : SC.catOf(openV), isNew = isR ? !!openM._new : !openV._oid, pub = obj.visible !== false;
     $("edPill").innerHTML = '<span class="mk" aria-hidden="true" style="--c:' + catColor(cid) + '"></span>' + esc(isR ? SC.RESEARCH.label : SC.catLabel(cid));
-    $("edSwBox").innerHTML = lsw(pub, 'data-act="edvis"', isR ? "이 달을 사이트에 공개" : "이 강의를 사이트에 공개");
+    var est = isR ? (pub ? "pub" : "priv") : vState(obj);
+    if (!isR) pub = est === "pub";
+    $("edSwBox").innerHTML = est === "sch"
+      ? '<span class="schp" title="' + esc(schLong(schAt(obj))) + '에 공개돼요">' + IC_CLK + '<span>' + esc(schShort(schAt(obj))) + ' 공개 예약</span></span>' +
+        '<button type="button" class="schl rp" data-act="schEdit">바꾸기</button><button type="button" class="schl rp" data-act="schCancel">취소</button>'
+      : lsw(pub, 'data-act="edvis"', isR ? "이 달을 사이트에 공개" : "이 강의를 사이트에 공개") +
+        (!isR && est === "priv" ? '<button type="button" class="schb rp" data-act="schOpen" aria-haspopup="dialog">' + IC_CLK + '<span>공개 예약</span></button>' : '');   /* #287 비공개 강의에만 */
     $("edSheetT").textContent = isR ? "월 편집" : "강의 편집";
     var ageOn = isR && !!openA && openM.ages.indexOf(openA) > -1;
     $("editor").classList.toggle("age-mode", ageOn); $("editor").classList.toggle("month-mode", isR && !ageOn); $("edSteps").hidden = !ageOn;
@@ -1384,7 +1507,8 @@
       videos: data.videos.filter(function(v){ return v.id; }).map(function(v){
         return {
           id: v.id, title: v.title.trim(), channel: v.channel, description: v.description.trim(),
-          duration: v.duration, date: v.date || SC.today(), publishedAt: v.publishedAt || undefined, tv: v.tv || undefined, category: SC.catOf(v), visible: v.visible !== false,
+          duration: v.duration, date: v.date || SC.today(), publishedAt: v.publishedAt || undefined, tv: v.tv || undefined, category: SC.catOf(v), visible: vState(v) === "pub",
+          pubAt: schAt(v) ? v.pubAt : undefined,   /* #287 공개 예약 시각 — 예약 중이면 비공개 + 시각, 예약대로 공개된 뒤엔 공개 + 시각(NEW 기준) */
           files: cleanFiles(v.files)
         };
       })
@@ -1767,9 +1891,19 @@
       var items = auditItems(before, out, rout);
       /* v34 #282 조회수 보정: 이번에 처음 공개된 강의 = 새 강의(올린 시각 = 지금)로 창구에 등록 — 이미 등록된 강의는 창구가 그대로 둠 */
       try {
-        var bk = out.videos.filter(function(v){ if (!v.id || v.visible === false) return false; var b = (before.v && before.v.videos || []).filter(function(x){ return x.id === v.id; })[0]; return !b || b.visible === false; })
-          .map(function(v){ return "v:" + v.id; });
-        if (bk.length && GATE_URL && adminSes && adminSes.sid) gateFetch({ action:"boostNew", sid: adminSes.sid, keys: bk, ups: boostUps(out.videos.filter(function(v){ return bk.indexOf("v:" + v.id) >= 0; })) }).catch(function(){});
+        /* v47 12-02 사용자: 12월 2일부터 '올린 때' = 공개한 때. 비공개 → 공개(새로 공개 포함)는 그때부터 처음부터, 공개 → 비공개(지운 강의 포함)는 보정(허수) 없앰
+           #287 공개 예약: 예약(또는 시간 바꿈) = 그 시각을 '올린 때'로 미리 알려 둠(창구가 그때부터 처음부터) · 예약 취소 = 비공개와 같음 */
+        var prevV = {}; (before.v && before.v.videos || []).forEach(function(x){ if (x.id) prevV[x.id] = x; });
+        var nowV = {}; out.videos.forEach(function(v){ if (v.id) nowV[v.id] = v; });
+        var bk = out.videos.filter(function(v){ if (!v.id || vState(v) !== "pub") return false; var b = prevV[v.id]; return !b || vState(b) !== "pub"; }).map(function(v){ return "v:" + v.id; });
+        var sk = out.videos.filter(function(v){ if (!v.id || vState(v) !== "sch") return false; var b = prevV[v.id]; return !b || vState(b) !== "sch" || b.pubAt !== v.pubAt; });
+        var off = Object.keys(prevV).filter(function(id){ var b = prevV[id], n = nowV[id]; return vState(b) !== "priv" && (!n || vState(n) === "priv"); }).map(function(id){ return "v:" + id; });
+        if (GATE_URL && adminSes && adminSes.sid){
+          var again = function(){ CST.at = 0; cstLoad(); };
+          if (bk.length) gateFetch({ action:"boostNew", sid: adminSes.sid, keys: bk, pub: true }).then(again).catch(function(){});
+          if (sk.length){ var su = {}; sk.forEach(function(v){ su["v:" + v.id] = v.pubAt; }); gateFetch({ action:"boostNew", sid: adminSes.sid, keys: Object.keys(su), ups: su, pub: true }).then(again).catch(function(){}); }
+          if (off.length) gateFetch({ action:"boostOff", sid: adminSes.sid, keys: off }).then(again).catch(function(){});
+        }
       } catch (er) {}
       data.videos.forEach(function(v){ v._oid = v.id; }); rdata.months.forEach(function(m){ m._oym = m.ym; });
       render(); updateSaveBar(); Audit.add(items);
@@ -1790,7 +1924,8 @@
   function quickVis(o, isM, again){
     if (saving){ toast("저장하는 중이에요. 잠시 뒤 다시 눌러 주세요"); return; }
     var held = dirty;
-    o.visible = o.visible === false; markDirty(); render();
+    if (isM) o.visible = o.visible === false; else setVis(o, !isPubV(o));   /* #287 예약 · 지난 예약도 스위치는 공개/비공개만(예약 시각은 지움) */
+    markDirty(); render();
     var word = o.visible ? "공개로" : "비공개로";
     if (held){ toast(word + " 바꿨어요. 편집 칸 아래 [저장]을 누르면 함께 저장돼요"); return; }
     if (!dirty) return;
@@ -1856,7 +1991,18 @@
     if (act === "howto"){ Modal.howto(); return; }
     if (act === "edvis"){
       var eo = view.cat === RID ? openM : openV; if (!eo) return;
-      eo.visible = eo.visible === false; markDirty(); render(); var nb = document.querySelector('#edSwBox [data-act="edvis"]'); if (nb) nb.focus(); return;
+      if (view.cat === RID) eo.visible = eo.visible === false; else setVis(eo, !isPubV(eo));
+      markDirty(); render(); var nb = document.querySelector('#edSwBox [data-act="edvis"]'); if (nb) nb.focus(); return;
+    }
+    if (act === "schOpen" || act === "schEdit"){ if (openV && view.cat !== RID) Sch.open(openV, b); return; }
+    if (act === "schCancel"){
+      var co = openV; if (!co) return;
+      Modal.ask({ icon: IC_CLK, title: "공개 예약을 취소할까요?", body: "강의는 비공개로 남아요", cancel: "닫기", ok: "예약 취소", danger: true, onOk: function(){
+        if (dirty){ toast("저장하지 않은 변경이 있어요. 먼저 저장해 주세요"); return; }
+        co.pubAt = ""; co.visible = false; markDirty(); render(); toast("공개 예약을 취소하는 중…");
+        save({ msg: "공개 예약을 취소했어요" });
+      } });
+      return;
     }
     if (b.dataset.m != null){ rClick(b, e); return; }
     var i = +b.dataset.i, V = data.videos, v = V[i];
@@ -1869,7 +2015,13 @@
       dropBlank(fresh);
       openV = fresh || data.videos.filter(function(x){ return key && x._oid === key; })[0] || null; openM = openA = null; armedDel = null; render(); return;
     }
-    if (act === "vis"){ quickVis(v, false); return; }
+    if (act === "vis"){
+      if (vState(v) === "sch"){   /* #287 예약 중 바로 공개 */
+        Modal.ask({ icon: IC_CLK, title: "예약을 지우고 지금 공개할까요?", body: schLong(schAt(v)) + "에 공개하기로 예약돼 있어요", cancel: "그대로 두기", ok: "지금 공개", onOk: function(){ quickVis(v, false); } });
+        return;
+      }
+      quickVis(v, false); return;
+    }
     if (act === "visSet"){ var nv = b.dataset.val === "1"; if (v.visible !== nv){ v.visible = nv; markDirty(); render(); } return; }
     if (act === "refetch"){ fetchVideo(v, true); v.files.forEach(function(f){ if (f.link.trim()) fetchFile(f); }); return; }
     if (act === "addFile"){ v.files.push({ name:"", type:"", link:"", size:"", _st:"" }); markDirty(); render(); var el = $("v" + i + "f" + (v.files.length - 1) + "l"); if (el) el.focus(); return; }
@@ -2951,7 +3103,12 @@
       if (o.title !== v.title){ ch.push("제목"); dd.push({ k: "title", o: cut(o.title, 140), n: cut(v.title, 140) }); }
       if (o.description !== v.description){ ch.push("강의 소개"); dd.push({ k: "desc", ol: lineN(o.description), nl: lineN(v.description), oc: (o.description || "").length, nc: (v.description || "").length }); }
       if (ch.length) items.push({ t: t, x: changed(ch), d: dd });
-      if ((o.visible !== false) !== (v.visible !== false)) items.push({ t: t, x: v.visible !== false ? "비공개 → 공개로 바꿨어요" : "공개 → 비공개로 바꿨어요" });
+      /* #287 공개 예약 기록: 예약 · 시간 바꿈 · 취소 · 예약 중 바로 공개. 지난 예약(이미 공개된 것)을 정리하는 저장은 '공개로 바꿈'을 남기지 않음(창구가 '예약대로 공개됨'을 남김) */
+      var oT = o.pubAt ? Date.parse(o.pubAt) : 0, nT = v.pubAt ? Date.parse(v.pubAt) : 0, oPassed = o.visible === false && oT && oT <= Date.now();
+      if (!oT && nT) items.push({ t: t, x: "공개 예약 " + schShort(nT) });
+      else if (oT && nT && oT !== nT) items.push({ t: t, x: "예약 시간 바꿈 " + (new Date(oT).toDateString() === new Date(nT).toDateString() ? schShort(oT).slice(-5) + " → " + schShort(nT).slice(-5) : schShort(oT) + " → " + schShort(nT)) });
+      else if (oT && !nT && v.visible === false && !oPassed) items.push({ t: t, x: "공개 예약 취소" });
+      if ((o.visible !== false) !== (v.visible !== false) && !(oPassed && v.visible !== false)) items.push({ t: t, x: v.visible !== false ? (oT && !oPassed ? "예약을 지우고 지금 공개했어요" : "비공개 → 공개로 바꿨어요") : "공개 → 비공개로 바꿨어요" });
       if (SC.catOf(o) !== SC.catOf(v)) items.push({ t: t, x: "메뉴를 옮겼어요 · " + catL(SC.catOf(o)) + " → " + catL(SC.catOf(v)) });
       filesDiff(o.files || [], v.files, "f:" + v.id, items, t);
     });

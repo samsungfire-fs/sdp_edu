@@ -241,7 +241,10 @@
     for (var i = 0; i < SC.MENUS.length; i++) if (SC.MENUS[i].id === id) return SC.MENUS[i].label;
     return SC.CATS[0].label;
   };
-  SC.isPublic = function (v) { return !!v && v.visible !== false; };
+  /* #287 공개 예약: 비공개 + pubAt(예약 시각)이 지났으면 공개로 봄 */
+  SC.isPublic = function (v) { if (!v) return false; if (v.visible !== false) return true; var t = v.pubAt ? Date.parse(v.pubAt) : NaN; return !isNaN(t) && t <= Date.now(); };
+  /* NEW 기준 날짜 — 예약으로 공개된 강의는 실제 공개 시각 */
+  SC.newDate = function (v) { var t = v && v.pubAt ? Date.parse(v.pubAt) : NaN; return !isNaN(t) && t <= Date.now() ? v.pubAt : (v ? v.date : ""); };
 
   /* 사이트 아래 고지 문구 (첫 줄은 강조) */
   SC.NOTICE = "※ 본 자료는 교육용 자료입니다.\n온라인(SNS 포함) 게시, 고객 대상 설명, 광고 용도로 사용할 수 없습니다.";

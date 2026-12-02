@@ -15,7 +15,7 @@
 <link rel="preload" href="assets/sfn400.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/sfn700.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/site.css?v=20261130d">
-<link rel="stylesheet" href="assets/admin.css?v=20261130c">
+<link rel="stylesheet" href="assets/admin.css?v=20261202a">
 </head>
 <body>
 <script>/* 11-12: 저장된 관리자 로그인이 있으면 처음부터 관리자 화면으로 그림('확인 중' 화면 없이). 확인은 admin.js가 뒤에서 */(function(){try{var k="sdp-admin-sid",o=JSON.parse(localStorage.getItem(k)||sessionStorage.getItem(k)||"null"),n=new Date(Date.now()+324e5).toISOString().slice(0,19);if(o&&o.sid&&o.p&&localStorage.getItem("sdp-gate-url")&&!(o.exp&&String(o.exp).slice(0,19)<=n))document.body.classList.add("authed")}catch(e){}})();</script>
@@ -153,7 +153,7 @@
             <option value="new">최신 업로드순</option><option value="old">오래된 업로드순</option><option value="title">제목 가나다순</option><option value="files">자료 많은순</option>
           </select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></label>
           <div class="vfilter" id="vfilter" role="radiogroup" aria-label="공개 상태">
-            <button type="button" role="radio" aria-checked="true" data-vf="all">전체<span class="vn" id="vfnAll"></span></button><button type="button" role="radio" aria-checked="false" data-vf="pub">공개<span class="vn" id="vfnPub"></span></button><button type="button" role="radio" aria-checked="false" data-vf="priv">비공개<span class="vn" id="vfnPriv"></span></button>
+            <button type="button" role="radio" aria-checked="true" data-vf="all">전체<span class="vn" id="vfnAll"></span></button><button type="button" role="radio" aria-checked="false" data-vf="pub">공개<span class="vn" id="vfnPub"></span></button><button type="button" role="radio" aria-checked="false" data-vf="sch" hidden>예약<span class="vn" id="vfnSch"></span></button><button type="button" role="radio" aria-checked="false" data-vf="priv">비공개<span class="vn" id="vfnPriv"></span></button>
           </div>
           <span class="rnote" id="rnote" hidden>월은 연월 최신순으로 자동 정렬돼요.</span>
         </div>
@@ -208,7 +208,7 @@
         <div class="k-kv"><label for="bstM3">본 사람 1명당(평균 · 강의마다 ±15%)</label><input type="number" class="k-in bst-n" id="bstM3" inputmode="decimal" min="0" max="1000" step="0.1"></div>
         <div class="bst-act"><button type="button" class="k-btn k-btn2 xs rp" id="bstSave">저장</button></div>
         <div class="k-msg" id="bstMsg" role="status" hidden></div>
-        <p class="k-note">사이트에 보이는 조회수 = 실제 조회수 + 보정이에요. 보정 = 새 강의 기본 + 본 사람 1명당 몫(언제 봤든 같아요). 보정은 10분마다 따라 올라가는데, 올린 뒤 처음 1일은 빠르고 점점 느려져요. 공개하고 첫 3분은 조금씩, 3분 뒤 한 번 확 올라요. 강의마다 잘 느는 시간대 · 날이 달라요(밤 · 주말엔 천천히). 새벽 1시~7시엔 보정 없이 실제 조회만 늘어요(그 사이 공개하면 7시부터 시작). '올린 때'는 유튜브에 올린 날 기준이라, 예전에 올린 강의도 지난 날수만큼 오른 값으로 보여요. 올린 뒤 30일이 지나면 실제 조회만 더해져요. 바꾼 값은 앞으로 새로 올리는 강의 · 늘어나는 몫에만 적용되고, 이미 오른 조회수는 설정을 낮추거나 꺼도 줄지 않아요. 실제 조회수는 관리자에게만 보여요.</p>
+        <p class="k-note">사이트에 보이는 조회수 = 실제 조회수 + 보정이에요. 보정 = 새 강의 기본 + 본 사람 1명당 몫(언제 봤든 같아요). 보정은 10분마다 따라 올라가는데, 올린 뒤 처음 1일은 빠르고 점점 느려져요. 공개하고 첫 3분은 조금씩, 3분 뒤 한 번 확 올라요. 강의마다 잘 느는 시간대 · 날이 달라요(밤 · 주말엔 천천히). 새벽 1시~7시엔 보정 없이 실제 조회만 늘어요(그 사이 공개하면 7시부터 시작). '올린 때'는 12월 2일부터 공개한 때예요(그 전에 공개된 강의는 유튜브에 올린 날). 비공개로 돌리면 보정은 없어지고, 다시 공개하면 그때부터 처음부터 올라가요. 올린 뒤 30일이 지나면 실제 조회만 더해져요. 바꾼 값은 앞으로 새로 올리는 강의 · 늘어나는 몫에만 적용되고, 이미 오른 조회수는 설정을 낮추거나 꺼도 줄지 않아요. 실제 조회수는 관리자에게만 보여요.</p>
         </section>
       </div>
       <!-- 🔒 갱신 기록 -->
@@ -360,7 +360,7 @@
 <div class="dimm" id="modal" hidden><div class="modal" id="modalBox" role="alertdialog" aria-modal="true" aria-labelledby="modalT"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/common.js?v=20261124e"></script>
-<script src="assets/admin.js?v=20261202e"></script>
+<script src="assets/common.js?v=20261202a"></script>
+<script src="assets/admin.js?v=20261202g"></script>
 </body>
 </html>

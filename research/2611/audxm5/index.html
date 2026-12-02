@@ -110,7 +110,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/common.js?v=20261124e"></script>
+<script src="assets/common.js?v=20261202a"></script>
 <script>
 (function(){
   var esc = SC.esc, $ = function(id){ return document.getElementById(id); };
@@ -341,7 +341,7 @@
       '<div class="thumb">' + SC.thumbImg(v.id, false, null, v.tv) + (SC.isPublic(v) ? '' : privTag()) +
         (v.duration ? '<span class="chip-dur">' + esc(v.duration) + '</span>' : '') +
         '<span class="play" aria-hidden="true">' + IC.play + '</span></div>' +
-      cardBody(v.title, withMenu ? SC.catOf(v) : "", [vw2(v.id), SC.fmtDate(v.date), n ? "자료 " + n + "개" : ""], SC.isNew(v.date) ? newTag(SC.catOf(v)) : "") + '</a></li>';
+      cardBody(v.title, withMenu ? SC.catOf(v) : "", [vw2(v.id), SC.fmtDate(v.date), n ? "자료 " + n + "개" : ""], SC.isNew(SC.newDate(v)) ? newTag(SC.catOf(v)) : "") + '</a></li>';
   }
   /* #61 카드 아래 = 글자 두 줄: 제목(말머리 뺌) · ('전체'에서만) ■ 메뉴 이름 · 조회 N회 · 날짜 · 자료 N개 */
   function cleanTitle(t){ return String(t || "").replace(/^\[[^\]]*\]\s*/, "") || String(t || ""); }
@@ -944,7 +944,7 @@
             '<div class="player-box"><div class="player">' + ytFrame(v) + (LT ? ltPoster(LT.src) : '') + '</div></div>' +
             '<section class="lec-info">' +
               /* #85 휴대폰: 1줄 = [NEW] [메뉴] 배지 · 2줄 = 날짜 · 길이 · 조회(한 줄 고정). PC · 태블릿은 한 줄 그대로 */
-              '<div class="lec-meta"><span class="lm-b">' + (SC.isPublic(v) ? '' : '<span class="priv-pill">' + IC.lock + '비공개 · 관리자에게만 보여요</span>') + (SC.isNew(v.date) ? newTag(c).replace('class="new"', 'class="new nw"') : '') + '<span class="lm-cat">' + esc(SC.catLabel(c)) + '</span></span>' +
+              '<div class="lec-meta"><span class="lm-b">' + (SC.isPublic(v) ? '' : '<span class="priv-pill">' + IC.lock + '비공개 · 관리자에게만 보여요</span>') + (SC.isNew(SC.newDate(v)) ? newTag(c).replace('class="new"', 'class="new nw"') : '') + '<span class="lm-cat">' + esc(SC.catLabel(c)) + '</span></span>' +
               '<span class="lm-t"><span>' + metaText(v, true) + '</span>' + (LOCKED ? '<span class="sep">·</span>' + vwHtml(v.id) : '') + '</span></div>' +
               '<h1>' + esc(v.title || "제목 없음") + '</h1>' +
               '<div class="lec-act"><button type="button" class="ab p rp press" id="shareOpen" aria-haspopup="dialog">' + IC.share + '공유하기</button>' +
