@@ -531,13 +531,15 @@
     Object.keys(CST.s).forEach(function(k){ if (k === key || (prefix && k.indexOf(key + "/") === 0)){ var c = CST.s[k]; o.views += c.views || 0; o.downs += c.downs || 0; o.bv += c.bv != null ? c.bv : (c.views || 0); } });
     return o;
   }
+  function fmtV(n){ n = Math.max(0, Math.floor(n || 0)); if (n < 1e3) return String(n); if (n < 1e4) return String(Math.floor(n / 100) / 10) + "천"; if (n < 1e5) return String(Math.floor(n / 1000) / 10) + "만"; return String(Math.floor(n / 1e4)) + "만"; }   /* #286 */
   function fmtK(n){ n = n || 0; if (n >= 10000){ var x = Math.round(n / 1000) / 10; return (x % 1 ? x.toFixed(1) : String(x)) + "만"; } return nf(n); }
   var IC_DN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>';
   function statLine(st, noV){
     if (!st && CST.busy) return '<div class="sl"><span class="sl-ld">세는 중…</span></div>';   /* #103 숫자 받는 동안 */
     /* v34 #283 조회수 = 사이트에 보이는 숫자(실제 + 보정) · 뒤에 흐린 '실제 N'(보정 뺀 값) — 관리자 모두 */
-    var v = st ? (st.bv != null ? st.bv : st.views) : null, rv = st ? st.views : null, d = st ? st.downs : null, t = function(x){ return x == null ? "—" : fmtK(x); };
-    return '<div class="sl">' + (noV ? '' : '<span title="조회수(사이트에 보이는 숫자)" aria-label="조회 ' + t(v) + '회, 실제 ' + t(rv) + '회">' + IC.eye + t(v) + (st ? '<span class="vreal" title="실제 조회수(보정 뺀 값)">실제 ' + t(rv) + '</span>' : '') + '</span>') +
+    /* #286 (12-02) 조회수 단위 1천 · 1.2천 · 1만 · 2.1만(버림) — 눈 아이콘 숫자 · '실제 N' 둘 다. 화면 읽기는 정확한 숫자 · 다운로드 수는 지금처럼 */
+    var v = st ? (st.bv != null ? st.bv : st.views) : null, rv = st ? st.views : null, d = st ? st.downs : null, t = function(x){ return x == null ? "—" : fmtK(x); }, tv = function(x){ return x == null ? "—" : fmtV(x); }, tn = function(x){ return x == null ? "—" : nf(x); };
+    return '<div class="sl">' + (noV ? '' : '<span title="조회수(사이트에 보이는 숫자)" aria-label="조회 ' + tn(v) + '회, 실제 ' + tn(rv) + '회">' + IC.eye + tv(v) + (st ? '<span class="vreal" title="실제 조회수(보정 뺀 값)">실제 ' + tv(rv) + '</span>' : '') + '</span>') +
       '<span title="다운로드 수(교육자료 받은 횟수 합)" aria-label="다운로드 ' + t(d) + '회">' + IC_DN + t(d) + '</span></div>';
   }
   function whoLine(html){ return '<div class="wh">' + IC_CLK + html + '</div>'; }
