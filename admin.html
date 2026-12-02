@@ -205,12 +205,10 @@
         <section class="pgcard" id="boostBox"><span class="k-cap">조회수 보정</span>
         <div class="k-kv"><span>조회수 보정 <span class="k-t3">· 사이트에 보이는 조회수 = 실제 + 보정</span></span><button type="button" class="k-sw" role="switch" id="bstOn" aria-checked="true" aria-label="조회수 보정"></button></div>
         <div class="k-kv"><label for="bstBase">새 강의 기본(평균 · 강의마다 ±30%)</label><input type="number" class="k-in bst-n" id="bstBase" inputmode="numeric" min="0" max="10000" step="1"></div>
-        <div class="k-kv"><label for="bstM1">본 사람 1명당 배수 · 올린 뒤 0~2일</label><input type="number" class="k-in bst-n" id="bstM1" inputmode="decimal" min="0" max="1000" step="0.1"></div>
-        <div class="k-kv"><label for="bstM2">본 사람 1명당 배수 · 2~7일</label><input type="number" class="k-in bst-n" id="bstM2" inputmode="decimal" min="0" max="1000" step="0.1"></div>
-        <div class="k-kv"><label for="bstM3">본 사람 1명당 배수 · 7일 뒤(이미 올라간 강의도)</label><input type="number" class="k-in bst-n" id="bstM3" inputmode="decimal" min="0" max="1000" step="0.1"></div>
+        <div class="k-kv"><label for="bstM3">본 사람 1명당(평균 · 강의마다 ±15%)</label><input type="number" class="k-in bst-n" id="bstM3" inputmode="decimal" min="0" max="1000" step="0.1"></div>
         <div class="bst-act"><button type="button" class="k-btn k-btn2 xs rp" id="bstSave">저장</button></div>
         <div class="k-msg" id="bstMsg" role="status" hidden></div>
-        <p class="k-note">배수도 강의마다 ±15% 다르게 적용돼요. 보정은 10분마다 조금씩 늘고 줄지 않아요 — 끄면 그 숫자에서 멈춰요. 공개하고 첫 3분은 조금씩, 3분 뒤 한 번 확 오르고, 기본분은 처음 1~2일에 대부분, 나머지는 아무도 안 봐도 30일 동안 조금씩 늘어요. 강의마다 잘 느는 시간대 · 날이 달라요(밤 · 주말엔 천천히). 새벽 1시~7시엔 보정 없이 실제 조회만 늘어요(그 사이 공개하면 7시부터 시작). 실제 본 사람이 많을수록 더 늘고, 올린 뒤 30일이 지나면 실제 조회만 더해져요. 이미 올라간 강의도 새 강의처럼 12월 2일을 올린 날로 보고 늘어나요(그 전에 본 사람은 1명당 '7일 뒤' 배수). 바꾼 값은 앞으로 새로 올리는 강의 · 늘어나는 몫에만 적용되고, 이미 오른 조회수는 설정을 낮추거나 꺼도 줄지 않아요. 실제 조회수는 관리자에게만 보여요.</p>
+        <p class="k-note">사이트에 보이는 조회수 = 실제 조회수 + 보정이에요. 보정 = 새 강의 기본 + 본 사람 1명당 몫(언제 봤든 같아요). 보정은 10분마다 따라 올라가는데, 올린 뒤 처음 1일은 빠르고 점점 느려져요. 공개하고 첫 3분은 조금씩, 3분 뒤 한 번 확 올라요. 강의마다 잘 느는 시간대 · 날이 달라요(밤 · 주말엔 천천히). 새벽 1시~7시엔 보정 없이 실제 조회만 늘어요(그 사이 공개하면 7시부터 시작). 올린 뒤 30일이 지나면 실제 조회만 더해져요. 바꾼 값은 앞으로 새로 올리는 강의 · 늘어나는 몫에만 적용되고, 이미 오른 조회수는 설정을 낮추거나 꺼도 줄지 않아요. 실제 조회수는 관리자에게만 보여요.</p>
         </section>
       </div>
       <!-- 🔒 갱신 기록 -->
@@ -363,6 +361,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="assets/common.js?v=20261124e"></script>
-<script src="assets/admin.js?v=20261202b"></script>
+<script src="assets/admin.js?v=20261202c"></script>
 </body>
 </html>

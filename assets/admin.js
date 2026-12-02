@@ -2662,7 +2662,7 @@
     function bstPaint(){
       if (!BST) return;
       $("bstOn").setAttribute("aria-checked", !!BST.on);
-      [["bstBase", "base"], ["bstM1", "m1"], ["bstM2", "m2"], ["bstM3", "m3"]].forEach(function(x){ if (document.activeElement !== $(x[0])) $(x[0]).value = BST[x[1]]; });
+      [["bstBase", "base"], ["bstM3", "m3"]].forEach(function(x){ if (document.activeElement !== $(x[0])) $(x[0]).value = BST[x[1]]; });
     }
     function bstLoad(){ gateFetch({ action:"boostGet", sid: adminSes.sid }).then(function(r){ if (r.ok){ BST = r.cfg; bstPaint(); } }).catch(function(){}); }
     function bstSave(part, msg){
@@ -2675,7 +2675,7 @@
     }
     $("bstOn").addEventListener("click", function(){ var on = this.getAttribute("aria-checked") !== "true"; this.setAttribute("aria-checked", on); bstSave({ on: on }, on ? "조회수 보정을 켰어요. 10분마다 조금씩 늘어나요." : "조회수 보정을 껐어요. 지금 숫자에서 멈춰요."); });
     $("bstSave").addEventListener("click", function(){
-      var c = { base: +$("bstBase").value, m1: +$("bstM1").value, m2: +$("bstM2").value, m3: +$("bstM3").value }, bad = Object.keys(c).filter(function(k){ return !(c[k] >= 0) || $("bst" + (k === "base" ? "Base" : k.toUpperCase())).value === ""; });
+      var c = { base: +$("bstBase").value, m3: +$("bstM3").value }, bad = Object.keys(c).filter(function(k){ return !(c[k] >= 0) || $("bst" + (k === "base" ? "Base" : k.toUpperCase())).value === ""; });
       if (bad.length){ kmsg("bstMsg", "er", "숫자를 모두 넣어 주세요(0 이상)."); return; }
       bstSave(c, "저장했어요. 바꾼 값은 앞으로 새로 올리는 강의 · 늘어나는 몫에만 적용돼요.");
     });
