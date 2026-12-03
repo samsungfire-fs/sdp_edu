@@ -1410,11 +1410,6 @@ body:has(.admin.is-edit) .toast{bottom:calc(112px + env(safe-area-inset-bottom, 
 .sch-d.on small{color:#FFFFFF}
 @media (hover:hover) and (pointer:fine){ .sch-d:not(:disabled):not(.on):hover{background:var(--k-s2)} }
 .sch-d:focus-visible, .sch-nav:focus-visible, .sch-h .xx:focus-visible{outline:3px solid #5BC2E7; outline-offset:1px}
-.sch-lg{display:flex; flex-wrap:wrap; gap:4px 12px; font-size:11.5px; font-weight:700; color:var(--k-t3)}
-.sch-lg span{display:inline-flex; align-items:center; gap:4px}
-.sch-lg i{width:10px; height:10px; border-radius:3px; display:inline-block}
-.sch-lg .lg-td{box-shadow:inset 0 0 0 1.5px var(--k-ac)} .sch-lg .lg-on{background:var(--k-ac)}
-.sch-lg .su{color:var(--k-er)} .sch-lg .sa{color:var(--k-act)}
 .sch-l{font-size:13px; font-weight:800; color:var(--k-t2); margin-top:6px}
 .sch-sel.k-in{width:100%; height:46px; border-radius:10px; font-size:14px; font-weight:800; background-color:var(--k-s1); box-shadow:inset 0 0 0 1px var(--k-ln)}
 .sch-sum{border-radius:12px; background:var(--k-acs); padding:12px 14px; display:flex; flex-direction:column; gap:3px}
@@ -2501,3 +2496,45 @@ body{overflow-x:clip}
 #boostBox .bst-act{display:flex; justify-content:flex-end; margin-top:4px}
 #app .lrow .sl .vreal{gap:0}
 .vfilter button[hidden]{display:none !important}
+
+/* ================= #290 · #294 강의 카드: 오른쪽 위 = 공개 스위치(상태 글은 밑) · 아래 줄 = [링크 복사] [공개 예약] ··· 수정 정보 [편집] ================= */
+#app .vitem.lrow, #app .vitem.lrow > .vrow{min-height:0}
+#app .vitem.lrow > .vrow{grid-template-columns:168px minmax(0,1fr) auto; align-items:start; row-gap:14px}
+#app .lrow .lac{align-self:start; justify-content:flex-start}
+#app .lrow .lac .lsw{flex-direction:column; align-items:flex-end; gap:5px; height:auto; font-size:12.5px; line-height:1.2}
+#app .lrow .lac .lsw .vs-t{display:inline !important}
+#app .lrow .lac .lsw.sch .sch-t{align-items:flex-end; text-align:right}
+#app .lrow .lac .lsw.sch .sch-t b{font-size:12.5px}
+#app .lrow .lac .lsw.sch .sch-t small{font-size:11.5px; line-height:1.3}
+#app .lrow .lft{grid-column:1 / -1; display:flex; align-items:center; gap:8px; padding-top:12px; border-top:1px solid var(--k-ln); min-width:0}
+.lb2{display:inline-flex; align-items:center; gap:6px; height:38px; padding:0 13px .06em 11px; border:0; border-radius:10px; background:var(--k-s2); color:var(--k-t1); font:inherit; font-size:13.5px; font-weight:800 !important; white-space:nowrap; cursor:pointer; flex:none}
+.lb2 svg{width:15px; height:15px; flex:none; color:var(--k-t2)}
+.lb2.ac{background:var(--k-acs); color:var(--k-act)}
+.lb2.ac svg{color:var(--k-act)}
+.lb2:disabled{opacity:.45; cursor:default}
+.lb2 .t-sh{display:none}
+.lb2.sm{height:34px; padding:0 11px .06em 9px; font-size:13px}
+@media (hover:hover) and (pointer:fine){ .lb2:not(:disabled):hover{filter:brightness(.96)} }
+.lb2:focus-visible{outline:3px solid #5BC2E7; outline-offset:2px}
+#app .lrow .wh2{margin-left:auto; min-width:0; font-size:12.5px; color:var(--k-t3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+#app .lrow .wh2 svg{width:12px; height:12px; vertical-align:-1px; margin-right:5px}
+#app .lrow .wh2 .am-who{color:inherit; font-size:inherit}
+#app .lrow .lft .ed-btn{margin-left:-4px; flex:none}
+.modal.lcp .lcp-in{width:100%; height:46px; font-size:14px; margin:4px 0 2px}
+@media (max-width:560px){
+  #app .vitem.lrow > .vrow{grid-template-columns:120px minmax(0,1fr); grid-template-areas:"th tx" "ac ft"; gap:10px 12px; padding:12px}
+  #app .lrow .lac{grid-area:ac; align-self:stretch; flex-direction:row; align-items:center; padding-top:10px; border-top:1px solid var(--k-ln); justify-content:flex-start}
+  #app .lrow .lac .lsw{flex-direction:row; align-items:center; gap:8px; height:36px; font-size:13px}
+  #app .lrow .lac .lsw.sch .sch-t{align-items:flex-start; text-align:left}
+  #app .lrow .lft{grid-area:ft; grid-column:auto; justify-content:flex-end; gap:6px; padding-top:10px; margin-left:-12px; padding-left:12px}
+  #app .lrow .wh2{display:none}
+  #app .lrow .lft .lb2{height:36px; font-size:13px; padding:0 10px .06em 8px; gap:4px}
+  #app .lrow .lft .lb2 .t-lg{display:none} #app .lrow .lft .lb2 .t-sh{display:inline}
+  #app .lrow .lft .ed-btn{height:36px; margin-left:0; padding:0 10px .06em 8px; font-size:13px}
+}
+/* #291 공개 예약 창: 시 · 분 드롭다운 나란히 · 유튜브 주소 안내 */
+.sch-tm{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.sch-sum[hidden]{display:none}
+.sch-nt{margin:0; font-size:13px; color:var(--k-t2); display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px}
+.sch-go{border:0; background:none; padding:0; font:inherit; font-size:13px; font-weight:800 !important; color:var(--k-act); text-decoration:underline; text-underline-offset:3px; cursor:pointer}
+.sch-sum small{font-size:12.5px}
