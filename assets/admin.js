@@ -555,9 +555,6 @@
     function okH(day, h){ return MINS.some(function(m){ return okT(tOf(day, h, m)); }); }
     function dayOk(day){ for (var h = 0; h < 24; h++) if (okH(day, h)) return true; return false; }
     function mKey(d){ return d.getFullYear() * 12 + d.getMonth(); }
-    function isNewV(x){ return !x._oid; }
-    function needSave(){ return dirty || isNewV(v); }
-    function blocked(){ return !v.id; }   /* 저장 버튼과 같은 규칙: 새 강의에 유튜브 주소가 없으면 저장 못 함 */
     function later(t){   /* #292 */
       var d = new Date(t), now = new Date();
       if (ymd(d) !== ymd(now)) return Math.round((dOf(ymd(d)) - dOf(ymd(now))) / 864e5) + "일 뒤에요";
@@ -587,20 +584,19 @@
       if (!st.day || !okT(t)) return "";
       return '<b>' + esc(schLong(t)) + '에 공개돼요</b><small>' + later(t) + '</small>';
     }
-    function goLabel(){ var had = schAt(v); return busy ? "저장하는 중…" : needSave() ? (had ? "저장하고 바꾸기" : "저장하고 예약") : (had ? "바꾸기" : "예약하기"); }
+    function goLabel(){ return schAt(v) ? "바꾸기" : "예약하기"; }
     function draw(){
       var ok = !!st.day && okT(tOf(st.day, st.h, st.m)), hs = "", ms = "";
       for (var h = 0; h < 24; h++) hs += '<option value="' + h + '"' + (h === st.h ? ' selected' : '') + (st.day && !okH(st.day, h) ? ' disabled' : '') + '>' + (h < 12 ? "오전 " : "오후 ") + (h % 12 || 12) + '시</option>';
       MINS.forEach(function(m){ ms += '<option value="' + m + '"' + (m === st.m ? ' selected' : '') + (st.day && !okT(tOf(st.day, st.h, m)) ? ' disabled' : '') + '>' + z2(m) + '분</option>'; });
-      var sum = sumHtml(), blk = blocked();
+      var sum = sumHtml();
       box.innerHTML = '<div class="sch-h"><h3 id="schT">공개 예약</h3><button type="button" class="xx rp" data-sx aria-label="닫기">' + IC_X + '</button></div>' +
         cal() +
         '<div class="sch-l" id="schTl">업로드 시간</div><div class="sch-tm" role="group" aria-labelledby="schTl">' +
           '<select class="k-in k-sel sch-sel" id="schH" aria-label="시">' + hs + '</select><select class="k-in k-sel sch-sel" id="schMi" aria-label="분">' + ms + '</select></div>' +
         '<div class="sch-sum" id="schSum" aria-live="polite"' + (sum ? '' : ' hidden') + '>' + sum + '</div>' +
-        (blk ? '<p class="sch-nt">유튜브 주소를 넣으면 예약할 수 있어요 <button type="button" class="sch-go rp" data-surl>주소 넣으러 가기</button></p>' : '') +
         '<p class="sch-er" role="alert"' + (st.er ? '' : ' hidden') + '>' + esc(st.er || "") + '</p>' +
-        '<div class="bt"><button type="button" class="bb g rp" data-sx>닫기</button><button type="button" class="bb p rp" data-sgo' + (ok && !blk && !busy ? '' : ' disabled') + '>' + goLabel() + '</button></div>';
+        '<div class="bt"><button type="button" class="bb g rp" data-sx>닫기</button><button type="button" class="bb p rp" data-sgo' + (ok ? '' : ' disabled') + '>' + goLabel() + '</button></div>';
     }
     function place(){
       if (!box) return;
@@ -646,7 +642,6 @@
         e.stopPropagation();
         var b = e.target.closest("button"); if (!b || b.disabled || busy) return;
         if (b.hasAttribute("data-sx")){ close(); return; }
-        if (b.hasAttribute("data-surl")){ var x = v; close(); if (openV !== x){ openV = x; openM = openA = null; render(); } var u = document.querySelector('#editor input[data-k="_url"]'); if (u){ u.focus(); u.scrollIntoView({ block: "center" }); } return; }
         if (b.dataset.mv){ st.mon += +b.dataset.mv; redraw('[data-mv="' + b.dataset.mv + '"]'); return; }
         if (b.dataset.day){ st.day = b.dataset.day; st.er = ""; fix(); redraw('[data-day="' + st.day + '"]'); return; }
         if (b.hasAttribute("data-sgo")) go();
@@ -658,27 +653,15 @@
       clearInterval(timer); timer = setInterval(tick, 60000);
       var f = box.querySelector(".sch-d.on") || box.querySelector(".sch-d.td:not([disabled])") || box.querySelector(".sch-d:not([disabled])"); if (f) f.focus({ preventScroll:true });
     }
-    function apply(x, t, had){
-      x.visible = false; x.pubAt = new Date(t).toISOString(); markDirty(); render();
-      return save({ msg: (had ? "예약 시간을 바꿨어요 · " : "공개 예약했어요 · ") + schShort(t) });
-    }
+    /* 12-04 사용자: 예약해도 바로 저장하지 않음 — 편집 중인 내용으로 기억만 하고, 강의 편집의 [저장]을 눌러야 최종 저장(그때 창구 · 기록도) */
     function go(){
       var t = tOf(st.day, st.h, st.m);
       if (!okT(t)){ fix(); st.er = "지금부터 10분 뒤부터 고를 수 있어요"; redraw(); return; }
-      if (!canSave){ st.er = "저장소에 연결되지 않아 예약할 수 없어요"; redraw(); return; }
-      if (blocked()) return;
-      var x = v, had = schAt(x);
-      if (!needSave()){ close(); apply(x, t, had); return; }
-      /* #295 먼저 지금 내용을 저장(새 강의는 비공개로) → 성공하면 바로 예약 · 실패하면 창은 그대로(저장 실패 안내는 토스트) */
-      busy = true; st.er = ""; redraw();
-      if (isNewV(x)){ x.visible = false; x.pubAt = ""; markDirty(); }
-      save().then(function(ok){
-        busy = false;
-        if (!box) return;
-        if (!ok){ redraw(); return; }
-        if (!okT(t)){ fix(); st.er = "저장하는 동안 시간이 지났어요. 다시 골라 주세요"; redraw(); return; }
-        close(); apply(x, t, had);
-      });
+      var x = v, had = schAt(x); close();
+      x.visible = false; x.pubAt = new Date(t).toISOString(); markDirty();
+      if (openV !== x){ openV = x; openM = openA = null; }   /* 카드에서 예약했으면 그 강의 편집 칸을 열어 저장 버튼이 보이게 */
+      render();
+      toast((had ? "예약 시간을 바꿨어요 · " : "공개 예약을 넣었어요 · ") + schShort(t) + " · 저장을 눌러야 반영돼요");
     }
     window.addEventListener("resize", function(){ place(); });
     return { open: open, close: close };
@@ -2086,9 +2069,7 @@
     if (act === "schCancel"){
       var co = openV; if (!co) return;
       Modal.ask({ icon: IC_CLK, title: "공개 예약을 취소할까요?", body: "강의는 비공개로 남아요", cancel: "닫기", ok: "예약 취소", danger: true, onOk: function(){
-        if (dirty){ toast("저장하지 않은 변경이 있어요. 먼저 저장해 주세요"); return; }
-        co.pubAt = ""; co.visible = false; markDirty(); render(); toast("공개 예약을 취소하는 중…");
-        save({ msg: "공개 예약을 취소했어요" });
+        co.pubAt = ""; co.visible = false; markDirty(); render(); toast("예약을 지웠어요 · 저장을 눌러야 반영돼요");   /* 12-04 사용자: 예약 · 취소는 기억만, 저장은 강의 편집의 저장 버튼으로 */
       } });
       return;
     }
