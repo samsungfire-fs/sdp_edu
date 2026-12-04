@@ -1434,29 +1434,20 @@
 
   /* 숫자: 1,234 · 1만 넘으면 1.2만 */
   /* #286 (12-02) 조회수 표시 단위 — 0~999 그대로 · 1천 · 1.2천 · 9.9천 · 1만 · 2.1만 · 9.9만 · 12만. 모두 버림(올림 없음) · 뒤 .0 안 씀. 화면 읽기는 정확한 숫자 */
-  function fmtV(n){
-    n = Math.max(0, Math.floor(n || 0));
-    if (n < 1e3) return String(n);
-    if (n < 1e4) return String(Math.floor(n / 100) / 10) + "천";
-    if (n < 1e5) return String(Math.floor(n / 1000) / 10) + "만";
-    return String(Math.floor(n / 1e4)) + "만";
-  }
-  function fmtN(n){
-    n = n || 0;
-    if (n >= 10000){ var x = Math.round(n / 1000) / 10; return (x % 1 ? x.toFixed(1) : String(x)) + "만"; }
-    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  }
+  /* #297 (12-04) #286 취소 — 줄임(천 · 만) 없이 세 자리마다 쉼표: 987 · 1,234 · 12,384 · 123,456. #298 단위 '회'는 부르는 쪽에서 붙임 */
+  function fmtV(n){ return Math.max(0, Math.floor(n || 0)).toLocaleString("ko-KR"); }
+  function fmtN(n){ return fmtV(n); }
   /* #87 관리자 · 마스터만: [📊 분석 보기 ↗] → 관리자 페이지 [분석]에서 이 콘텐츠를 고른 화면(새 탭). 일반 회원은 자리도 없음 */
   function anBtn(key, what){
     if (!(SES && (SES.a || SES.m))) return "";
     return '<span class="act-sep" aria-hidden="true"></span><a class="ab an rp press" href="' + ROOT + 'admin.html#/analytics/' + encodeURIComponent(key) + '" target="_blank" rel="noopener" title="관리자 페이지 분석에서 이 ' + what + '를 새 탭으로 열어요" aria-label="분석 보기 (관리자 페이지 새 탭)">' + IC.chart + '분석 보기<span class="ext">' + IC.ext + '</span></a>';
   }
   /* #281 (11-30) #277 취소 — 조회수 · 받은 사람 수는 다시 모두에게. #283 관리자 사번이면 강의 페이지 정보 줄에 '· 실제 N'(보정 뺀 값, 창구가 관리자에게만 보냄) */
-  function rvHtml(k){ var r = STATS && STATS.real ? (STATS.real[k] || 0) : 0; return isAdm() && STATS && STATS.real ? '<span class="vreal" title="실제 조회수(보정 뺀 값)" aria-label="실제 ' + fmtN(r) + '회">실제 ' + fmtV(r) + '</span>' : ''; }
+  function rvHtml(k){ var r = STATS && STATS.real ? (STATS.real[k] || 0) : 0; return isAdm() && STATS && STATS.real ? '<span class="vreal" title="실제 조회수(보정 뺀 값)" aria-label="실제 ' + fmtN(r) + '회">실제 ' + fmtV(r) + '회</span>' : ''; }
   function vwHtml(id){
     if (!LOCKED) return "";
     var k = "v:" + id, n = STATS ? (STATS.views[k] || 0) : 0;
-    return '<span class="vw" data-vw="' + esc(k) + '"' + (STATS ? '' : ' hidden') + '>' + IC.eye + '<span aria-label="조회 ' + fmtN(n) + '회">조회 ' + fmtV(n) + '</span>' + rvHtml(k) + '</span>';
+    return '<span class="vw" data-vw="' + esc(k) + '"' + (STATS ? '' : ' hidden') + '>' + IC.eye + '<span aria-label="조회 ' + fmtN(n) + '회">조회 ' + fmtV(n) + '회</span>' + rvHtml(k) + '</span>';
   }
   /* #282 실제 1명 = +1: 강의를 연 화면은 열 때 받은 숫자를 쓰고, 이 조회가 세지면(일반 회원) 그 화면만 +1 — 그 사이 보정이 늘어도 이 화면 숫자는 안 바뀜 */
   function vwSet(sp, n, tail){ sp.textContent = "조회 " + fmtV(n) + tail; sp.setAttribute("aria-label", "조회 " + fmtN(n) + "회"); }
@@ -1464,7 +1455,7 @@
     var el = document.querySelector('.lec-meta [data-vw="' + k + '"]');
     if (live() && !SES.a && STATS){ STATS.views[k] = (STATS.views[k] || 0) + 1; }
     if (!el) return;
-    if (STATS){ vwSet(el.querySelector("span"), STATS.views[k] || 0, ""); el.hidden = false; el.dataset.fix = "1"; }
+    if (STATS){ vwSet(el.querySelector("span"), STATS.views[k] || 0, "회"); el.hidden = false; el.dataset.fix = "1"; }
     else el.dataset.lec = "1";   /* 숫자를 아직 못 받았으면 처음 받은 값으로 채운 뒤 고정 */
   }
   function dnHtml(key){
@@ -1479,7 +1470,7 @@
       if (el.dataset.fix) return;   /* #282 강의를 연 화면 = 열 때 숫자 그대로 */
       el.hidden = false; var k = el.dataset.vw, n = STATS.views[k] || 0;
       if (el.classList.contains("vw2")) vwSet(el.firstChild, n, "회");
-      else { vwSet(el.querySelector("span"), n, ""); var rv = el.querySelector(".vreal"), h = rvHtml(k); if (rv) rv.remove(); if (h) el.insertAdjacentHTML("beforeend", h); }
+      else { vwSet(el.querySelector("span"), n, "회"); var rv = el.querySelector(".vreal"), h = rvHtml(k); if (rv) rv.remove(); if (h) el.insertAdjacentHTML("beforeend", h); }
       if (el.dataset.lec) el.dataset.fix = "1";
     });
     document.querySelectorAll("[data-dn]").forEach(function(el){ el.hidden = false; el.lastChild.textContent = fmtN(STATS.downs[el.dataset.dn] || 0) + "명"; });

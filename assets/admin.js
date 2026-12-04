@@ -324,14 +324,30 @@
     armedDel = null; render(); updateSaveBar();
   }
   /* 저장 안 한 새 강의(유튜브 주소 전) — 닫거나 다른 걸 고르면 조용히 뺌 */
-  function dropBlank(except){ data.videos = data.videos.filter(function(v){ return v.id || v === except; }); }
+  function dropBlank(except){ data.videos = data.videos.filter(function(v){ return v.id || v._oid || v === except; }); }   /* #296 저장된 강의는 주소가 비어도 절대 빼지 않음 */
+  /* #296 유튜브 주소 · 제목은 필수(새 강의 · 이미 있는 강의 모두). 비었거나 · 못 알아보거나 · 정보를 못 가져오면 저장 · 예약 못 함 */
+  function vMsg(v){
+    if (!v) return "";
+    if (!String(v._url || "").trim()) return "유튜브 주소를 넣어 주세요";
+    if (!v.id || v._st === "bad") return "유튜브 주소를 인식하지 못했어요. 주소를 확인해 주세요";
+    if (v._st === "loading") return "유튜브에서 영상 정보 가져오는 중…";
+    if (v._st === "fail") return "영상 정보를 가져오지 못했어요. 주소를 확인하거나 [다시 가져오기]를 눌러 주세요";
+    if (!String(v.title || "").trim()) return "제목을 넣어 주세요";
+    return "";
+  }
+  function vBad(v){ return !!vMsg(v); }
+  /* 저장 전에 막을 강의: 저장된 강의 전부 + 지금 연 강의(새 강의는 주소를 넣기 시작했을 때) */
+  function vProblem(){
+    for (var i = 0; i < data.videos.length; i++){ var v = data.videos[i]; if ((v._oid || (v === openV && String(v._url || "").trim())) && vBad(v)) return v; }
+    return null;
+  }
   function touched(){ var v = openV; return dirty || !!(v && !v.id && (v._url || v.title || v.description || v.files.some(function(f){ return f.link; }))); }
   /* 편집 칸을 닫거나 바꿀 때: 저장 안 한 변경이 있으면 묻고 되돌림. 나가도 되면 true */
-  function leaveEdit(){
-    if (saving){ toast("저장하는 중이에요. 잠시 뒤 다시 눌러 주세요"); return false; }
-    if (!touched()) return true;
-    if (!confirm("저장하지 않은 변경이 있어요. 저장하지 않고 닫을까요?")) return false;
-    revert(); return true;
+  /* #296 ③ 확인 창 [계속 편집] / [버리고 닫기] — 버리면 마지막으로 저장된 내용으로 되돌림(강의가 지워지거나 숨겨지는 일 없음). go = 나가도 될 때 할 일 */
+  function leaveEdit(go){
+    if (saving){ toast("저장하는 중이에요. 잠시 뒤 다시 눌러 주세요"); return; }
+    if (!touched()){ go(); return; }
+    Modal.ask({ title: "저장하지 않은 변경이 있어요", body: "닫으면 마지막으로 저장된 내용으로 돌아가요", cancel: "계속 편집", ok: "버리고 닫기", danger: true, onOk: function(){ revert(); go(); } });
   }
 
   /* ---------- 유튜브 / 드라이브 정보 가져오기 ---------- */
@@ -394,7 +410,7 @@
   }
   function fetchVideo(v, force){
     var id = SC.ytId(v._url);
-    if (!id){ v.id = ""; v._st = v._url.trim() ? "bad" : ""; render(); return; }
+    if (!id){ v.id = ""; v._st = v._url.trim() ? "bad" : ""; markDirty(); render(); return; }   /* #296 주소를 지운 것도 '바꾼 것'(닫을 때 묻고 되돌림) */
     if (v.id === id && !force && v._st === "ok") return;
     v.id = id; v._st = "loading"; render();
     ytMeta(id).then(function(m){
@@ -589,14 +605,14 @@
       var ok = !!st.day && okT(tOf(st.day, st.h, st.m)), hs = "", ms = "";
       for (var h = 0; h < 24; h++) hs += '<option value="' + h + '"' + (h === st.h ? ' selected' : '') + (st.day && !okH(st.day, h) ? ' disabled' : '') + '>' + (h < 12 ? "오전 " : "오후 ") + (h % 12 || 12) + '시</option>';
       MINS.forEach(function(m){ ms += '<option value="' + m + '"' + (m === st.m ? ' selected' : '') + (st.day && !okT(tOf(st.day, st.h, m)) ? ' disabled' : '') + '>' + z2(m) + '분</option>'; });
-      var sum = sumHtml();
+      var sum = sumHtml(), bm = vMsg(v);
       box.innerHTML = '<div class="sch-h"><h3 id="schT">공개 예약</h3><button type="button" class="xx rp" data-sx aria-label="닫기">' + IC_X + '</button></div>' +
         cal() +
         '<div class="sch-l" id="schTl">업로드 시간</div><div class="sch-tm" role="group" aria-labelledby="schTl">' +
           '<select class="k-in k-sel sch-sel" id="schH" aria-label="시">' + hs + '</select><select class="k-in k-sel sch-sel" id="schMi" aria-label="분">' + ms + '</select></div>' +
         '<div class="sch-sum" id="schSum" aria-live="polite"' + (sum ? '' : ' hidden') + '>' + sum + '</div>' +
-        '<p class="sch-er" role="alert"' + (st.er ? '' : ' hidden') + '>' + esc(st.er || "") + '</p>' +
-        '<div class="bt"><button type="button" class="bb g rp" data-sx>닫기</button><button type="button" class="bb p rp" data-sgo' + (ok ? '' : ' disabled') + '>' + goLabel() + '</button></div>';
+        '<p class="sch-er" role="alert"' + (st.er || bm ? '' : ' hidden') + '>' + esc(bm ? (bm === "제목을 넣어 주세요" ? "제목을 넣어야 예약할 수 있어요" : "유튜브 주소를 넣어야 예약할 수 있어요") : st.er || "") + '</p>' +
+        '<div class="bt"><button type="button" class="bb g rp" data-sx>닫기</button><button type="button" class="bb p rp" data-sgo' + (ok && !bm ? '' : ' disabled') + '>' + goLabel() + '</button></div>';
     }
     function place(){
       if (!box) return;
@@ -657,6 +673,7 @@
     function go(){
       var t = tOf(st.day, st.h, st.m);
       if (!okT(t)){ fix(); st.er = "지금부터 10분 뒤부터 고를 수 있어요"; redraw(); return; }
+      if (vBad(v)){ redraw(); return; }   /* #296 */
       var x = v, had = schAt(x); close();
       x.visible = false; x.pubAt = new Date(t).toISOString(); markDirty();
       if (openV !== x){ openV = x; openM = openA = null; }   /* 카드에서 예약했으면 그 강의 편집 칸을 열어 저장 버튼이 보이게 */
@@ -705,16 +722,16 @@
     Object.keys(CST.s).forEach(function(k){ if (k === key || (prefix && k.indexOf(key + "/") === 0)){ var c = CST.s[k]; o.views += c.views || 0; o.downs += c.downs || 0; o.bv += c.bv != null ? c.bv : (c.views || 0); } });
     return o;
   }
-  function fmtV(n){ n = Math.max(0, Math.floor(n || 0)); if (n < 1e3) return String(n); if (n < 1e4) return String(Math.floor(n / 100) / 10) + "천"; if (n < 1e5) return String(Math.floor(n / 1000) / 10) + "만"; return String(Math.floor(n / 1e4)) + "만"; }   /* #286 */
+  function fmtV(n){ return Math.max(0, Math.floor(n || 0)).toLocaleString("ko-KR"); }   /* #297 (12-04) #286 취소 — 줄임 없이 쉼표 */
   function fmtK(n){ n = n || 0; if (n >= 10000){ var x = Math.round(n / 1000) / 10; return (x % 1 ? x.toFixed(1) : String(x)) + "만"; } return nf(n); }
   var IC_DN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>';
   function statLine(st, noV){
     if (!st && CST.busy) return '<div class="sl"><span class="sl-ld">세는 중…</span></div>';   /* #103 숫자 받는 동안 */
     /* v34 #283 조회수 = 사이트에 보이는 숫자(실제 + 보정) · 뒤에 흐린 '실제 N'(보정 뺀 값) — 관리자 모두 */
     /* #286 (12-02) 조회수 단위 1천 · 1.2천 · 1만 · 2.1만(버림) — 눈 아이콘 숫자 · '실제 N' 둘 다. 화면 읽기는 정확한 숫자 · 다운로드 수는 지금처럼 */
-    var v = st ? (st.bv != null ? st.bv : st.views) : null, rv = st ? st.views : null, d = st ? st.downs : null, t = function(x){ return x == null ? "—" : fmtK(x); }, tv = function(x){ return x == null ? "—" : fmtV(x); }, tn = function(x){ return x == null ? "—" : nf(x); };
+    var v = st ? (st.bv != null ? st.bv : st.views) : null, rv = st ? st.views : null, d = st ? st.downs : null, t = function(x){ return x == null ? "—" : fmtV(x) + "회"; }, tv = function(x){ return x == null ? "—" : fmtV(x) + "회"; }, tn = function(x){ return x == null ? "—" : nf(x); };
     return '<div class="sl">' + (noV ? '' : '<span title="조회수(사이트에 보이는 숫자)" aria-label="조회 ' + tn(v) + '회, 실제 ' + tn(rv) + '회">' + IC.eye + tv(v) + (st ? '<span class="vreal" title="실제 조회수(보정 뺀 값)">실제 ' + tv(rv) + '</span>' : '') + '</span>') +
-      '<span title="다운로드 수(교육자료 받은 횟수 합)" aria-label="다운로드 ' + t(d) + '회">' + IC_DN + t(d) + '</span></div>';
+      '<span title="다운로드 수(교육자료 받은 횟수 합)" aria-label="다운로드 ' + t(d) + '">' + IC_DN + t(d) + '</span></div>';
   }
   function whoLine(html){ return '<div class="wh">' + IC_CLK + html + '</div>'; }
   /* #290 · #293 링크 복사 = 사이트에서 회원이 그 강의를 여는 주소. 아직 저장 전(새 강의)이면 흐리게 */
@@ -741,7 +758,7 @@
   var IC_CLK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
   function itemHtml(v, i){
     var ed = v === openV, st = vState(v), pub = st === "pub", n = v.files.length, miss = v.files.filter(function(f){ return !SC.download(f.link, f.type).url; }).length;
-    var th = v.id ? '<div class="vthumb dim">' + SC.thumbImg(v.id, false, null, v.tv) + (v.duration ? '<span class="dur">' + esc(v.duration) + '</span>' : '') + '</div>' : '<div class="vthumb blank dim">영상 없음</div>';
+    var th = v.id ? '<div class="vthumb dim">' + SC.thumbImg(v.id, false, null, v.tv) + (v.duration ? '<span class="dur">' + esc(v.duration) + '</span>' : '') + '</div>' : '<div class="vthumb blank dim' + (v._oid ? ' noinfo' : '') + '">' + (v._oid ? '영상 정보 없음' : '영상 없음') + '</div>';
     var mm = !v.id ? '<span class="new">새 강의 · 유튜브 주소를 넣어 주세요</span>'
       : (v.date ? '<span>' + IC.cal + SC.fmtDate(v.date) + '</span>' : '') + (v.duration ? '<span>' + esc(v.duration) + '</span>' : '') +
         (n ? '<span class="fl">자료 ' + n + '개</span>' : '<span>자료 없음</span>') + (miss ? '<span class="miss">링크 없음 ' + miss + '</span>' : '');
@@ -813,10 +830,14 @@
   }
   function videoBody(v, i){
     var id = "v" + i, pub = v.visible !== false, cat = SC.catOf(v), n = v.files.length;
+    /* #296 빨간 테두리 + 칸 밑 안내: 저장된 강의이거나 주소를 넣기 시작한 새 강의(가져오는 중은 빼고) */
+    var vm = vMsg(v), shownE = !!(v._oid || String(v._url || "").trim() || v._urlT) && v._st !== "loading", tErr = shownE && vm === "제목을 넣어 주세요", uErr = shownE && !!vm && !tErr;
     return fsec(1, "유튜브 영상", "영상 주소를 넣으면 제목·설명·날짜·길이를 가져와요.",
-        '<input type="url" id="' + id + 'url" class="ip mono" data-i="' + i + '" data-k="_url" value="' + esc(v._url) + '" placeholder="https://youtu.be/… 또는 https://www.youtube.com/watch?v=…" aria-label="유튜브 영상 주소" autocomplete="off">' + ytCard(v, i)) +
+        '<input type="url" id="' + id + 'url" class="ip mono' + (uErr ? ' er' : '') + '" data-i="' + i + '" data-k="_url" value="' + esc(v._url) + '" placeholder="https://youtu.be/… 또는 https://www.youtube.com/watch?v=…" aria-label="유튜브 영상 주소" autocomplete="off"' + (uErr ? ' aria-invalid="true" aria-describedby="' + id + 'urlE"' : '') + '>' +
+        (uErr ? '<p class="fe" id="' + id + 'urlE">' + esc(vm) + '</p>' : '') + ytCard(v, i)) +
       fsec(2, "제목", "유튜브 제목을 그대로 가져와요.",
-        '<input type="text" id="' + id + 'title" class="ip" data-i="' + i + '" data-k="title" value="' + esc(v.title) + '" aria-label="제목" maxlength="200">' + cnt(v.title, 80)) +
+        '<input type="text" id="' + id + 'title" class="ip' + (tErr ? ' er' : '') + '" data-i="' + i + '" data-k="title" value="' + esc(v.title) + '" aria-label="제목" maxlength="200"' + (tErr ? ' aria-invalid="true" aria-describedby="' + id + 'titleE"' : '') + '>' +
+        (tErr ? '<p class="fe" id="' + id + 'titleE">제목을 넣어 주세요</p>' : '') + cnt(v.title, 80)) +
       fsec(3, "강의 소개", "유튜브 설명을 그대로 가져와요.",
         '<textarea id="' + id + 'desc" class="ta2" data-i="' + i + '" data-k="description" aria-label="강의 소개">' + esc(v.description) + '</textarea>' + cnt(v.description, 1000)) +
       fsec(4, '교육자료 <b class="fn">' + n + '</b>', "드라이브 링크를 붙여 넣으면 이름·용량을 가져와요.",
@@ -1075,7 +1096,7 @@
     if ((opening || swap) && wide.matches){ wrap.style.setProperty("--lr-w", opening ? "145ms" : "0ms"); SC.lineReveal(wrap); }
     edKey = obj;
   }
-  function closeEditor(){ if (!leaveEdit()) return; dropBlank(); openV = openM = openA = null; armedDel = null; render(); }
+  function closeEditor(){ leaveEdit(function(){ dropBlank(); openV = openM = openA = null; armedDel = null; render(); }); }
   $("edClose").addEventListener("click", closeEditor);
   document.addEventListener("keydown", function(e){
     if (e.key !== "Escape" || e.target.closest("select")) return;
@@ -1085,7 +1106,9 @@
 
   $("mtabs").addEventListener("click", function(e){
     var b = e.target.closest("[data-cat]"); if (!b || b.dataset.cat === view.cat) return;
-    if (!leaveEdit()) return; dropBlank();
+    leaveEdit(function(){ dropBlank(); catGo(b); });
+  });
+  function catGo(b){
     view.cat = b.dataset.cat; view.q = ""; view.vf = "all"; $("aq").value = ""; syncVf(); armedDel = null;
     openV = openM = openA = null;
     LS.set("sc-admin-cat", view.cat); render("lr");
@@ -1094,7 +1117,7 @@
       var bar = document.querySelector(".abar"), top = bar ? bar.getBoundingClientRect().bottom : 0, r = $("mrow").getBoundingClientRect();
       if (r.top < top + 4) { try { window.scrollBy({ top: r.top - top - 12, behavior: "smooth" }); } catch (er) { window.scrollBy(0, r.top - top - 12); } }
     });
-  });
+  }
   var aqSig = "";
   $("aq").addEventListener("input", function(){ view.q = this.value.trim(); var sg = view.cat === RID ? "" : shown().map(function(x){ return x.i; }).join(","); render(sg !== aqSig); aqSig = sg; });   /* #105 검색 결과가 바뀔 때만 M10 */
   $("asort").addEventListener("change", function(){ view.sort = this.value; render(true); });
@@ -1369,9 +1392,9 @@
       if (b.classList.contains("vrow") && (e.target.closest("button") || e.target.closest("a"))) return;
       if (openM === m){ closeEditor(); return; }
       var mk = m._oym, mf = m._new ? m : null;
-      if (!leaveEdit()) return;
-      dropBlank();
-      openM = mf || rdata.months.filter(function(x){ return mk && x._oym === mk; })[0] || null; openV = null; openA = null; armedDel = null; render(); return;
+      leaveEdit(function(){ dropBlank();
+        openM = mf || rdata.months.filter(function(x){ return mk && x._oym === mk; })[0] || null; openV = null; openA = null; armedDel = null; render(); });
+      return;
     }
     if (act === "rage"){
       if (b.classList.contains("arow") && (e.target.closest("button") || e.target.closest("a"))) return;
@@ -1538,7 +1561,7 @@
     var isR = view.cat === RID, obj = isR ? openM : openV, isNew = !!obj && (isR ? !!obj._new : !obj._oid);
     var sv = $("efSave"), un = $("efUndo"), st = $("efSaveT"), dt = sv.querySelector(".dt");
     if (obj){
-      var noUrl = isNew && !isR && !obj.id, has = dirty || isNew;
+      var noUrl = !isR && (isNew ? !obj.id || (String(obj._url || "").trim() && vBad(obj)) : vBad(obj)), has = dirty || isNew;   /* #296 이미 있는 강의도 주소 · 제목이 비면 저장 못 함 */
       un.hidden = !(has || saving); un.textContent = isNew && !isR ? "취소" : "되돌리기"; un.disabled = saving;   /* #228 ⑤ 새 달도 [되돌리기] */
       /* #227 월 편집 머리 오른쪽 상태 글자: '● 저장하지 않은 변경 N개' / 새 달 '● 새 달 · 아직 저장 전' / 바뀐 게 없으면 없음 */
       var est = $("efSt");
@@ -1548,7 +1571,7 @@
       var ic = sv.querySelector("svg"); if (ic) ic.remove();
       if (saving){ st.textContent = "저장하는 중…"; st.insertAdjacentHTML("beforebegin", IC_SPIN); sv.setAttribute("aria-label", "저장하는 중"); }
       else if (!has){ st.textContent = "저장됨"; st.insertAdjacentHTML("beforebegin", IC_OK); sv.setAttribute("aria-label", "저장됨 · 바꾼 것 없음"); }
-      else if (noUrl){ st.textContent = "저장"; sv.setAttribute("aria-label", "저장 — 유튜브 주소를 넣으면 켜져요"); }
+      else if (noUrl){ st.textContent = "저장"; sv.setAttribute("aria-label", "저장 — " + (vMsg(obj) || "유튜브 주소를 넣어 주세요")); }
       else { st.textContent = "저장"; sv.setAttribute("aria-label", isNew ? "저장 (새 " + (isR ? "달" : "강의") + ")" : "저장 (저장하지 않은 변경 " + changeCount() + "개)"); }
       sv.classList.toggle("is-busy", saving);
     }
@@ -1910,6 +1933,14 @@
   function save(opts){
     opts = opts || {};
     if (!canSave || saving) return Promise.resolve(false);
+    var bv = vProblem();
+    if (bv){   /* #296 주소 · 제목이 빈 강의가 있으면 저장 안 함(예전엔 빼고 저장 → 강의가 지워졌음) */
+      toast(vMsg(bv) === "유튜브에서 영상 정보 가져오는 중…" ? "영상 정보를 가져오는 중이에요. 잠시 뒤 저장해 주세요" : vMsg(bv));
+      if (bv !== openV){ openV = bv; openM = openA = null; render(); }
+      var ue = document.querySelector('#editor input[data-k="' + (vMsg(bv) === "제목을 넣어 주세요" ? "title" : "_url") + '"]'); if (ue) ue.focus();
+      if (opts.msg) revert(true);
+      return Promise.resolve(false);
+    }
     var bad = rProblem();
     if (bad){
       toast(bad.msg); view.cat = RID; LS.set("sc-admin-cat", RID); openM = bad.m; openA = bad.a || null; render();
@@ -2036,7 +2067,9 @@
       v[t.dataset.k] = t.value; markDirty();
       var cn = t.parentElement && t.parentElement.querySelector(".cnt[data-cnt]");
       if (cn){ var mx = +cn.dataset.cnt; cn.textContent = nf2(t.value.length) + " / " + nf2(mx); cn.classList.toggle("over", t.value.length > mx); }
-      if (t.dataset.k === "_url") later(v, function(){ fetchVideo(v); }, 450);
+      if (t.dataset.k === "_url"){ v._urlT = 1; later(v, function(){ fetchVideo(v); }, 450); }
+      if (t.dataset.k === "title" && t.classList.contains("er") !== !t.value.trim()) later(v, function(){ render(); }, 300);
+      if (t.dataset.k === "title") updateSaveBar();
       if (t.dataset.k === "title"){
         var h = document.querySelector('.vitem[data-v="' + i + '"] h3'); if (h){ h.textContent = listTitle(t.value); h.title = t.value; }
         $("edTitle").textContent = t.value || "새 강의";
@@ -2079,10 +2112,10 @@
     if (act === "toggle"){
       if (b.classList.contains("vrow") && (e.target.closest("button") || e.target.closest("a"))) return;
       if (openV === v){ closeEditor(); return; }
-      var key = v._oid, fresh = !v.id ? v : null;
-      if (!leaveEdit()) return;
-      dropBlank(fresh);
-      openV = fresh || data.videos.filter(function(x){ return key && x._oid === key; })[0] || null; openM = openA = null; armedDel = null; render(); return;
+      var key = v._oid, fresh = !v.id && !v._oid ? v : null;
+      leaveEdit(function(){ dropBlank(fresh);
+        openV = fresh || data.videos.filter(function(x){ return key && x._oid === key; })[0] || null; openM = openA = null; armedDel = null; render(); });
+      return;
     }
     if (act === "vis"){
       if (vState(v) === "sch"){   /* #287 예약 중 바로 공개 */
@@ -2129,12 +2162,15 @@
     $(k).addEventListener("keydown", onKey);
   });
   $("addVideo").addEventListener("click", function(){
-    if (!leaveEdit()) return; dropBlank();
+    leaveEdit(addGo);
+  });
+  function addGo(){
+    dropBlank();
     if (view.cat === RID){ addMonth(); return; }
     var v = { id:"", _url:"", title:"", channel:"", description:"", duration:"", date:"", _st:"", category:view.cat, visible:true, files:[{ name:"", type:"", link:"", size:"", _st:"" }] };
     data.videos.unshift(v); openV = v; armedDel = null; render(true);
     var el = $("v0url"); if (el) el.focus();
-  });
+  }
   document.querySelectorAll("[data-site]").forEach(function(el){
     el.addEventListener("input", function(){ data.site[el.dataset.site] = el.value; markDirty(); if (el.dataset.site === "notice") paintNtp(); });
   });
