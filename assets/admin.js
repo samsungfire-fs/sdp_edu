@@ -4438,6 +4438,28 @@
   })();
 
   SC.ripple(); SC.fab();
+  /* #299 (980px 넘는 화면 · 편집 칸 열림) ① 편집 칸 top = min(맨 위 바 + 16, 화면 높이 − 칸 높이 − 16) — 칸이 화면보다 길면 맨 아래 줄이 화면 아래 16px에 닿은 채 따라옴.
+     ③ 맨 위로/아래로 버튼 = 목록과 편집 칸 사이 틈 한가운데(편집 칸이 닫히면 원래 자리) */
+  (function(){
+    var wrap = $("edWrap"), list = $("listLr"), raf = 0;
+    function pin(){
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(function(){
+        var fab = document.querySelector(".fab"), on = wide.matches && !wrap.hidden && wrap.offsetHeight > 0;
+        if (!on){ wrap.style.top = ""; if (fab){ fab.style.left = ""; fab.style.right = ""; } return; }
+        var bar = document.querySelector(".abar"), bh = bar ? bar.getBoundingClientRect().height : 60;
+        wrap.style.top = Math.round(Math.min(bh + 16, innerHeight - wrap.offsetHeight - 16)) + "px";
+        if (fab && list){ var lr = list.getBoundingClientRect(), er = wrap.getBoundingClientRect();
+          if (lr.width && er.left > lr.right){ fab.style.left = Math.round((lr.right + er.left) / 2 - (fab.offsetWidth || 44) / 2) + "px"; fab.style.right = "auto"; } }
+      });
+    }
+    if (window.ResizeObserver){ var ro = new ResizeObserver(pin); ro.observe(wrap); if (list) ro.observe(list); }
+    window.addEventListener("resize", pin);
+    window.addEventListener("scroll", function(){ if (!wrap.hidden) pin(); }, { passive: true });
+    if (wide.addEventListener) wide.addEventListener("change", pin);
+    new MutationObserver(pin).observe(wrap, { attributes: true, attributeFilter: ["hidden"] });
+    pin();
+  })();
   function boot(){
     var fa = fetchAuth().then(function(a){ authInfo = a; return a; });
     if (Auth.quick()) return;                     /* 11-12: 저장된 로그인이면 아무것도 기다리지 않고 바로 */

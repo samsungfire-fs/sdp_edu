@@ -2543,3 +2543,9 @@ body{overflow-x:clip}
 .fe{margin:6px 0 0; font-size:12.5px; font-weight:700; color:var(--k-er); line-height:1.4}
 .vthumb.noinfo{color:var(--k-er) !important; font-weight:800; opacity:1 !important}
 .sch-er{font-size:12.5px}
+
+/* #299 PC 편집 칸: 스크롤 따라 붙음 — top은 JS(edPin)가 '맨 위 바 + 16'과 '화면 높이 − 칸 높이 − 16' 중 작은 값으로. 칸이 길면 끝(메뉴 옮기기 · 수정 기록 · 강의 삭제)이 화면 아래 16px에 닿은 채 따라옴 */
+@media (min-width:981px){
+  .admin.is-edit > .ed-wrap{position:sticky; top:76px; align-self:flex-start}
+  .ed-wrap > .editor{overflow:clip}
+}
