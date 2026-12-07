@@ -16,7 +16,7 @@
 <title>삼성화재금융서비스 교육 자료실</title>
 <meta name="description" content="교육자료 9개 · [시그니처 클래스📖]  SPEC 1기 성지연 연구위원">
 <meta name="theme-color" content="#000000">
-<style>/* #256 · #263 인트로를 할 첫 진입: 첫 그림부터 한 가지 색 — 아이폰이 앱을 켤 때 먼저 칠하는 완전 검정 #000과 같게(라이트여도) · CSS 파일보다 먼저 */html.itr-pre,html.itr-pre body{background:#000!important}html.itr-pre body>*{visibility:hidden}</style>
+<style>/* #256 · #263 인트로를 할 첫 진입: 첫 그림부터 한 가지 색 — 아이폰이 앱을 켤 때 먼저 칠하는 완전 검정 #000과 같게(라이트여도) · CSS 파일보다 먼저. #302 인트로 동안(itr-bk)도 body = #000 — iOS 26은 맨 위 시계 · 배터리 띠 색을 body 바탕에서 가져옴 */html.itr-pre,html.itr-pre body,html.itr-bk,html.itr-bk body{background:#000!important}html.itr-pre body>*{visibility:hidden}</style>
 <script>/* 라이트/다크: 저장된 값(11-17 사용자: 없으면 다크가 기본)을 CSS보다 먼저 붙여 깜빡임 방지 · #256 휴대폰 위 띠 색(theme-color)도 바로 맞춤(전엔 처음에 밝은 색 #F1F3FA였음) */(function(){var t;try{t=localStorage.getItem("sdp-theme")}catch(e){}if(t!=="dark"&&t!=="light")t="dark";document.documentElement.setAttribute("data-theme",t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#07080C":"#F1F3FA")})();</script>
 <script>/* #249 · #251 첫 진입 인트로를 할 탭이면(이 탭 처음 · 움직임 줄이기 아님 · 로그인 안 됨, 또는 자동 로그인 + 홈 주소) 인트로가 덮을 때까지 화면을 까맣게 — 배너가 먼저 번쩍 보였다가 사라지지 않게 */(function(){var D=document.documentElement,on=false;try{(function(){if(sessionStorage.getItem("sc-intro")==="1")return;if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;var r=JSON.parse(localStorage.getItem("sdp-site")||"null"),n=new Date(Date.now()+324e5).toISOString().slice(0,19);if(r&&r.t&&r.k&&r.e>n){var R=new URL(".",document.baseURI).pathname,rel=decodeURIComponent(location.pathname).slice(decodeURIComponent(R).length),q=new URLSearchParams(location.search);if(!/^(all\/?)?(index\.html)?$/.test(rel)||q.get("v")||q.get("r")!=null||q.get("q")||(q.get("c")&&q.get("c")!=="all")||+q.get("page")>1)return}on=true;D.classList.add("itr-pre");var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#000000");setTimeout(function(){D.classList.remove("itr-pre");D.style.removeProperty("background")},6000)})()}catch(e){}if(!on)D.style.removeProperty("background")})();</script>
 <link rel="icon" href="assets/favicon-48.png?v=3" type="image/png" sizes="48x48">
@@ -110,7 +110,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/common.js?v=20261202a"></script>
+<script src="assets/common.js?v=20261207a"></script>
 <script>
 (function(){
   var esc = SC.esc, $ = function(id){ return document.getElementById(id); };
@@ -2181,6 +2181,11 @@
     if (!hv || !kr || !mid) return;
     /* 층 정리 + 높이 바뀜 움직임 끄기(휴대폰 · 태블릿은 로그인 화면이 뜰 때 배너 높이가 360ms 동안 바뀜 → 끝 높이로 바로 맞춘 뒤 잼) */
     H.classList.add("itr-on"); document.body.classList.add("itr-run"); void H.offsetHeight;
+    /* #302 인트로 동안 맨 위 띠(= body 바탕 · theme-color)도 #000 → 다크 2,100(덮개가 다 걷힘) · 라이트 2,060(덮개가 걷히기 시작)에 테마 색으로 한 번에 */
+    var HTML = document.documentElement, bkT = 0;
+    function bkOff(){ clearTimeout(bkT); if (!HTML.classList.contains("itr-bk")) return; HTML.classList.remove("itr-bk"); if (SC.themePaint) SC.themePaint(); }
+    HTML.classList.add("itr-bk"); if (SC.themePaint) SC.themePaint();
+    bkT = setTimeout(bkOff, HTML.getAttribute("data-theme") === "dark" ? 2100 : 2060);
     var hr = H.getBoundingClientRect(), BH = Math.round(hr.height), kb = kr.getBoundingClientRect(), Y = Math.round(kb.top + kb.height / 2 - hr.top), VW = document.documentElement.clientWidth;
     var D = innerWidth > 980 ? 260 : innerWidth > 640 ? 200 : 140;
     /* 빛 머리 지름: PC 260 · 태블릿 200 · 휴대폰 140 */
@@ -2261,7 +2266,7 @@
     else CARD.forEach(function(x){ A(x[0], x[1], x[2], x[3], EZ_I); HIDE(x[0], x[2]); });
     A(en, [{ opacity: 0 }, { opacity: 1 }], auto ? 1900 : 2000, auto ? 2400 : 2500, EZ_I); HIDE(en, auto ? 1900 : 2000);
     A(lt, [{ opacity: 0 }, { opacity: 1 }], auto ? 2100 : 2400, auto ? 2500 : 2800, EZ_I); HIDE(lt, auto ? 2100 : 2400);
-    function offSkip(keepLg){ clearTimeout(lgT); if (!keepLg) lgDrop(); revT.forEach(clearTimeout); revT = []; setTimeout(function(){ if (SC.themePaint) SC.themePaint(); }, 700);   /* #256 인트로가 끝나면 위 띠 색을 테마 색으로(#263 인트로 동안은 #000) */ document.removeEventListener("pointerdown", down, true); document.removeEventListener("keydown", down, true);
+    function offSkip(keepLg){ bkOff(); clearTimeout(lgT); if (!keepLg) lgDrop(); revT.forEach(clearTimeout); revT = []; setTimeout(function(){ if (SC.themePaint) SC.themePaint(); }, 700);   /* #256 인트로가 끝나면 위 띠 색을 테마 색으로(#263 인트로 동안은 #000) */ document.removeEventListener("pointerdown", down, true); document.removeEventListener("keydown", down, true);
       document.removeEventListener("pointerup", upSkip, true); document.removeEventListener("pointercancel", upSkip, true); }
     function clean(){ if (done) return; done = true; clearTimeout(endT); offSkip();
       anims.forEach(function(a){ a.cancel(); }); restore(); lay.forEach(function(d){ d.remove(); }); H.classList.remove("itr-on"); document.body.classList.remove("itr-run"); unlock(); }
