@@ -249,7 +249,7 @@
         lastUpdate(); Deploy.start();
         if (apiKey){
           data.videos.forEach(function(v){ v.files.forEach(function(f){ if (f.link.trim()) fetchFile(f, true); }); });
-          rdata.months.forEach(function(m){ m.ages.forEach(function(a){ a.files.forEach(function(f){ if (f.link.trim()) fetchFile(f, true); }); }); });
+          rdata.months.forEach(function(m){ m.ages.forEach(function(a){ a.files.forEach(function(f){ if (f.link.trim() && !SC.isFolder(f)) fetchFile(f, true); }); }); });
         }
         /* 강의별 공유 페이지·메뉴 주소가 빠져 있으면 조용히 만들어 둠 (저장 버튼은 건드리지 않음) */
         if (needLock) setTimeout(lockNow, 1500); else autoPages();
@@ -280,7 +280,14 @@
     return Promise.all([one("data/videos.json"), one("data/research.json")]);
   }
 
-  function fileIn(f){ return { name: f.name || "", type: f.type || "", link: f.link || "", size: f.size || "", _st: "" }; }
+  function fileIn(f){
+    if (SC.isFolder(f)){   /* #304 드라이브 폴더 */
+      var it = function(x){ return { name: x.name || "", type: x.type || "", link: x.link || "", size: x.size || "", off: !!x.off }; };
+      return { type: "folder", name: f.name || "", link: f.link || "", size: f.size || "", at: f.at || "", _st: (f.items || []).length || (f.subs || []).length ? "ok" : "empty",
+        items: (f.items || []).map(it), subs: (f.subs || []).map(function(sb){ return { name: sb.name || "", link: sb.link || "", on: !!sb.on, items: (sb.items || []).map(it) }; }) };
+    }
+    return { name: f.name || "", type: f.type || "", link: f.link || "", size: f.size || "", _st: "" };
+  }
   function useData(j, rj, quiet){
     data = { site: j.site || {}, videos: (j.videos || []).map(function(v){
       return {
@@ -467,6 +474,106 @@
         render();
       })
       .catch(function(e){ f._st = e.kind || "error"; render(); });
+  }
+
+  /* ---------- #304 상품연구 드라이브 폴더 링크 ---------- */
+  var IC_FOLD = '<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><path d="M4 11a4 4 0 0 1 4-4h8.2a4 4 0 0 1 2.9 1.2l2.2 2.3H32a4 4 0 0 1 4 4V30a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#3D63FF"/><path d="M4 15h32v15a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#6E8BFF"/></svg>';
+  function folderIdOf(l){ var m = String(l || "").match(/\/folders\/([\w-]{10,})/); return m ? m[1] : ""; }
+  function szB(x){ var m = /([\d.]+)\s*(KB|MB|GB|B)/i.exec(String(x || "")); return m ? +m[1] * ({ b: 1, kb: 1024, mb: 1048576, gb: 1073741824 })[m[2].toLowerCase()] : 0; }
+  /* 바뀐 것 세기용: 파일 = 링크, 폴더 = 링크 + 안 파일(뺀 것) + 안쪽 폴더(같이 넣기) */
+  function fSig(f){
+    if (!SC.isFolder(f)) return String(f.link || "").trim();
+    var it = function(x){ return x.link + (x.off ? "-" : ""); };
+    return f.link + "|" + (f.items || []).map(it).join(",") + "|" + (f.subs || []).map(function(sb){ return sb.link + (sb.on ? "+" : "") + ":" + (sb.items || []).map(it).join(","); }).join(";");
+  }
+  function folderSize(f){ return fmtSize(SC.folderFiles(f).reduce(function(n, x){ return n + szB(x.size); }, 0)); }
+  function newFolder(link){ return { type: "folder", name: "", link: link, size: "", at: "", items: [], subs: [], _st: "loading", _n: [0, 1] }; }
+  function driveErr(r, j){
+    var er = (j && j.error) || {}, reasons = JSON.stringify(er);
+    return r.status === 404 ? "private"
+      : /accessNotConfigured|SERVICE_DISABLED|has not been used|is disabled/i.test(reasons) ? "api"
+      : /API_KEY_HTTP_REFERRER_BLOCKED|referer|API_KEY_SERVICE_BLOCKED|keyInvalid|API_KEY_INVALID|ipRefererBlocked/i.test(reasons) ? "key"
+      : r.status === 403 ? "private" : "error";
+  }
+  function gdrive(path){
+    return fetch("https://www.googleapis.com/drive/v3/" + path + (path.indexOf("?") < 0 ? "?" : "&") + "supportsAllDrives=true&key=" + encodeURIComponent(apiKey))
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if (r.ok) return j; throw Object.assign(new Error(r.status), { kind: driveErr(r, j) }); }); });
+  }
+  function gList(id){
+    var out = [];
+    function page(tok){
+      return gdrive("files?q=" + encodeURIComponent("'" + id + "' in parents and trashed=false") + "&fields=" + encodeURIComponent("nextPageToken,files(id,name,size,mimeType)") +
+        "&pageSize=200&orderBy=name_natural&includeItemsFromAllDrives=true" + (tok ? "&pageToken=" + encodeURIComponent(tok) : ""))
+        .then(function(j){ out = out.concat(j.files || []); return j.nextPageToken ? page(j.nextPageToken) : out; });
+    }
+    return page("");
+  }
+  var G_LINK = { "application/vnd.google-apps.document": "document", "application/vnd.google-apps.spreadsheet": "spreadsheets", "application/vnd.google-apps.presentation": "presentation" };
+  function gItem(x){
+    var sn = SC.splitName(x.name), g = G_LINK[x.mimeType];
+    return { name: sn.name || x.name, type: sn.type || MIME[x.mimeType] || "", size: fmtSize(x.size),
+      link: g ? "https://docs.google.com/" + g + "/d/" + x.id + "/edit" : "https://drive.google.com/file/d/" + x.id + "/view" };
+  }
+  /* 폴더 이름 + 바로 안 파일(이름순) + 안쪽 폴더(한 단계)의 파일. 다시 가져와도 '뺀 파일' · '같이 넣기'는 그대로 */
+  function fetchFolder(f){
+    var id = folderIdOf(f.link);
+    if (!id){ f._st = "error"; render(); return; }
+    if (!apiKey){ f._st = "nokey"; render(); return; }
+    var off = {}, on = {}; (f.items || []).concat.apply(f.items || [], (f.subs || []).map(function(sb){ return sb.items || []; })).forEach(function(x){ if (x.off) off[x.link] = 1; });
+    (f.subs || []).forEach(function(sb){ if (sb.on) on[sb.link] = 1; });
+    var tok = f._tok = {}; f._st = "loading"; f._n = [0, 1]; render();
+    var name;
+    gdrive("files/" + id + "?fields=name,mimeType").then(function(j){ name = j.name; return gList(id); }).then(function(list){
+      if (f._tok !== tok) return;
+      var dirs = list.filter(function(x){ return x.mimeType === "application/vnd.google-apps.folder"; }), files = list.filter(function(x){ return x.mimeType !== "application/vnd.google-apps.folder" && x.mimeType !== "application/vnd.google-apps.shortcut"; });
+      f._n = [1, 1 + dirs.length]; render();
+      return Promise.all(dirs.map(function(d){
+        return gList(d.id).then(function(sub){ if (f._tok === tok){ f._n[0]++; render(); } return { d: d, sub: sub }; }, function(){ return { d: d, sub: [] }; });
+      })).then(function(ds){
+        if (f._tok !== tok) return;
+        var mark = function(x){ var o = gItem(x); if (off[o.link]) o.off = true; return o; };
+        f.name = name || "폴더"; f.items = files.map(mark);
+        f.subs = ds.map(function(r){ var link = "https://drive.google.com/drive/folders/" + r.d.id; return { name: r.d.name, link: link, on: !!on[link],
+          items: r.sub.filter(function(x){ return x.mimeType !== "application/vnd.google-apps.folder" && x.mimeType !== "application/vnd.google-apps.shortcut"; }).map(mark) }; });
+        f.at = new Date(Date.now() + 324e5).toISOString().slice(0, 16);   /* 한국 시각 */
+        f._st = f.items.length || f.subs.some(function(sb){ return sb.items.length; }) ? "ok" : "empty";
+        f.size = folderSize(f); markDirty(); render();
+      });
+    }).catch(function(e){ if (f._tok !== tok) return; f._st = e.kind || "error"; render(); });
+  }
+  function folderCard(f, j, attrs, delAct){
+    var A = attrs + ' data-f="' + j + '"', st = f._st || "ok", all = (f.items || []).length + (f.subs || []).reduce(function(n, sb){ return n + (sb.on ? sb.items.length : 0); }, 0);
+    var shown = SC.folderFiles(f).length, outN = all - shown, at = String(f.at || "");
+    var meta = st === "ok" ? '<span class="fo-m">' + ['파일 ' + shown + '개', outN ? outN + '개 뺌' : '', folderSize(f), at ? at.slice(5, 7) + '.' + at.slice(8, 10) + ' ' + at.slice(11, 16) + '에 가져옴' : '']
+        .filter(Boolean).map(function(x){ return '<span class="nowrap">' + esc(x) + '</span>'; }).join(' · ') + '</span>' : '';
+    var row = function(x, k, sb){
+      var t = x.type || SC.splitName(x.name).type || "", cls = ({ pdf:"pdf", xlsx:"xls", xls:"xls", pptx:"ppt", ppt:"ppt", docx:"doc", hwp:"doc" }[t] || "etc"), ok = !!SC.download(x.link, t).url;
+      return '<li class="fo-i' + (x.off ? ' off' : '') + '"><span class="ftp ' + cls + '">' + SC.typeLabel(t || "pdf") + '</span>' +
+        '<span class="fo-nm"><span class="nm">' + esc(x.name || "자료") + '</span>' + (x.size ? '<span class="sz">' + esc(x.size) + '</span>' : '') +
+          (x.off ? '<span class="fo-out">자료실에 안 보여요</span>' : ok ? '<span class="fo-ok">✓ 바로 받기</span>' : '<span class="fo-out">받기 링크를 못 만들어요</span>') + '</span>' +
+        (x.off ? '<button type="button" class="bb g sm rp" data-act="rfoff" ' + A + ' data-it="' + k + '" data-sb="' + sb + '">다시 넣기</button>'
+               : '<button type="button" class="icb rp" data-act="rfoff" ' + A + ' data-it="' + k + '" data-sb="' + sb + '" aria-label="' + esc(x.name) + ' 자료실에서 빼기" title="자료실에서 빼기">' + IC.eye + '</button>') + '</li>';
+    };
+    var body = "";
+    if (st === "loading") body = '<div class="fo-ld"><i class="spin" aria-hidden="true"></i>폴더 안 파일을 가져오는 중… ' + (f._n ? f._n[0] + ' / ' + f._n[1] : '') + '</div><ul class="fo-l"><li class="fo-sk"></li><li class="fo-sk"></li><li class="fo-sk"></li></ul>';
+    else if (st === "empty") body = '<div class="fo-em">폴더 안에 파일이 없어요. 드라이브 폴더에 파일을 넣은 뒤 [다시 가져오기]를 눌러 주세요. 파일이 생기기 전까지 자료실에 이 폴더는 안 보여요.</div>';
+    else if (st !== "ok") body = '<div class="fo-er"><b>' + (st === "private" ? "이 폴더는 열 수 없어요" : "폴더를 가져오지 못했어요") + '</b><span>' +
+        (st === "private" ? "드라이브에서 폴더 우클릭 → 공유 → 일반 액세스를 ‘링크가 있는 모든 사용자’로 바꾼 뒤 [다시 가져오기]를 눌러 주세요."
+          : st === "nokey" || st === "key" || st === "api" ? fileStatus({ link: "x", name: "", _st: st }).replace(/<[^>]+>/g, "") : "잠시 뒤 [다시 가져오기]를 눌러 주세요.") + '</span>' +
+        '<span class="fo-erb"><button type="button" class="bb g sm rp" data-act="rfold" ' + A + '>' + IC.refresh + '다시 가져오기</button>' + HOWTO_BTN + '</span></div>';
+    else {
+      body = '<ul class="fo-l">' + (f.items || []).map(function(x, k){ return row(x, k, -1); }).join("") +
+        (f.subs || []).map(function(sb, si){
+          return '<li class="fo-sub"><span class="fo-sic">' + IC_FOLD + '</span><span class="fo-snm">안에 있는 폴더 <b>' + esc(sb.name) + '</b> · 파일 ' + sb.items.length + '개</span>' +
+            '<button type="button" class="vs lsw fo-sw rp' + (sb.on ? ' y' : '') + '" role="switch" aria-checked="' + !!sb.on + '" data-act="rfsub" ' + A + ' data-sb="' + si + '" aria-label="안에 있는 폴더 ' + esc(sb.name) + ' 같이 넣기"><i aria-hidden="true"></i><span class="vs-t">같이 넣기</span></button></li>' +
+            (sb.on ? sb.items.map(function(x, k){ return row(x, k, si); }).join("") : "");
+        }).join("") + '</ul>';
+    }
+    return '<div class="fold" data-st="' + st + '">' +
+      '<div class="fo-h"><span class="fo-ic">' + IC_FOLD + '</span><div class="fo-t"><div class="fo-tt"><b>' + esc(f.name || (st === "loading" ? "폴더 이름 가져오는 중…" : "폴더")) + '</b><span class="fo-chip">폴더</span></div>' + meta +
+        '<a class="fo-go" href="' + esc(f.link) + '" target="_blank" rel="noopener">드라이브에서 보기 ↗</a></div>' +
+        '<span class="fo-b">' + (st === "ok" || st === "empty" ? '<button type="button" class="bb g sm rp" data-act="rfold" ' + A + '>' + IC.refresh + '다시 가져오기</button>' : '') +
+          '<button type="button" class="bb g sm rp" data-act="' + delAct + '" ' + A + '>' + IC.del + '폴더 빼기</button></span></div>' + body + '</div>';
   }
 
   /* ---------- 화면 ---------- */
@@ -782,13 +889,14 @@
     var B = baseCache.o, out = {}, files = [];
     if (!B || !id) return out;
     if (kind === "v"){ var v = B.v.videos.filter(function(x){ return x.id === id; })[0]; files = v ? v.files : []; }
-    else { var m = B.r.months.filter(function(x){ return x.ym === id; })[0], a = m && m.ages.filter(function(x){ return x.id === ageId; })[0]; files = a ? a.files : []; }
+    else { var m = B.r.months.filter(function(x){ return x.ym === id; })[0], a = m && m.ages.filter(function(x){ return x.id === ageId; })[0]; files = a ? SC.flatFiles(a.files) : []; }
     files.forEach(function(f){ out[fileKey(f)] = 1; });
     return out;
   }
   /* #52 자료 카드: 종류 40 · 이름 + 용량 · 링크 칸 · 상태 · 업로드 누가·언제 · 오른쪽 🗑 */
   function filesHtml(files, attrs, idp, delAct, ft, saved){
     return files.map(function(f, j){
+      if (SC.isFolder(f)) return folderCard(f, j, attrs, delAct);
       var t = f.type || SC.splitName(f.name).type || "", has = !!f.link.trim();
       var cls = ({ pdf:"pdf", xlsx:"xls", xls:"xls", pptx:"ppt", ppt:"ppt", docx:"doc", hwp:"doc" }[t] || (has ? "etc" : "no"));
       return '<div class="frow">' +
@@ -1166,7 +1274,7 @@
     });
   }
   function isDupYm(m){ return rdata.months.some(function(o){ return o !== m && o.ym === m.ym; }); }
-  function missCount(files){ return files.filter(function(f){ return !SC.download(f.link, f.type).url; }).length; }
+  function missCount(files){ return SC.flatFiles(files).filter(function(f){ return !SC.download(f.link, f.type).url; }).length + files.filter(function(f){ return SC.isFolder(f) && /^(private|api|key|nokey|error)$/.test(f._st || ""); }).length; }
   function rImg(path, cls, at){
     var up = SC.upPic(path);   /* #187 직접 올린 그림이 있으면 그 그림, 없으면 자동 썸네일(#162 — 예전 그림은 쓰지 않음) */
     if (up) return '<img src="' + esc(pendingImgs[up] || up) + '" alt=""' + (cls ? '' : ' loading="lazy"') + ' style="width:100%;height:100%;object-fit:cover;display:block">';
@@ -1183,7 +1291,7 @@
   }
   function rItemHtml(m, i){
     var ed = m === openM, pub = m.visible !== false, at = 'data-m="' + i + '"';
-    var nf = 0, miss = 0; m.ages.forEach(function(a){ nf += a.files.length; miss += missCount(a.files); });
+    var nf = 0, miss = 0; m.ages.forEach(function(a){ nf += SC.flatFiles(a.files).length; miss += missCount(a.files); });
     var t = m.title.trim();
     return '<li class="vitem lrow ritem' + (ed ? " editing" : "") + (pub ? "" : " off") + '" data-m="' + i + '" data-vis="' + pub + '">' +
       '<div class="vrow" data-act="redit" ' + at + '>' +
@@ -1264,16 +1372,20 @@
     /* #184 · #185 연령 화면: 편집 칸 머리 = 연령 제목 + 단계 줄(renderEditor) · 내용 맨 위 '‹ 뒤로가기' */
     return '<div class="astep' + (cin ? " as-in" : "") + '" data-ai="' + ai + '">' +
       /* #222 · #223 도움말은 입력 밑, 연령대 · 제목 = '자동으로 썸네일이 만들어져요!', 책임위원 · 공개 = 도움말 없음 */
-      rrow(1, '연령대 <span class="req" aria-label="필수">*</span>', "자동으로 썸네일이 만들어져요!",
+      rrow(1, '연령대 <span class="opt">(선택)</span>', "자동으로 썸네일이 만들어져요! 비워 두면 썸네일 · 목록에 제목만 크게 나와요.",   /* #305 필수 → 선택 */
         '<input type="text" id="' + idp + 'band" class="ip" ' + at + ' data-rk="band" value="' + esc(a.band || "") + '" placeholder="예) 40대 · 60세 이상 · 30~40대" autocomplete="off" maxlength="20" aria-label="연령대">') +
       rrow(2, '제목 <span class="req" aria-label="필수">*</span>', "자동으로 썸네일이 만들어져요!",
         '<input type="text" id="' + idp + 'title" class="ip" ' + at + ' data-rk="title" value="' + esc(a.title) + '" placeholder="예) 비급여통합치료비" autocomplete="off" aria-label="제목">') +
       rrow(3, '책임위원 <span class="opt">(선택)</span>', "",
         '<input type="text" id="' + idp + 'by" class="ip" ' + at + ' data-rk="by" value="' + esc(a.by || "") + '" placeholder="예) 홍길동" autocomplete="off" maxlength="20" aria-label="책임위원">') +
       rrow(4, "썸네일", ["이미지 사이즈 16:9(1280x720)"], thumbField(a, at, ai)) +
-      rrow(5, '교육자료 <b class="fn">' + a.files.length + '</b>', ["① 드라이브에서 파일 우클릭 → 공유", "② ‘링크가 있는 모든 사용자’", "③ 링크 복사"],
+      rrow(5, '교육자료 <b class="fn">' + SC.flatFiles(a.files).length + '</b>', ["① 드라이브에서 파일 우클릭 → 공유", "② ‘링크가 있는 모든 사용자’", "③ 링크 복사"],
+        /* #304 맨 위 한 줄: 링크 붙여 넣기 + [넣기] — 파일 링크 = 그 파일 하나, 폴더 링크 = 폴더 안 파일 모두 */
+        '<div class="fpin"><input type="url" id="' + idp + 'pin" class="ip mono" ' + at + ' data-rpin placeholder="드라이브 파일 · 폴더 링크를 붙여 넣으세요" aria-label="드라이브 파일 · 폴더 링크" autocomplete="off">' +
+          '<button type="button" class="btn-soft rp press" data-act="rpaste" ' + at + '>' + IC.plus + '넣기</button></div>' +
+        '<p class="fpin-h">파일 링크는 그 파일 하나, 폴더 링크는 폴더 안 파일이 모두 들어가요. 폴더 이름도 자료실에 그대로 보여요.</p>' +
         '<div class="fsort">' + filesHtml(a.files, at, idp, "rfdel", m._oym ? "rf:" + ymCode(m._oym) + "/" + a.id : "", savedKeys("r", m._oym, a.id)) + '</div>' +
-        '<div><button type="button" class="btn-soft rp press" data-act="raddFile" ' + at + '>' + IC.plus + '자료 추가</button></div>', HOWTO_BTN) +
+        '', HOWTO_BTN) +
       rrow(6, "공개 설정", "",
         '<div class="segs" role="radiogroup" aria-label="공개 설정">' + rSeg("ravisSet", at, "1", pub, "공개", IC.eye) + rSeg("ravisSet", at, "0", !pub, "비공개", IC.lock) + '</div>' +
         (isN ? '' : '<div class="as-del">' + (pub && saved && m.visible !== false ? '<a class="site-link rp" href="research/' + code + '/' + esc(a.id) + '/" target="_blank" rel="noopener">사이트에서 보기 ↗</a>' : '<span></span>') +
@@ -1304,12 +1416,12 @@
     ["band", "title", "by", "thumb"].forEach(function(k){ if (String(a[k] || "").trim() !== String(o[k] || "").trim()) n++; });
     if ((a.visible !== false) !== (o.visible !== false)) n++;
     var fa = a.files || [], fo = o.files || [], k = Math.max(fa.length, fo.length);
-    for (var i = 0; i < k; i++){ var x = fa[i], y = fo[i]; if (!x || !y || String(x.link || "").trim() !== String(y.link || "").trim()) n++; }
+    for (var i = 0; i < k; i++){ var x = fa[i], y = fo[i]; if (!x || !y || fSig(x) !== fSig(y)) n++; }
     return n;
   }
   function ageFoot(){
     var st = $("asSt"), un = $("asUndo"), sv = $("asSave"); if (!st || !openA) return;
-    var n = ageChanges(openA), full = !!String(openA.band || "").trim() && !!String(openA.title || "").trim();
+    var n = ageChanges(openA), full = !!String(openA.title || "").trim();   /* #305 연령대는 선택 */
     st.innerHTML = n ? '<i class="dt" aria-hidden="true"></i>저장하지 않은 변경 ' + n + '개' : '바뀐 내용이 없어요';
     st.classList.toggle("on", !!n);
     un.disabled = !n; sv.disabled = !n || saving || (!!openA._new && !full);
@@ -1324,7 +1436,7 @@
     return '<li class="aitem' + hc + '" data-vis="' + pub + '" data-aid="' + esc(a.id) + '"><div class="arow" data-act="rage" ' + at + '>' +
       '<div class="vthumb rthumb athumb dim" data-athp="' + mi + '-' + ai + '">' + rImg(a.thumb, "", SC.athAge(m, a)) + '</div>' +
       '<div class="vtext"><h3 class="dim' + (t ? "" : " untitled") + '">' + esc(t || "제목 없음") + '</h3><div class="badges">' +
-        '<span class="bdg priv">비공개</span><span class="bdg files dim">자료 ' + a.files.length + '개</span>' +
+        '<span class="bdg priv">비공개</span><span class="bdg files dim">자료 ' + SC.flatFiles(a.files).length + '개</span>' +
         (miss ? '<span class="bdg miss dim">링크 없음 ' + miss + '</span>' : '') + (m._oym ? Audit.rowWho("r:" + ymCode(m._oym) + "/" + a.id) : '') + '</div></div>' +
       rSwitch(pub, 'data-act="ravis" ' + at, "사이트에 공개") +
       '<button type="button" class="vexp aged" data-act="rage" ' + at + ' aria-label="이 연령 고치기">' + IC.pen + '<span>편집</span></button></div></li>';
@@ -1423,14 +1535,30 @@
     }
     if (act === "rageSave"){
       var bd = String(a.band || "").trim(), tt = String(a.title || "").trim(), ai2 = m.ages.indexOf(a);
-      if (!bd || !tt){ toast(!bd ? "연령대를 입력해 주세요" : "제목을 입력해 주세요"); var fe = $("r" + b.dataset.m + "a" + ai2 + (!bd ? "band" : "title")); if (fe) fe.focus(); return; }
+      if (!tt){ toast("제목을 입력해 주세요"); var fe = $("r" + b.dataset.m + "a" + ai2 + "title"); if (fe) fe.focus(); return; }   /* #305 필수는 제목만 */
       var wasNew = !!a._new, oldBand = ageSnap ? String(JSON.parse(ageSnap).band || "").trim() : "", before = m.ages.slice();
       delete a._new; ageSnap = null; openA = null; armedDel = null; stepDir = "back"; markDirty(); render();
       if (wasNew || oldBand !== bd) ageFlip(before, a, wasNew);   /* #181 · #182 새 연령 · 연령대 바뀜 → 제자리로 미끄러짐 */
       save(); return;
     }
     if (act === "raddFile"){ a.files.push({ name:"", type:"", link:"", size:"", _st:"" }); markDirty(); render(); var fl = $("r" + b.dataset.m + "a" + b.dataset.a + "f" + (a.files.length - 1) + "l"); if (fl) fl.focus(); return; }
-    if (act === "rfdel"){ a.files.splice(+b.dataset.f, 1); markDirty(); render(); return; }
+    if (act === "rfdel"){ var df = a.files[+b.dataset.f]; if (df) df._tok = null; a.files.splice(+b.dataset.f, 1); markDirty(); render(); return; }
+    if (act === "rpaste"){   /* #304 링크 넣기: 폴더 링크면 폴더 카드, 아니면 파일 한 줄 */
+      var pin = $("r" + b.dataset.m + "a" + b.dataset.a + "pin"), lk = pin ? pin.value.trim() : "";
+      if (!lk){ if (pin) pin.focus(); toast("드라이브 파일 · 폴더 링크를 붙여 넣어 주세요"); return; }
+      var nf;
+      if (SC.isFolderLink(lk)){ nf = newFolder(lk); a.files.push(nf); markDirty(); fetchFolder(nf); }
+      else { nf = { name:"", type:"", link: lk, size:"", _st:"" }; a.files.push(nf); markDirty(); render(); fetchFile(nf); }
+      var pin2 = $("r" + b.dataset.m + "a" + b.dataset.a + "pin"); if (pin2){ pin2.value = ""; pin2.focus(); }
+      return;
+    }
+    if (act === "rfold"){ var ff = a.files[+b.dataset.f]; if (ff && SC.isFolder(ff)) fetchFolder(ff); return; }
+    if (act === "rfoff"){
+      var fo = a.files[+b.dataset.f]; if (!fo) return;
+      var lst = +b.dataset.sb < 0 ? fo.items : (fo.subs[+b.dataset.sb] || {}).items, x = lst && lst[+b.dataset.it]; if (!x) return;
+      x.off = !x.off; fo.size = folderSize(fo); markDirty(); render(); return;
+    }
+    if (act === "rfsub"){ var fs2 = a.files[+b.dataset.f], sb = fs2 && fs2.subs[+b.dataset.sb]; if (!sb) return; sb.on = !sb.on; fs2.size = folderSize(fs2); markDirty(); render(); return; }
     if (act === "rthPick"){ thTarget = rObj(b); $("thFile").click(); return; }
     if (act === "rthDel"){ var o = rObj(b); if (o){ o.thumb = ""; markDirty(); render(); toast("썸네일을 지웠어요. 자동 썸네일이 보여요"); } return; }
     if (act === "rcopy"){
@@ -1482,11 +1610,16 @@
     if (t.dataset.fk === "link"){
       var f = o.files[+t.dataset.f]; if (!f) return;
       f.link = t.value; markDirty();
+      if (t.dataset.a != null && SC.isFolderLink(t.value)){ later(f, function(){ var lk = f.link.trim(); Object.keys(f).forEach(function(k){ delete f[k]; }); var nf = newFolder(lk); Object.keys(nf).forEach(function(k){ f[k] = nf[k]; }); markDirty(); fetchFolder(f); }, 450); return; }   /* #304 줄에 폴더 링크를 넣으면 폴더 카드로 */
       f.size = ""; f._st = ""; if (!t.value.trim()){ f.name = ""; f.type = ""; }
       var st = $("r" + t.dataset.m + "a" + t.dataset.a + "f" + t.dataset.f + "s"); if (st) st.innerHTML = fileStatus(f);
       later(f, function(){ fetchFile(f); }, 450);
     }
   }
+  $("editor").addEventListener("keydown", function(e){   /* #304 링크 칸에서 Enter = [넣기] */
+    if (e.key !== "Enter" || !e.target.hasAttribute("data-rpin") || e.isComposing) return;
+    e.preventDefault(); var bt = e.target.parentNode.querySelector('[data-act="rpaste"]'); if (bt) bt.click();
+  });
   $("editor").addEventListener("change", function(e){
     var s2 = e.target.closest("select[data-rym]"); if (!s2) return;
     var m = rdata.months[+s2.dataset.m]; if (!m) return;
@@ -1514,7 +1647,7 @@
   function base(){ if (baseObjS !== baseline){ baseObjS = baseline; baseObj = baseline ? JSON.parse(baseline) : null; } return baseObj; }
   function filesN(a, b){
     var n = 0, k = Math.max(a.length, b.length);
-    for (var i = 0; i < k; i++) if (!a[i] || !b[i] || a[i].link !== b[i].link || a[i].name !== b[i].name) n++;
+    for (var i = 0; i < k; i++) if (!a[i] || !b[i] || fSig(a[i]) !== fSig(b[i]) || (!SC.isFolder(a[i]) && a[i].name !== b[i].name)) n++;
     return n;
   }
   /* 바꾼 것 개수: 칸 하나 = 1 (제목 · 소개 · 공개 · 메뉴 · 유튜브 주소 · 자료 줄마다 · 연령마다 …) */
@@ -1609,6 +1742,11 @@
   }
   function cleanFiles(files){
     return files.filter(function(f){ return f.link.trim(); }).map(function(f){
+      if (SC.isFolder(f)){   /* #304 */
+        var it = function(x){ var o = { name: x.name || "자료", type: x.type || "pdf", link: x.link, size: x.size || "" }; if (x.off) o.off = true; return o; };
+        return { type: "folder", name: f.name || "폴더", link: f.link.trim(), size: folderSize(f), at: f.at || "", items: (f.items || []).map(it),
+          subs: (f.subs || []).map(function(sb){ return { name: sb.name, link: sb.link, on: !!sb.on, items: (sb.items || []).map(it) }; }) };
+      }
       var sn = SC.splitName(f.name), d = SC.download(f.link, sn.type || f.type);
       var t = sn.type || f.type || ({ gdoc:"pdf", gsheet:"xlsx", gslide:"pptx" }[d.kind]) || "pdf";
       return { name: sn.name || "자료", type: t, link: f.link.trim(), size: f.size || "" };
@@ -1700,12 +1838,12 @@
     }
     rout.months.forEach(function(m){
       var code = ymCode(m.ym); if (m.visible === false || !code) return;
-      var ages = m.ages.filter(function(a){ return a.visible !== false; }), nf = ages.reduce(function(n, a){ return n + a.files.length; }, 0);
+      var ages = m.ages.filter(function(a){ return a.visible !== false; }), nf = ages.reduce(function(n, a){ return n + SC.flatFiles(a.files).length; }, 0);
       list.push({ path:"research/" + code + "/index.html", mode:"100644", type:"blob", content: ogPage(tpl, { base:"../../",
         title: m.title + " " + SC.RESEARCH.label, desc: "연령 " + ages.length + "개 · 자료 " + nf + "개", image: img(SC.upPic(m.thumb), "assets/research/t-" + code + ".jpg"), url: root + "research/" + code + "/", type:"website" }) });
       ages.forEach(function(a){
         list.push({ path:"research/" + code + "/" + a.id + "/index.html", mode:"100644", type:"blob", content: ogPage(tpl, { base:"../../../",
-          title: m.title + " " + SC.ageName(a) + " " + SC.RESEARCH.label, desc: "교육자료 " + a.files.length + "개", image: img(SC.upPic(a.thumb), "assets/research/t-" + code + "-" + a.id + ".jpg"), url: root + "research/" + code + "/" + a.id + "/", type:"website" }) });
+          title: m.title + " " + SC.ageName(a) + " " + SC.RESEARCH.label, desc: "교육자료 " + SC.flatFiles(a.files).length + "개", image: img(SC.upPic(a.thumb), "assets/research/t-" + code + "-" + a.id + ".jpg"), url: root + "research/" + code + "/" + a.id + "/", type:"website" }) });
       });
     });
     return list;
@@ -3679,7 +3817,7 @@
     file: function(k){
       var m = /^(f|rf):(.+):([^:]+)$/.exec(k); if (!m) return { name: k, type: "", tag: "" };
       var files = [], tag = m[1] === "f" ? "강의" : "상품연구";
-      if (m[1] === "f"){ var v = Look.video(m[2]); files = v ? v.files : []; } else { var x = Look.age(m[2]); files = x ? x.a.files : []; }
+      if (m[1] === "f"){ var v = Look.video(m[2]); files = v ? v.files : []; } else { var x = Look.age(m[2]); files = x ? SC.flatFiles(x.a.files) : []; }
       var f = files.filter(function(f){ return fileKey(f) === m[3]; })[0];
       return f ? { name: f.name || "(이름 없음)", type: f.type || "", tag: tag } : { name: "지금은 없는 자료", type: "", tag: tag };
     }

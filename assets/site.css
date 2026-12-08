@@ -2252,3 +2252,44 @@ html.itr-pre body > *{visibility:hidden}   /* 아래 안내 2개도 카드와 �
 .vw .vreal{color:#8A93B4; white-space:nowrap}
 .vw .vreal::before{content:"·"; margin-right:5px; opacity:.7}
 [data-theme="dark"] .vw .vreal{color:#6E7799}
+
+/* #305 (12-08) 상품연구 연령대가 없는 연령의 자동 썸네일: 큰 연령 글자 칸 없이 제목을 왼쪽부터 크게. 바탕 빛 번짐 · 색(k-색)은 지금 규칙 그대로 */
+.ath.ath3 .rt{position:absolute; left:8cqw; right:8cqw; top:0; bottom:0; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:3cqw}
+.ath.ath3 .rt .b.t1, .ath.ath3 .rt .by{position:static; left:auto; right:auto; top:auto; bottom:auto}
+.ath.ath3 .rt .b.t1{max-width:100%; font-size:8.4cqw; line-height:1.22; -webkit-line-clamp:2; color:#0B1030; word-break:keep-all; overflow-wrap:anywhere; line-break:strict; text-wrap:balance}
+body .ath.ath3 .rt .b.t1{font-weight:700 !important}
+.ath.ath3 .rt .by{font-size:3.4cqw}
+.ath.ath3 .rt .by b{font-size:3.8cqw}
+[data-theme="dark"] .ath.ath3 .rt .b.t1{color:#FFFFFF}
+/* ===== #304 (12-08) 상품연구 자료 받기: 드라이브 폴더 = 목록 안 한 묶음 ===== */
+.fl-ul > .fgrp{list-style:none; display:flex; flex-direction:column; gap:8px}
+.fg-h{display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:12px; background:#E3EAFB}
+[data-theme="dark"] .fg-h{background:rgba(61,99,255,.16)}
+.fg-h .fi{flex:none; display:block}
+.fg-h .fname strong{font-weight:800 !important}
+.fg-dl{flex:none; display:inline-flex; align-items:center; gap:6px; height:40px; padding:0 14px .06em 12px; border:0; border-radius:10px; background:transparent; box-shadow:inset 0 0 0 1.5px #9FB3F2; color:#1F3FBF; font:inherit; font-size:14px; font-weight:700 !important; cursor:pointer; white-space:nowrap}
+.fg-dl svg{width:17px; height:17px}
+.fg-dl .t-sh{display:none}
+.fg-dl:disabled{opacity:.55; cursor:default}
+[data-theme="dark"] .fg-dl{box-shadow:inset 0 0 0 1.5px rgba(150,175,255,.45); color:#BFD0FF}
+@media (hover:hover) and (pointer:fine){ .fg-dl:not(:disabled):hover{background:rgba(0,60,220,.06)} [data-theme="dark"] .fg-dl:not(:disabled):hover{background:rgba(255,255,255,.06)} }
+.fg-tg{flex:none; width:36px; height:36px; border:0; border-radius:10px; background:transparent; color:var(--ink-2); display:inline-flex; align-items:center; justify-content:center; cursor:pointer}
+.fg-tg svg{transition:transform 260ms cubic-bezier(0.23,1,0.32,1)}
+.fgrp.shut .fg-tg svg{transform:rotate(-90deg)}
+.fg-ul{list-style:none; margin:0 0 0 19px; padding:0 0 0 12px; border-left:2px solid #C9D5FA; display:flex; flex-direction:column; gap:8px}
+[data-theme="dark"] .fg-ul{border-left-color:#243066}
+.fg-ul > .file{padding:12px 14px; border-radius:12px; background:#F4F6FC}
+[data-theme="dark"] .fg-ul > .file{background:rgba(255,255,255,.04)}
+.fgrp:not(.shut) .fg-ul{animation:fgIn 260ms cubic-bezier(0.23,1,0.32,1)}
+.fgrp.shut .fg-ul{display:none}
+@keyframes fgIn{from{opacity:0; transform:translateY(-6px)} to{opacity:1; transform:none}}
+.fg-n{color:var(--ink-2); font-weight:400}
+@media (prefers-reduced-motion:reduce){ .fg-tg svg{transition:none} .fgrp:not(.shut) .fg-ul{animation:none} }
+@media (max-width:560px){
+  .fg-h{background:var(--card); box-shadow:inset 0 0 0 1.5px #C9D5FA; border-radius:18px; padding:14px 10px 14px 14px; gap:10px}
+  [data-theme="dark"] .fg-h{background:var(--card); box-shadow:inset 0 0 0 1.5px #243066}
+  .fg-dl{height:36px; padding:0 10px .06em 9px; font-size:13px}
+  .fg-dl .t-lg{display:none} .fg-dl .t-sh{display:inline}
+  .fg-ul{margin-left:12px; padding-left:10px}
+  .r-files .fg-ul > .file{border-radius:16px}
+}

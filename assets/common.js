@@ -47,6 +47,17 @@
     if (m) return m[1];
     return /^[\w-]{25,}$/.test(link) ? link : "";
   };
+  /* #304 상품연구 드라이브 폴더: 자료 한 줄이 { type:"folder", name, link, size, at, items:[파일…(off = 자료실에서 뺌)], subs:[{ name, link, on, items }] }.
+     자료실에 보이는 파일 = 뺀 것 빼고 + 켠 안쪽 폴더의 파일. 폴더 안이 비면 자료실에 그 폴더는 안 보임 */
+  SC.isFolder = function (f) { return !!f && f.type === "folder"; };
+  SC.isFolderLink = function (l) { return /drive\.google\.com\/drive\/(u\/\d+\/)?folders\//.test(String(l || "")); };
+  SC.folderFiles = function (f) {
+    if (!SC.isFolder(f)) return [];
+    var on = function (x) { return !x.off; }, out = (f.items || []).filter(on);
+    (f.subs || []).forEach(function (s) { if (s.on) out = out.concat((s.items || []).filter(on)); });
+    return out;
+  };
+  SC.flatFiles = function (files) { var out = []; (files || []).forEach(function (f) { if (SC.isFolder(f)) out = out.concat(SC.folderFiles(f)); else out.push(f); }); return out; };
   SC.download = function (link, type) {
     link = String(link || "").trim();
     if (!link) return { url: "", kind: "" };
@@ -166,7 +177,8 @@
   SC.bandFix = function (s) { s = String(s == null ? "" : s).trim(); return s.replace(/^(\d{1,3})(?=\s|$)/, "$1세"); };
   SC.ageBand = function (a) { var b = SC.bandFix(a && a.band); if (b) return b; var x = SC.splitHead(a && a.title); return x && /[대세]/.test(x[0]) ? x[0] : ""; };
   /* #182 연령 = 적은 나이 → 많은 나이(이름 앞 숫자, 같으면 '이상' · '초과'가 뒤, 숫자 없으면 맨 뒤) — 관리자 · 사이트 · 분석 모두 */
-  SC.ageKey = function (a) { var b = SC.ageBand(a) || String((a && a.title) || ""), m = /(\d{1,3})/.exec(b); return m ? +m[1] + (/이상|초과/.test(b) ? 0.5 : 0) : 1e6; };
+  /* #305 연령대가 없는 연령(제목만)은 연령대 있는 것 뒤에, 만든 순서대로 — 제목 속 숫자로 순서를 정하지 않음 */
+  SC.ageKey = function (a) { var b = SC.ageBand(a), m = b && /(\d{1,3})/.exec(b); return m ? +m[1] + (/이상|초과/.test(b) ? 0.5 : 0) : 1e6; };
   SC.sortAges = function (list) { return (list || []).map(function (a, i) { return [a, i, SC.ageKey(a)]; }).sort(function (x, y) { return x[2] - y[2] || x[1] - y[1]; }).map(function (x) { return x[0]; }); };
   /* #187 상품연구 썸네일: 직접 올린 그림(11-19부터 올린 것, 'assets/research/u-…')이 있으면 그 그림, 없으면 자동 썸네일.
      11-18 전에 올린 예전 그림은 #162대로 쓰지 않음(데이터는 남겨 둠) */
@@ -188,6 +200,10 @@
   SC.autoThumb = function (o) {
     var A = String(o.a || "").trim(), B = String(o.b || "").trim(), by = String(o.by || "").trim(), k = SC.ATH_K.indexOf(o.k) >= 0 ? o.k : "blue", tx = SC.athTx(o);
     var label = SC.esc([A, B].filter(Boolean).join(" ") + (by ? " · 책임위원 " + by : ""));
+    /* #305 연령대 없는 연령: 큰 연령 글자 칸 없이 제목을 왼쪽부터 크게(8cqw · 8.4cqw · 2줄) + 책임위원 */
+    if (o.icon === "shield" && !A && B)
+      return '<span class="ath ath3 k-' + k + '" role="img" aria-label="' + label + '"><span class="rt"><span class="b t1">' + SC.esc(B) + '</span>' +
+        (by ? '<span class="by">책임위원<b>' + SC.esc(by) + '</b></span>' : '') + '</span></span>';
     if (tx){
       var T = B || (o.icon === "shield" ? "연령별 전략자료" : "상품연구 전략자료");
       return '<span class="ath ath2 k-' + k + '" role="img" aria-label="' + label + '">' +
