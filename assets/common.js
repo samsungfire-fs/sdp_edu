@@ -197,19 +197,64 @@
     var m = /(\d{1,3})\s*(대|세)\s*(이상|이하|초과|미만)?/.exec(A);
     return m ? { b: m[1] + m[2], s: m[3] || "" } : null;
   };
+  /* #306 썸네일 제목 줄 나누기 — 띄어쓰기로 덩어리, 한 덩어리가 9자보다 길면 보험 꼬리말 앞에서 한 번 더.
+     안 나누는 것: '·'로 이은 묶음(간·폐·신장 · 치매 · 간병) · 숫자+대(3대) · 괄호 안. 덩어리 3개 이하 = 한 줄에 하나, 4개 이상 = 3줄 안에서 길이 고르게(2자 이하 혼자 남는 줄 없게).
+     관리자가 줄을 직접 나눴으면(줄바꿈 글자) 그대로 */
+  SC.THUMB_TAIL = ["통합치료비", "입원일당", "보장전략", "상품연구", "전략자료", "치료비", "진단비", "수술비", "입원비", "간병비", "간병인", "일당", "보장", "특약", "모음"];
+  SC.THUMB_MAX = 9;
+  SC.thumbLines = function (text) {
+    text = String(text || "").trim(); if (!text) return [];
+    if (/\n/.test(text)) return text.split(/\s*\n\s*/).filter(Boolean);
+    var raw = text.split(/\s+/), tk = [], depth = 0;
+    raw.forEach(function (w) {
+      var last = tk.length - 1, glue = last >= 0 && (depth > 0 || w === "·" || /^·/.test(w) || /·$/.test(tk[last]));
+      if (glue) tk[last] += " " + w; else tk.push(w);
+      depth += (w.match(/[(（\[]/g) || []).length - (w.match(/[)）\]]/g) || []).length; if (depth < 0) depth = 0;
+    });
+    var ch = [];
+    tk.forEach(function (w) {
+      if (w.length <= SC.THUMB_MAX || /[·(（\[]/.test(w)){ ch.push(w); return; }
+      /* 꼬리말이 시작하는 자리 중 가운데에 가장 가까운 곳(왼쪽 2자 이상 · 숫자 바로 뒤는 빼고)에서 한 번 */
+      var cut = -1;
+      SC.THUMB_TAIL.forEach(function (t) {
+        for (var at = w.indexOf(t, 2); at > 0; at = w.indexOf(t, at + 1))
+          if (!/\d$/.test(w.slice(0, at)) && w.length - at >= 2 && (cut < 0 || Math.abs(at - w.length / 2) < Math.abs(cut - w.length / 2))) cut = at;
+      });
+      if (cut > 0) ch.push(w.slice(0, cut), w.slice(cut)); else ch.push(w);
+    });
+    if (ch.length <= 3) return ch;
+    /* 4개 이상: 3줄로 이어 붙이는 모든 방법 중 가장 긴 줄이 가장 짧고, 2자 이하 혼자인 줄이 없는 것 */
+    var best = null, n = ch.length, len = function (a, b) { return ch.slice(a, b).join(" ").length; };
+    for (var i = 1; i < n - 1; i++) for (var j = i + 1; j < n; j++){
+      var L = [len(0, i), len(i, j), len(j, n)], bad = L.some(function (x) { return x <= 2; }) ? 100 : 0, sc = Math.max.apply(null, L) + bad + (Math.max.apply(null, L) - Math.min.apply(null, L)) / 100;
+      if (!best || sc < best.sc) best = { sc: sc, i: i, j: j };
+    }
+    return [ch.slice(0, best.i).join(" "), ch.slice(best.i, best.j).join(" "), ch.slice(best.j).join(" ")];
+  };
+  /* 글자 폭 어림(em, 썸네일 글꼴 Bold · 자간 −0.04em으로 재어 맞춤): 한글 0.9 · 숫자 0.56 · 영문 대문자 0.64 · 띄어쓰기 0.22 · 가운뎃점 0.28 */
+  SC.thumbEm = function (s) { var w = 0; String(s).replace(/./g, function (c) { w += /[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(c) ? 0.9 : c === " " ? 0.22 : c === "·" ? 0.28 : /[A-Z]/.test(c) ? 0.64 : 0.56; return c; }); return w; };
+  /* 오른쪽 제목 칸(너비 43cqw, 글자 5.6cqw): 가장 긴 줄이 넘치면 4.8cqw로 */
+  SC.thumbTitle = function (T) {
+    var ls = SC.thumbLines(T), mx = Math.max.apply(null, ls.map(SC.thumbEm).concat([0]));
+    return '<span class="b t1 lns' + (mx * 5.6 > 43 ? ' sm' : '') + '">' + ls.map(function (l) { return '<span class="ln">' + SC.esc(l) + '</span>'; }).join("") + '</span>';
+  };
   SC.autoThumb = function (o) {
     var A = String(o.a || "").trim(), B = String(o.b || "").trim(), by = String(o.by || "").trim(), k = SC.ATH_K.indexOf(o.k) >= 0 ? o.k : "blue", tx = SC.athTx(o);
     var label = SC.esc([A, B].filter(Boolean).join(" ") + (by ? " · 책임위원 " + by : ""));
-    /* #305 연령대 없는 연령: 큰 연령 글자 칸 없이 제목을 왼쪽부터 크게(8cqw · 8.4cqw · 2줄) + 책임위원 */
-    if (o.icon === "shield" && !A && B)
-      return '<span class="ath ath3 k-' + k + '" role="img" aria-label="' + label + '"><span class="rt"><span class="b t1">' + SC.esc(B) + '</span>' +
-        (by ? '<span class="by">책임위원<b>' + SC.esc(by) + '</b></span>' : '') + '</span></span>';
+    /* #305 (12-09 바뀜) 연령대 없는 연령: 제목을 큰 연령 글자와 같은 그라데이션 글자로 썸네일 가운데를 꽉(좌우 7cqw · 아래 9cqw · 세로 가운데),
+       줄 = #306 규칙, 크기 = 가장 긴 줄이 칸 너비(86cqw)의 80%(최대 21.5 · 최소 9cqw · 높이도 넘치지 않게), 책임위원 왼쪽 아래, 색은 항상 k-teal */
+    if (o.icon === "shield" && !A && B){
+      var ls = SC.thumbLines(B), mx = Math.max.apply(null, ls.map(SC.thumbEm).concat([1])), fs = Math.max(9, Math.min(21.5, 68.8 / mx, 44 / (ls.length * 1.08)));
+      return '<span class="ath ath3 k-teal" role="img" aria-label="' + label + '"><span class="tx3" aria-hidden="true" style="font-size:' + (Math.round(fs * 10) / 10) + 'cqw">' +
+        ls.map(function (l) { return '<b>' + SC.esc(l) + '</b>'; }).join("") + '</span>' +
+        (by ? '<span class="by">책임위원<b>' + SC.esc(by) + '</b></span>' : '') + '</span>';
+    }
     if (tx){
       var T = B || (o.icon === "shield" ? "연령별 전략자료" : "상품연구 전략자료");
       return '<span class="ath ath2 k-' + k + '" role="img" aria-label="' + label + '">' +
         '<span class="tx" aria-hidden="true">' + (tx.top && tx.s ? '<small>' + SC.esc(tx.s) + '</small>' : '') + '<b>' + SC.esc(tx.b) + '</b>' + (!tx.top && tx.s ? '<small>' + SC.esc(tx.s) + '</small>' : '') + '</span>' +
         /* #212 제목 + 책임위원 = 한 묶음으로 세로 가운데(오른쪽 아래 '자료 N개'와 겹치지 않게) */
-        '<span class="rt"><span class="b t1">' + SC.esc(T) + '</span>' + (by ? '<span class="by">책임위원<b>' + SC.esc(by) + '</b></span>' : '') + '</span></span>';
+        '<span class="rt">' + SC.thumbTitle(T) + (by ? '<span class="by">책임위원<b>' + SC.esc(by) + '</b></span>' : '') + '</span></span>';   /* #306 줄 나눔 */
     }
     return '<span class="ath k-' + k + '" role="img" aria-label="' + label + '">' +
       '<span class="tile" aria-hidden="true"><img src="' + SC.athSrc + 'ath-' + (o.icon === "shield" ? "shield" : "docs") + '-' + k + '.svg" alt=""></span>' +

@@ -2582,10 +2582,20 @@ body{overflow-x:clip}
 .fo-i.off{opacity:.55}
 .fo-i.off .nm{text-decoration:line-through}
 .fo-i .icb{flex:none}
-.fo-sub{display:flex; align-items:center; gap:10px; min-height:46px; padding:6px 8px; font-size:13.5px; color:var(--k-t2)}
-.fo-sic{flex:none; width:26px; height:26px}
-.fo-snm{flex:1; min-width:0}
-.fo-snm b{color:var(--k-t1); font-weight:800 !important}
+/* #304 12-09 안의 폴더 카드(흰 바탕 · 테두리 1.5px #C9D5FA · 모서리 16 · 안쪽 10) + 오른쪽 [● 포함하기] · 아래 세로선 안 파일 줄 */
+.fo-sub{display:block; padding:10px; border-radius:16px; background:var(--k-s1); box-shadow:inset 0 0 0 1.5px #C9D5FA}
+[data-theme="dark"] .fo-sub{box-shadow:inset 0 0 0 1.5px #243066}
+.fo-sh{display:flex; align-items:center; gap:10px}
+.fo-sic{flex:none; width:34px; height:34px}
+.fo-st{flex:1; min-width:0; display:flex; flex-direction:column; gap:3px}
+.fo-sub .fo-tt b{font-size:15px}
+.fo-sub .fo-sw{flex:none}
+.fo-sub .fo-sw .vs-t{font-size:13.5px; font-weight:800 !important}
+.fo-l2{margin:10px 0 0 16px}
+.fo-l2 .fo-i{background:var(--k-s2)}
+.fo-sub.out .fo-l2 .fo-i{opacity:.55}
+.fo-sub.out .fo-l2 .fo-i .nm{text-decoration:line-through}
+.fo-sem{margin:8px 0 0 44px; font-size:12.5px; color:var(--k-t3)}
 .fo-ld{display:flex; align-items:center; gap:8px; margin-top:12px; font-size:13.5px; font-weight:700 !important; color:var(--k-act)}
 .fo-ld .spin{width:16px; height:16px; border-radius:50%; border:2px solid currentColor; border-right-color:transparent; animation:foSpin 800ms linear infinite}
 .fo-sk{height:46px; border-radius:12px; background:linear-gradient(90deg, var(--k-s2) 0%, color-mix(in srgb, var(--k-s2) 55%, #FFFFFF) 50%, var(--k-s2) 100%); background-size:200% 100%; animation:foSk 1.2s ease-in-out infinite}
@@ -2598,3 +2608,21 @@ body{overflow-x:clip}
 @media (prefers-reduced-motion:reduce){ .fo-sk, .fo-ld .spin{animation:none} }
 @media (max-width:560px){ .fo-h{flex-wrap:wrap} .fo-b{width:100%; justify-content:flex-start} .fo-l{margin-left:8px; padding-left:10px} }
 @keyframes foSpin{to{transform:rotate(360deg)}}
+
+/* #309 회원 관리 [본사 직원만] — 옆 칩 묶음과 같은 높이 46 · 켜면 --acs 바탕 + 1.5px --act 테두리 + 아이콘이 ✓로(0.16초) */
+.pv2 .hqb{height:46px; border:0; border-radius:12px; background:var(--k-s1); box-shadow:inset 0 0 0 1px var(--k-ln); padding:0 14px .06em 12px; display:inline-flex; align-items:center; gap:7px; font:inherit; font-size:14px; color:var(--k-t2); cursor:pointer; white-space:nowrap; flex:none; transition:color 140ms ease, background 160ms ease, box-shadow 160ms ease}
+.pv2 .hqb[hidden]{display:none}
+.pv2 .hqb b{font-size:13px; font-weight:800; color:var(--k-t3); font-variant-numeric:tabular-nums}
+.pv2 .hqb b:empty{display:none}
+@media (hover:hover) and (pointer:fine){ .pv2 .hqb:hover{color:var(--k-t1)} }
+.pv2 .hqb[aria-pressed="true"]{background:var(--k-acs); color:var(--k-act); box-shadow:inset 0 0 0 1.5px var(--k-act); font-weight:800}
+.pv2 .hq-ic{position:relative; width:16px; height:16px; flex:none}
+.pv2 .hq-ic svg{position:absolute; inset:0; transition:opacity 160ms ease, transform 160ms cubic-bezier(0.23,1,0.32,1)}
+.pv2 .hq-ic .i1{opacity:0; transform:scale(.6)}
+.pv2 .hqb[aria-pressed="true"] .i0{opacity:0; transform:scale(.6)}
+.pv2 .hqb[aria-pressed="true"] .i1{opacity:1; transform:none}
+.pv2 .hq-note{flex:1 1 220px; min-width:0; font-size:13px; color:var(--k-t3); line-height:1.4}
+.pv2 .hq-note[hidden]{display:none}
+.pv2 .hq-note b{color:var(--k-t1); font-weight:800}
+.hq-chip{display:inline-flex; align-items:center; height:20px; padding:0 6px .04em; border-radius:6px; background:var(--k-acs); color:var(--k-act); font-size:11.5px; font-weight:800; margin-right:6px; vertical-align:1px; line-height:1; white-space:nowrap}
+@media (prefers-reduced-motion:reduce){ .pv2 .hq-ic svg, .pv2 .hqb{transition:none} }

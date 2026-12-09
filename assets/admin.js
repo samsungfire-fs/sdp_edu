@@ -514,27 +514,37 @@
     return { name: sn.name || x.name, type: sn.type || MIME[x.mimeType] || "", size: fmtSize(x.size),
       link: g ? "https://docs.google.com/" + g + "/d/" + x.id + "/edit" : "https://drive.google.com/file/d/" + x.id + "/view" };
   }
-  /* 폴더 이름 + 바로 안 파일(이름순) + 안쪽 폴더(한 단계)의 파일. 다시 가져와도 '뺀 파일' · '같이 넣기'는 그대로 */
+  /* 폴더 이름 + 바로 안 파일(이름순) + 안의 폴더(한 단계로 묶음 — 더 깊은 폴더의 파일은 그 안의 폴더 묶음에 같이). 다시 가져와도 '뺀 파일' · '포함하기'는 그대로.
+     #304 12-09 사용자: 안의 폴더는 기본 '포함하기' 켜짐(새로 생긴 안의 폴더도 켜짐, 관리자가 끈 폴더만 꺼진 채로) */
+  var G_DIR = "application/vnd.google-apps.folder", G_SC = "application/vnd.google-apps.shortcut";
+  function gDeep(id, depth, onList){
+    return gList(id).then(function(list){
+      if (onList) onList(list);
+      var files = list.filter(function(x){ return x.mimeType !== G_DIR && x.mimeType !== G_SC; }), dirs = list.filter(function(x){ return x.mimeType === G_DIR; });
+      if (depth >= 4 || !dirs.length) return files;
+      return Promise.all(dirs.map(function(d){ return gDeep(d.id, depth + 1).catch(function(){ return []; }); }))
+        .then(function(deep){ return deep.reduce(function(a, b){ return a.concat(b); }, files); });
+    });
+  }
   function fetchFolder(f){
     var id = folderIdOf(f.link);
     if (!id){ f._st = "error"; render(); return; }
     if (!apiKey){ f._st = "nokey"; render(); return; }
     var off = {}, on = {}; (f.items || []).concat.apply(f.items || [], (f.subs || []).map(function(sb){ return sb.items || []; })).forEach(function(x){ if (x.off) off[x.link] = 1; });
-    (f.subs || []).forEach(function(sb){ if (sb.on) on[sb.link] = 1; });
+    (f.subs || []).forEach(function(sb){ on[sb.link] = !!sb.on; });
     var tok = f._tok = {}; f._st = "loading"; f._n = [0, 1]; render();
     var name;
     gdrive("files/" + id + "?fields=name,mimeType").then(function(j){ name = j.name; return gList(id); }).then(function(list){
       if (f._tok !== tok) return;
-      var dirs = list.filter(function(x){ return x.mimeType === "application/vnd.google-apps.folder"; }), files = list.filter(function(x){ return x.mimeType !== "application/vnd.google-apps.folder" && x.mimeType !== "application/vnd.google-apps.shortcut"; });
-      f._n = [1, 1 + dirs.length]; render();
+      var dirs = list.filter(function(x){ return x.mimeType === G_DIR; }), files = list.filter(function(x){ return x.mimeType !== G_DIR && x.mimeType !== G_SC; });
+      f._n = [1, 1 + dirs.length]; f._nd = dirs.length; render();
       return Promise.all(dirs.map(function(d){
-        return gList(d.id).then(function(sub){ if (f._tok === tok){ f._n[0]++; render(); } return { d: d, sub: sub }; }, function(){ return { d: d, sub: [] }; });
+        return gDeep(d.id, 1).then(function(sub){ if (f._tok === tok){ f._n[0]++; render(); } return { d: d, sub: sub }; }, function(){ return { d: d, sub: [] }; });
       })).then(function(ds){
         if (f._tok !== tok) return;
         var mark = function(x){ var o = gItem(x); if (off[o.link]) o.off = true; return o; };
         f.name = name || "폴더"; f.items = files.map(mark);
-        f.subs = ds.map(function(r){ var link = "https://drive.google.com/drive/folders/" + r.d.id; return { name: r.d.name, link: link, on: !!on[link],
-          items: r.sub.filter(function(x){ return x.mimeType !== "application/vnd.google-apps.folder" && x.mimeType !== "application/vnd.google-apps.shortcut"; }).map(mark) }; });
+        f.subs = ds.map(function(r){ var link = "https://drive.google.com/drive/folders/" + r.d.id; return { name: r.d.name, link: link, on: link in on ? on[link] : true, items: r.sub.map(mark) }; });
         f.at = new Date(Date.now() + 324e5).toISOString().slice(0, 16);   /* 한국 시각 */
         f._st = f.items.length || f.subs.some(function(sb){ return sb.items.length; }) ? "ok" : "empty";
         f.size = folderSize(f); markDirty(); render();
@@ -544,7 +554,8 @@
   function folderCard(f, j, attrs, delAct){
     var A = attrs + ' data-f="' + j + '"', st = f._st || "ok", all = (f.items || []).length + (f.subs || []).reduce(function(n, sb){ return n + (sb.on ? sb.items.length : 0); }, 0);
     var shown = SC.folderFiles(f).length, outN = all - shown, at = String(f.at || "");
-    var meta = st === "ok" ? '<span class="fo-m">' + ['파일 ' + shown + '개', outN ? outN + '개 뺌' : '', folderSize(f), at ? at.slice(5, 7) + '.' + at.slice(8, 10) + ' ' + at.slice(11, 16) + '에 가져옴' : '']
+    var nSub = (f.subs || []).length;
+    var meta = st === "ok" ? '<span class="fo-m">' + [nSub ? '안의 폴더 ' + nSub + '개' : '', '파일 ' + all + '개', outN ? outN + '개 뺌' : '', folderSize(f), at ? at.slice(5, 7) + '.' + at.slice(8, 10) + ' ' + at.slice(11, 16) + '에 가져옴' : '']
         .filter(Boolean).map(function(x){ return '<span class="nowrap">' + esc(x) + '</span>'; }).join(' · ') + '</span>' : '';
     var row = function(x, k, sb){
       var t = x.type || SC.splitName(x.name).type || "", cls = ({ pdf:"pdf", xlsx:"xls", xls:"xls", pptx:"ppt", ppt:"ppt", docx:"doc", hwp:"doc" }[t] || "etc"), ok = !!SC.download(x.link, t).url;
@@ -555,7 +566,7 @@
                : '<button type="button" class="icb rp" data-act="rfoff" ' + A + ' data-it="' + k + '" data-sb="' + sb + '" aria-label="' + esc(x.name) + ' 자료실에서 빼기" title="자료실에서 빼기">' + IC.eye + '</button>') + '</li>';
     };
     var body = "";
-    if (st === "loading") body = '<div class="fo-ld"><i class="spin" aria-hidden="true"></i>폴더 안 파일을 가져오는 중… ' + (f._n ? f._n[0] + ' / ' + f._n[1] : '') + '</div><ul class="fo-l"><li class="fo-sk"></li><li class="fo-sk"></li><li class="fo-sk"></li></ul>';
+    if (st === "loading") body = '<div class="fo-ld"><i class="spin" aria-hidden="true"></i>' + (f._nd ? '안의 폴더 ' + f._nd + '개 · 파일을 가져오는 중… ' : '폴더 안 파일을 가져오는 중… ') + '' + (f._n ? f._n[0] + ' / ' + f._n[1] : '') + '</div><ul class="fo-l"><li class="fo-sk"></li><li class="fo-sk"></li><li class="fo-sk"></li></ul>';
     else if (st === "empty") body = '<div class="fo-em">폴더 안에 파일이 없어요. 드라이브 폴더에 파일을 넣은 뒤 [다시 가져오기]를 눌러 주세요. 파일이 생기기 전까지 자료실에 이 폴더는 안 보여요.</div>';
     else if (st !== "ok") body = '<div class="fo-er"><b>' + (st === "private" ? "이 폴더는 열 수 없어요" : "폴더를 가져오지 못했어요") + '</b><span>' +
         (st === "private" ? "드라이브에서 폴더 우클릭 → 공유 → 일반 액세스를 ‘링크가 있는 모든 사용자’로 바꾼 뒤 [다시 가져오기]를 눌러 주세요."
@@ -564,9 +575,13 @@
     else {
       body = '<ul class="fo-l">' + (f.items || []).map(function(x, k){ return row(x, k, -1); }).join("") +
         (f.subs || []).map(function(sb, si){
-          return '<li class="fo-sub"><span class="fo-sic">' + IC_FOLD + '</span><span class="fo-snm">안에 있는 폴더 <b>' + esc(sb.name) + '</b> · 파일 ' + sb.items.length + '개</span>' +
-            '<button type="button" class="vs lsw fo-sw rp' + (sb.on ? ' y' : '') + '" role="switch" aria-checked="' + !!sb.on + '" data-act="rfsub" ' + A + ' data-sb="' + si + '" aria-label="안에 있는 폴더 ' + esc(sb.name) + ' 같이 넣기"><i aria-hidden="true"></i><span class="vs-t">같이 넣기</span></button></li>' +
-            (sb.on ? sb.items.map(function(x, k){ return row(x, k, si); }).join("") : "");
+          /* #304 12-09 안의 폴더 카드: 흰 바탕 · 테두리 · 이름 · 칩 '안의 폴더' · 파일 N개 · N개 뺌 · 용량 · 오른쪽 [● 포함하기]. 끄면 파일 줄은 흐리게 남음 */
+          var sAll = (sb.items || []).length, sOut = (sb.items || []).filter(function(x){ return x.off; }).length;
+          var sSz = fmtSize((sb.items || []).filter(function(x){ return !x.off; }).reduce(function(n, x){ return n + szB(x.size); }, 0));
+          return '<li class="fo-sub' + (sb.on ? '' : ' out') + '"><div class="fo-sh"><span class="fo-sic">' + IC_FOLD + '</span><div class="fo-st"><div class="fo-tt"><b>' + esc(sb.name) + '</b><span class="fo-chip">안의 폴더</span></div>' +
+            '<span class="fo-m">' + ['파일 ' + sAll + '개', sOut ? sOut + '개 뺌' : '', sb.on ? sSz : '자료실에 안 보여요'].filter(Boolean).map(function(x){ return '<span class="nowrap">' + esc(x) + '</span>'; }).join(' · ') + '</span></div>' +
+            '<button type="button" class="vs lsw fo-sw rp' + (sb.on ? ' y' : '') + '" role="switch" aria-checked="' + !!sb.on + '" data-act="rfsub" ' + A + ' data-sb="' + si + '" aria-label="안의 폴더 ' + esc(sb.name) + ' 포함하기"><i aria-hidden="true"></i><span class="vs-t">포함하기</span></button></div>' +
+            (sAll ? '<ul class="fo-l fo-l2">' + sb.items.map(function(x, k){ return row(x, k, si); }).join("") + '</ul>' : '<p class="fo-sem">이 폴더 안에 파일이 없어요</p>') + '</li>';
         }).join("") + '</ul>';
     }
     return '<div class="fold" data-st="' + st + '">' +
@@ -1383,7 +1398,7 @@
         /* #304 맨 위 한 줄: 링크 붙여 넣기 + [넣기] — 파일 링크 = 그 파일 하나, 폴더 링크 = 폴더 안 파일 모두 */
         '<div class="fpin"><input type="url" id="' + idp + 'pin" class="ip mono" ' + at + ' data-rpin placeholder="드라이브 파일 · 폴더 링크를 붙여 넣으세요" aria-label="드라이브 파일 · 폴더 링크" autocomplete="off">' +
           '<button type="button" class="btn-soft rp press" data-act="rpaste" ' + at + '>' + IC.plus + '넣기</button></div>' +
-        '<p class="fpin-h">파일 링크는 그 파일 하나, 폴더 링크는 폴더 안 파일이 모두 들어가요. 폴더 이름도 자료실에 그대로 보여요.</p>' +
+        '<p class="fpin-h">파일 링크는 그 파일 하나, 폴더 링크는 폴더 안 파일이 모두 들어가요. 폴더 이름도 자료실에 그대로 보여요(폴더 안 폴더는 따로 묶여서 · 기본 포함).</p>' +
         '<div class="fsort">' + filesHtml(a.files, at, idp, "rfdel", m._oym ? "rf:" + ymCode(m._oym) + "/" + a.id : "", savedKeys("r", m._oym, a.id)) + '</div>' +
         '', HOWTO_BTN) +
       rrow(6, "공개 설정", "",
@@ -3888,7 +3903,21 @@
 
   /* ---------- 회원 관리 (P7) ---------- */
   var Members = (function(){
-    var q = { tab:"all", q:"", sort:"last", filter:"all", page:1 }, seq = 0, res = null, sel = null, dseq = 0, typeT = null, nsState = {};
+    var q = { tab:"all", q:"", sort:"last", filter:"all", page:1, hq: hqGet() }, seq = 0, res = null, sel = null, dseq = 0, typeT = null, nsState = {};
+    /* #309 본사 직원(사용자 규칙): 소속을 '>'로 나눠 앞뒤 공백 뺀 뒤 — 마지막 칸이 '파트'로 끝나거나, 소속이 '삼성화재금융서비스' 하나뿐.
+       소속은 세일즈온에서 1시간마다 오니 판별도 명단을 받을 때마다 다시(따로 저장 없음). [본사 직원만] 켠 상태는 이 브라우저에 기억 */
+    function hqGet(){ try { return localStorage.getItem("sc-mem-hq") === "1"; } catch(e){ return false; } }
+    function hqSet(v){ try { v ? localStorage.setItem("sc-mem-hq", "1") : localStorage.removeItem("sc-mem-hq"); } catch(e){} }
+    var HQ_CO = "삼성화재금융서비스", HQ_TIP = "소속이 '…파트'로 끝나거나 '" + HQ_CO + "'만 있는 회원";
+    function orgParts(o){ return String(o || "").split(">").map(function(x){ return x.trim(); }).filter(Boolean); }
+    function isHQ(o){ var p = orgParts(o); if (!p.length) return false; return /파트$/.test(p[p.length - 1]) || (p.length === 1 && p[0].replace(/\s+/g, "") === HQ_CO); }
+    var HQ_CHIP = '<span class="hq-chip">본사</span>';
+    /* 소속 칸: 본사 직원 = 칩 + '삼성화재금융서비스 >'를 뺀 나머지(회사 이름뿐이면 그대로), 그 밖 = 지금처럼 */
+    function orgCell(o){
+      if (!isHQ(o)) return esc(org2(o) || "—");
+      var p = orgParts(o); if (p.length > 1 && p[0].replace(/\s+/g, "") === HQ_CO) p = p.slice(1);
+      return HQ_CHIP + esc(p.join(" > "));
+    }
     function meta(r){
       /* #72 '사번 갱신'과 '통계 기록 시작'을 상자 2개로 나눔(휴대폰은 한 줄 글) */
       var ls = r && r.lastSync, lg = r && r.logStart, m = /^(\d{4})-(\d\d)-(\d\d)/.exec(lg || "");
@@ -3906,7 +3935,7 @@
       $("mtAll").textContent = c ? nf(c.all != null ? c.all : c.normal + c.abnormal + c.nosabun) : "";
       $("mtN").textContent = c ? nf(c.normal) : ""; $("mtA").textContent = c ? nf(c.abnormal) : ""; $("mtS").textContent = c ? nf(c.nosabun) : "";
       document.querySelectorAll("#memTabs [data-tab]").forEach(function(b){ b.setAttribute("aria-selected", b.dataset.tab === q.tab ? "true" : "false"); });
-      if (c) Route.count("navMem", c.normal + c.abnormal + c.nosabun);
+      var rc = full ? full.counts : c; if (rc) Route.count("navMem", rc.normal + rc.abnormal + rc.nosabun);
     }
     function tools(){
       var ns = q.tab === "nosabun", ab = q.tab === "abnormal";
@@ -3914,6 +3943,17 @@
       $("memSort").value = q.sort + ":" + (q.dir || defDir(q.sort));
       document.querySelectorAll("#memFilter [data-f]").forEach(function(b){ b.setAttribute("aria-checked", b.dataset.f === q.filter ? "true" : "false"); });
       $("memQ").placeholder = ns ? "회원아이디 · 이름 · 소속 검색" : "사번 · 이름 · 소속 검색";
+      hqPaint();
+    }
+    /* #309 [본사 직원만] 버튼 · 옆 작은 글 */
+    function hqPaint(){
+      var b = $("memHq"), note = $("memHqNote"); if (!b) return;
+      b.hidden = fullOk === false;   /* 예전 창구(전체 명단을 못 받음)면 숨김 */
+      var n = full ? full.hqCounts.all : null;
+      b.setAttribute("aria-pressed", q.hq ? "true" : "false"); b.title = HQ_TIP;
+      $("memHqN").textContent = n == null ? "" : nf(n);
+      note.hidden = !(q.hq && !b.hidden);
+      if (!note.hidden) note.innerHTML = '본사 직원 <b>' + (n == null ? "" : nf(n) + '명') + '</b>만 보고 있어요 · ' + esc(HQ_TIP);
     }
     function cls(){ return q.tab === "nosabun" ? "g-ns" : q.tab === "abnormal" ? "g-mem2" : "g-mem"; }
     function head(){
@@ -3931,7 +3971,7 @@
         var st = nsState[x.uid] || (x.manual ? (x.dup ? "dup" : x.manualOk ? "ok" : "bad") : ""), val = st && st.v != null ? st.v : x.manual;
         var stt = typeof st === "object" ? st.s : st;
         var msg = stt === "ok" ? '<span class="ns-st ok">✓ 저장됨</span>' : stt === "bad" ? '<span class="ns-st er">8자리 숫자로 적어 주세요</span>' : stt === "dup" ? '<span class="ns-st er">회원 탭에 이미 있는 사번이에요</span>' : stt === "busy" ? '<span class="ns-st">' + SPIN + '</span>' : stt === "err" ? '<span class="ns-st er">저장하지 못했어요</span>' : '';
-        return '<div class="tr c g-ns" role="row" data-uk="' + esc(x.uid) + '"><span class="t2 el" title="' + esc(x.uid) + '">' + esc(x.uid) + '</span><span class="nm">' + esc(x.name) + '</span><span class="el t2" title="' + esc(x.org) + '">' + esc(org2(x.org) || "—") + '</span>' +
+        return '<div class="tr c g-ns" role="row" data-uk="' + esc(x.uid) + '"><span class="t2 el" title="' + esc(x.uid) + '">' + esc(x.uid) + '</span><span class="nm">' + esc(x.name) + '</span><span class="el t2" title="' + esc(x.org) + '">' + orgCell(x.org) + '</span>' +
           '<span>' + stPill(x.state) + '</span>' +
           '<span class="ns-in"><input class="k-in k-num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" data-ns="' + esc(x.uid) + '" value="' + esc(val || "") + '" placeholder="8자리" aria-label="' + esc(x.name) + ' 사번 직접 입력"' + (stt === "bad" || stt === "dup" ? ' aria-invalid="true"' : '') + '>' +
           '<button type="button" class="k-btn k-btn2 xs rp" data-nssave="' + esc(x.uid) + '">저장</button>' + msg + '</span></div>';
@@ -3939,10 +3979,10 @@
       var on = sel === x.sabun ? " on" : "";
       var stp = '<span class="stc">' + stPill(x.state) + '</span>';
       var sbc = '<span class="t2"' + (x.man ? ' title="사번 없음 칸에서 직접 적은 사번"' : '') + '>' + esc(x.sabun) + (x.man ? ' <small class="mu">직접 입력</small>' : '') + '</span>';   /* v30 창구 */
-      if (q.tab === "abnormal") return '<div class="tr go g-mem2' + on + '" role="row" tabindex="0" data-sb="' + esc(x.sabun) + '">' + sbc + '<span class="nm">' + esc(x.name) + '</span>' + stp + '<span class="el t2" title="' + esc(x.org) + '">' + esc(org2(x.org) || "—") + '</span></div>';
+      if (q.tab === "abnormal") return '<div class="tr go g-mem2' + on + '" role="row" tabindex="0" data-sb="' + esc(x.sabun) + '">' + sbc + '<span class="nm">' + esc(x.name) + '</span>' + stp + '<span class="el t2" title="' + esc(x.org) + '">' + orgCell(x.org) + '</span></div>';
       /* #52 [전체] 칸: 사번 없는 회원도 같은 표에 (사번 자리는 '사번 없음', 상세 없음) */
-      if (!x.sabun) return '<div class="tr g-mem nosb" role="row" data-uk="' + esc(x.uid || "") + '"><span class="mu">사번 없음</span><span class="nm">' + esc(x.name) + '</span>' + stp + '<span class="el t2" title="' + esc(x.org) + '">' + esc(org2(x.org) || "—") + '</span><span class="mu" data-k="마지막 접속">—</span><span class="r mu" data-k="조회">—</span><span class="r mu" data-k="다운로드">—</span></div>';
-      return '<div class="tr go g-mem' + on + '" role="row" tabindex="0" data-sb="' + esc(x.sabun) + '">' + sbc + '<span class="nm">' + esc(x.name) + '</span>' + stp + '<span class="el t2" title="' + esc(x.org) + '">' + esc(org2(x.org) || "—") + '</span>' +
+      if (!x.sabun) return '<div class="tr g-mem nosb" role="row" data-uk="' + esc(x.uid || "") + '"><span class="mu">사번 없음</span><span class="nm">' + esc(x.name) + '</span>' + stp + '<span class="el t2" title="' + esc(x.org) + '">' + orgCell(x.org) + '</span><span class="mu" data-k="마지막 접속">—</span><span class="r mu" data-k="조회">—</span><span class="r mu" data-k="다운로드">—</span></div>';
+      return '<div class="tr go g-mem' + on + '" role="row" tabindex="0" data-sb="' + esc(x.sabun) + '">' + sbc + '<span class="nm">' + esc(x.name) + '</span>' + stp + '<span class="el t2" title="' + esc(x.org) + '">' + orgCell(x.org) + '</span>' +
         lastHtml(x) +
         '<span class="r' + (x.views ? '' : ' mu') + '" data-k="조회">' + nf(x.views) + '</span><span class="r' + (x.downs ? '' : ' mu') + '" data-k="다운로드">' + nf(x.downs) + '</span></div>';
     }
@@ -3959,6 +3999,7 @@
         (q.tab === "nosabun" && r.manualCount ? ' · 사번을 직접 적은 ' + nf(r.manualCount) + '명은 정상 · 비정상 칸에서 셈' : '') + '</span>' + pager(r.page, r.total, r.size, "data-mpg") + '</div>';
       tbl.innerHTML = r.rows.length ? head() + r.rows.map(rowHtml).join("") + foot
         : (q.q ? emptyHtml("search", "‘" + esc(q.q) + "’에 맞는 회원이 없어요.", "사번 · 이름 · 소속의 일부로 검색해 보세요.") :
+           q.hq && full ? emptyHtml("search", "이 조건에 맞는 본사 직원이 없어요.", "[본사 직원만]을 끄면 모든 회원이 보여요.") :
            q.filter === "seen" ? emptyHtml("log", "접속한 적 있는 회원이 아직 없어요.", r.logStart ? "" : "사이트에 사번 로그인이 붙으면 쌓여요.") :
            emptyHtml("log", q.tab === "nosabun" ? "사번 없는 회원이 없어요." : "명단이 비어 있어요.", q.tab === "nosabun" ? "" : "설정 → 사번 명단 · 갱신에서 [지금 갱신]을 눌러 주세요."));
       if (wasSk || lrWant){ lrWant = false; LRX(tbl); }   /* #105 표 처음 나올 때 · 탭 · 정렬 · 접속 여부 바꿀 때 */
@@ -3995,10 +4036,14 @@
         if (!r.ok){ if (r.error === "unknown"){ fullOk = false; if (!full) fetch1(true); return; } throw new Error(r.error); }
         fullOk = true;
         var key = function(x){ return (String(x.sabun || x.uid || "") + x.name + x.org + (x.manual || "")).replace(/\s+/g, "").toLowerCase(); };
-        var mem = r.m.map(function(a){ var o = { sabun:a[0], name:a[1], org:a[2], state: a[3] ? "정상 회원" : "비정상 회원", n: !!a[3], last: a[4] ? atN(a[4]) : "", views:a[5], downs:a[6] }; if (a[7]){ o.man = 1; o.uid = a[7]; } o.k = key(o); return o; });   /* v30 창구: 8번째 = 사번을 직접 적은 사람의 회원아이디 */
-        var ns = r.ns.map(function(x){ x.k = key(x); return x; });
-        var nsAll = ns.map(function(x){ return { sabun:"", uid:x.uid, name:x.name, org:x.org, state:x.state, last:"", views:0, downs:0, k:x.k }; });
-        full = { mem: mem, ns: ns, nsAll: nsAll, counts: r.counts, lastSync: r.lastSync, logStart: r.logStart, manualCount: r.manualCount, noSabunNormal: r.noSabunNormal, sorted: {} };
+        var mem = r.m.map(function(a){ var o = { sabun:a[0], name:a[1], org:a[2], state: a[3] ? "정상 회원" : "비정상 회원", n: !!a[3], last: a[4] ? atN(a[4]) : "", views:a[5], downs:a[6] }; if (a[7]){ o.man = 1; o.uid = a[7]; } o.k = key(o); o.hq = isHQ(o.org); return o; });   /* v30 창구: 8번째 = 사번을 직접 적은 사람의 회원아이디 */
+        var ns = r.ns.map(function(x){ x.k = key(x); x.hq = isHQ(x.org); return x; });
+        var nsAll = ns.map(function(x){ return { sabun:"", uid:x.uid, name:x.name, org:x.org, state:x.state, last:"", views:0, downs:0, k:x.k, hq:x.hq }; });
+        /* #309 본사 직원 안에서의 탭 숫자 */
+        var hn = function(a, f){ return a.filter(function(x){ return x.hq && (!f || f(x)); }).length; };
+        var hqC = { normal: hn(mem, function(x){ return x.n; }), abnormal: hn(mem, function(x){ return !x.n; }), nosabun: hn(ns) };
+        hqC.all = hn(mem) + hn(nsAll);
+        full = { mem: mem, ns: ns, nsAll: nsAll, counts: r.counts, hqCounts: hqC, lastSync: r.lastSync, logStart: r.logStart, manualCount: r.manualCount, noSabunNormal: r.noSabunNormal, sorted: {} };
         if (/^#\/members/.test(location.hash)){ res = local(); q.page = res.page; paint(); }
       }).catch(function(e){ fullBusy = false; PgBusy.stop(); if (full) return; sessionGone(e); $("memTbl").className = "tbl"; $("memTbl").innerHTML = LOADERR; });
     }
@@ -4016,11 +4061,12 @@
       rows = F.sorted[sk];
       var term = String(q.q || "").replace(/\s+/g, "").toLowerCase();
       if (term) rows = rows.filter(function(x){ return x.k.indexOf(term) >= 0; });
+      if (q.hq) rows = rows.filter(function(x){ return x.hq; });   /* #309 탭 · 접속 여부 · 정렬 · 검색과 같이 걸림 */
       if (tab !== "nosabun" && q.filter === "seen") rows = rows.filter(function(x){ return x.last; });
       if (tab !== "nosabun" && q.filter === "never") rows = rows.filter(function(x){ return !x.last; });
       lastAll = rows;
       var size = 50, total = rows.length, pg = Math.max(1, Math.min(Number(q.page) || 1, Math.ceil(total / size) || 1));
-      return { ok:true, tab: tab, counts: F.counts, total: total, page: pg, size: size, rows: rows.slice((pg - 1) * size, pg * size),
+      return { ok:true, tab: tab, counts: q.hq ? F.hqCounts : F.counts, total: total, page: pg, size: size, rows: rows.slice((pg - 1) * size, pg * size),
         lastSync: F.lastSync, logStart: F.logStart, manualCount: F.manualCount, noSabunNormal: F.noSabunNormal };
     }
     /* 지금 탭을 받은 뒤 다른 탭(전체 · 정상 · 비정상 · 사번 없음) 첫 쪽을 뒤에서 미리 받아 둠 → 탭을 누르면 바로 */
@@ -4118,7 +4164,7 @@
             '<p class="k-note">' + (r.logStart ? "아직 없어요." : "기록을 세기 시작하면 여기에 보여요.") + '</p>') + '</div>';
         }
         det.innerHTML = '<div class="det-h"><span class="k-av">' + esc((m.name || "?").charAt(0)) + '</span><span class="k-col"><span class="k-row k-g8"><b>' + esc(m.name) + '</b>' +
-          (m.state === "정상 회원" ? '<span class="k-pill ok s">정상 회원</span>' : '<span class="k-pill s">비정상 회원</span>') + '</span><span>사번 ' + esc(m.sabun) + (m.from === "manual" ? " · 직접 입력" : "") + '</span><span>' + esc(m.org || "") + '</span>' +
+          (m.state === "정상 회원" ? '<span class="k-pill ok s">정상 회원</span>' : '<span class="k-pill s">비정상 회원</span>') + '</span><span>사번 ' + esc(m.sabun) + (m.from === "manual" ? " · 직접 입력" : "") + '</span><span>' + (isHQ(m.org) ? HQ_CHIP : '') + esc(m.org || "") + '</span>' +
           (m.from === "manual" && m.uid ? '<span><button type="button" class="k-btn k-btn2 xs" data-detclr="' + esc(m.uid) + '" data-prev="' + esc(m.sabun || "") + '">직접 적은 사번 지우기</button></span>' : '') + '</span>' +
           '<button type="button" class="x" data-detx aria-label="회원 상세 닫기">' + PI.x + '</button></div>' +
           '<div class="tiles"><div class="tile"><span class="k">마지막 접속</span><span class="v s" data-onl="' + esc(m.sabun || "") + '" data-ost="' + esc(m.state || "") + '" data-last="' + esc(r.last || "") + '">' + detLast(m.sabun, m.state, r.last) + '</span></div>' +
@@ -4155,7 +4201,7 @@
       var tags = ns ? ["회원 아이디", "이름", "소속", "가입상태", "사번(직접 입력)"] : ["사번", "이름", "가입상태", "소속", "마지막 접속", "누적 조회", "누적 다운로드"];
       function card(k, t, d){ return '<button type="button" class="xcard rp" role="checkbox" aria-checked="false" data-xk="' + k + '"><span class="xbox" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="k-col"><b>' + t + '</b><span>' + d + '</span></span></button>'; }
       Modal.show('<div class="xh"><div class="k-col"><h3 id="modalT">엑셀로 받기</h3><p>넣을 데이터를 골라 주세요</p></div><button type="button" class="xx rp" data-close aria-label="닫기">' + IC_X + '</button></div>' +
-        '<p class="xnow">지금 목록 그대로 · ' + TABK[q.tab] + ' <b>' + nf(cnt) + '</b>명 (고른 탭 · 검색 · 접속 여부 반영)</p>' +
+        '<p class="xnow">지금 목록 그대로 · ' + TABK[q.tab] + (q.hq && full ? ' · 본사 직원만' : '') + ' <b>' + nf(cnt) + '</b>명 (고른 탭 · 검색 · 접속 여부' + (q.hq && full ? ' · 본사 직원만' : '') + ' 반영)</p>' +
         '<div class="xsec"><span class="xlab">기본으로 들어가요</span><div class="xtags">' + tags.map(function(t){ return '<span class="xtag">' + t + '</span>'; }).join("") + '</div></div>' +
         (ns ? '<p class="xnote">사번 없는 회원은 본 강의 · 받은 자료 기록이 없어요.</p>' :
           '<div class="xsec"><span class="xlab">더 넣을 데이터</span><div class="xcards">' +
@@ -4206,7 +4252,7 @@
           if (want.views) sheets.push({ name:"본 강의", cols:[12, 12, 48, 18, 9, 18, 18], rows: [["사번", "이름", "강의 제목", "메뉴", "시청 수", "첫 시청", "마지막 시청"]].concat(pick(x.views).map(function(e){ return [e[0], nm(e[0]), Look.title(e[1]), menuOf(e[1]), e[2], at2(e[3]), at2(e[4])]; })) });
           if (want.downs) sheets.push({ name:"받은 자료", cols:[12, 12, 40, 48, 11, 18], rows: [["사번", "이름", "자료 이름", "강의", "다운로드 수", "첫 다운로드"]].concat(pick(x.downs).map(function(e){ return [e[0], nm(e[0]), Look.file(e[1]).name, lectureOf(e[1]), e[2], at2(e[3])]; })) });
         }
-        var fn = "회원명단_" + (q.tab === "all" ? "" : TABK[q.tab].replace(/\s+/g, "") + "_") + kstDay(0) + ".xlsx";
+        var fn = "회원명단_" + (q.hq && full ? "본사직원_" : "") + (q.tab === "all" ? "" : TABK[q.tab].replace(/\s+/g, "") + "_") + kstDay(0) + ".xlsx";
         return Xlsx.download(fn, sheets);
       });
     }
@@ -4218,6 +4264,7 @@
     function reSort(ctl){ if (full) flipSort($("memTbl"), ".tr[data-sb], .tr[data-uk]", function(e){ return e.dataset.sb || e.dataset.uk; }, function(){ fetch1(true); }, ctl); else { lrWant = true; fetch1(true); } }
     $("memSort").addEventListener("change", function(){ var v = this.value.split(":"); q.sort = v[0]; q.dir = v[1] || defDir(v[0]); q.page = 1; reSort(this); });
     TS.on.mem = function(s){ q.sort = s.k; q.dir = s.d; q.page = 1; reSort($("memSort")); };
+    $("memHq").addEventListener("click", function(){ q.hq = !q.hq; hqSet(q.hq); q.page = 1; lrWant = true; fetch1(); });
     $("memFilter").addEventListener("click", function(e){ var b = e.target.closest("[data-f]"); if (!b || b.dataset.f === q.filter) return; q.filter = b.dataset.f; q.page = 1; lrWant = true; fetch1(); });
     $("memXls").addEventListener("click", exportAll);
     $("memTbl").addEventListener("click", function(e){
