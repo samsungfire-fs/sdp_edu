@@ -15,7 +15,7 @@
 <link rel="preload" href="assets/sfn400.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/sfn700.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/site.css?v=20261209d">
-<link rel="stylesheet" href="assets/admin.css?v=20261209b">
+<link rel="stylesheet" href="assets/admin.css?v=20261209c">
 </head>
 <body>
 <script>/* 11-12: 저장된 관리자 로그인이 있으면 처음부터 관리자 화면으로 그림('확인 중' 화면 없이). 확인은 admin.js가 뒤에서 */(function(){try{var k="sdp-admin-sid",o=JSON.parse(localStorage.getItem(k)||sessionStorage.getItem(k)||"null"),n=new Date(Date.now()+324e5).toISOString().slice(0,19);if(o&&o.sid&&o.p&&localStorage.getItem("sdp-gate-url")&&!(o.exp&&String(o.exp).slice(0,19)<=n))document.body.classList.add("authed")}catch(e){}})();</script>
@@ -194,10 +194,21 @@
       <!-- 🔒 관리자 -->
       <div class="spage" data-page="admins" hidden>
         <div class="ph"><div class="k-row k-g8"><h1 class="k-h1">관리자</h1><span class="lock"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"></rect><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"></path></svg>마스터만 보여요</span></div>
-          <p class="k-lead">세일즈온 사번 목록의 '관리자' 탭이에요. 추가·삭제는 시트에서 하고, 영업개발파트 정상 회원은 명단을 갱신할 때 자동으로 들어와요.</p></div>
-        <div class="tbl cards scrollx" id="admList" style="--mw:1080px"></div>
+          <p class="k-lead">사번을 넣어 바로 관리자로 추가할 수 있어요. 세일즈온 사번 목록의 '관리자' 탭에도 같이 적히고, 영업개발파트 정상 회원은 명단을 갱신할 때 자동으로 들어와요.</p></div>
+        <!-- #313 사번으로 관리자 추가 -->
+        <section class="admadd" id="admAdd" aria-labelledby="aaTitle">
+          <div class="aa-h"><span class="aa-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8.5" r="3.8"/><path d="M3 20c1.1-3.4 3.8-5.2 7-5.2 1.3 0 2.5.3 3.6.8M18 14v6M15 17h6"/></svg></span><b id="aaTitle">사번으로 관리자 추가</b></div>
+          <div class="aa-row">
+            <input class="k-in aa-in" id="aaIn" type="text" inputmode="numeric" maxlength="8" autocomplete="off" spellcheck="false" placeholder="사번 8자리" aria-label="관리자로 추가할 사번" aria-describedby="aaWho">
+            <div class="aa-who" id="aaWho" aria-live="polite"><span class="aa-empty">사번 8자리를 넣어 주세요</span></div>
+            <button type="button" class="k-btn aa-go rp" id="aaGo" disabled>관리자로 추가</button>
+          </div>
+          <p class="aa-note">사번 8자리를 넣으면 사번 명단에서 이름 · 소속을 바로 찾아 보여 줘요. 추가하면 시트 '관리자' 탭에도 '직접'으로 적히고, 처음 비밀번호는 0000이에요.</p>
+        </section>
+        <div class="tbl cards scrollx" id="admList" style="--mw:1136px"></div>
         <div class="k-msg" id="admMsg" role="status" hidden></div>
         <p class="k-note">초기화는 두 번 눌러야 돼요: 한 번 누르면 빨간 테두리 '한 번 더 누르면 0000으로'로 바뀌고, 3초 안에 다시 누르면 비밀번호가 0000이 되고 그 사람 로그인이 끝나요.</p>
+        <p class="k-note">[빼기]는 '직접' 추가한 관리자만 보여요(자동은 명단 갱신 때 다시 들어와서) — 초기화처럼 두 번 눌러야 빠지고, 시트 '관리자' 탭에서도 지워져요.</p>
         <section class="pgcard"><span class="k-cap">로그인 규칙</span>
         <div class="k-kv"><label for="keepRule">자동 로그인 유지 기간</label><select class="k-in k-sel" id="keepRule"><option value="today">오늘 밤 12시까지</option><option value="1">1일</option><option value="7">7일</option><option value="30">30일</option></select></div>
         <p class="k-note">'자동 로그인'을 체크하고 들어온 사람만, <b>마지막으로 로그인한 때부터</b> 이 기간이 지나면 로그아웃돼요(그 사이에 들어와도 늘어나지 않아요). 기간을 바꾸면 이미 로그인한 사람에게도 바로 적용돼요. 체크하지 않으면 그날 밤 12시까지이고, 창을 닫으면 끝나요.</p>
@@ -362,6 +373,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="assets/common.js?v=20261209b"></script>
-<script src="assets/admin.js?v=20261209b"></script>
+<script src="assets/admin.js?v=20261209c"></script>
 </body>
 </html>

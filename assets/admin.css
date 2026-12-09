@@ -1052,7 +1052,7 @@ body:not(.authed) .sdr, body:not(.authed) .sdr-scrim{display:none!important}
 .pv2 .g-mem{grid-template-columns:120px 96px minmax(0,1fr) 130px 96px 110px}
 .pv2 .g-mem2{grid-template-columns:120px 96px minmax(0,1fr) 130px}
 .pv2 .g-ns{grid-template-columns:150px 96px minmax(0,1fr) 110px 230px}
-.pv2 .g-adm{grid-template-columns:44px 140px 110px minmax(0,1fr) 92px 70px 110px 120px 180px}
+.pv2 .g-adm{grid-template-columns:44px 140px 110px minmax(0,1fr) 92px 70px 110px 120px 236px}
 .pv2 .g-log{grid-template-columns:160px 70px 96px 110px 110px 96px 96px minmax(0,1fr)}   /* #275 ㊱ 날짜시각 150 → 160 */
 .pv2 .g-view{grid-template-columns:110px 110px minmax(0,1fr) 90px 140px 150px}
 .pv2 .g-down{grid-template-columns:110px 110px minmax(0,1fr) 90px 150px}
@@ -2074,7 +2074,7 @@ html.kb-in .fab, html.kb-in body.authed .bnav{display:none !important}
 @media (max-width:1499px){ .pv2 .g-mem{grid-template-columns:92px 76px 96px minmax(0,1fr) 140px 72px 96px} }
 @media (min-width:1600px){ .pv2 .split.has-det .g-mem{grid-template-columns:92px 76px 96px minmax(0,1fr) 140px 72px 96px} }
 @media (max-width:1279px){ .pv2 .split.has-det .g-mem{grid-template-columns:92px 76px 96px minmax(0,1fr) 140px 72px 96px} }
-.pv2 .g-adm{grid-template-columns:44px 140px 110px minmax(0,1fr) 92px 70px 110px 140px 180px}
+.pv2 .g-adm{grid-template-columns:44px 140px 110px minmax(0,1fr) 92px 70px 110px 140px 236px}
 
 /* ===== #94 회원 상세 '본 강의': 맨 앞 유튜브 썸네일 80×45 + 영상 길이 · 누르면 그 강의 분석 ===== */
 .pv2 .li1.lv{padding:10px 0; align-items:center}
@@ -2630,3 +2630,32 @@ body{overflow-x:clip}
 .pv2 .hq-note b{color:var(--k-t1); font-weight:800}
 .hq-chip{display:inline-flex; align-items:center; height:20px; padding:0 6px .04em; border-radius:6px; background:var(--k-acs); color:var(--k-act); font-size:11.5px; font-weight:800; margin-right:6px; vertical-align:1px; line-height:1; white-space:nowrap}
 @media (prefers-reduced-motion:reduce){ .pv2 .hq-ic svg, .pv2 .hqb{transition:none} }
+
+/* #313 사번으로 관리자 추가 카드(바탕 --s1 · 1px --ln · 모서리 20 · 안쪽 20/22 · 위 6 아래 14) + [빼기] */
+.pv2 .admadd{background:var(--k-s1); border-radius:20px; box-shadow:inset 0 0 0 1px var(--k-ln); padding:20px 22px; margin:6px 0 14px; display:flex; flex-direction:column; gap:14px}
+.pv2 .aa-h{display:flex; align-items:center; gap:10px}
+.pv2 .aa-h b{font-size:16px; font-weight:800 !important; color:var(--k-t1)}
+.pv2 .aa-ic{width:32px; height:32px; border-radius:10px; background:var(--k-acs); color:var(--k-act); display:inline-flex; align-items:center; justify-content:center; flex:none}
+.pv2 .aa-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.pv2 .aa-in{width:220px; flex:none; height:48px; border-radius:12px; font-size:17px; font-variant-numeric:tabular-nums; letter-spacing:.02em; box-shadow:inset 0 0 0 1.5px var(--k-act)}
+.pv2 .aa-who{flex:1 1 280px; min-width:0; height:48px; border-radius:12px; background:var(--k-s2); display:flex; align-items:center; gap:10px; padding:0 14px 0 8px; font-size:14px; color:var(--k-t2)}
+.pv2 .aa-who .k-av{width:32px; height:32px; font-size:13px; background:var(--k-s1)}
+.pv2 .aa-empty{color:var(--k-t3); padding-left:6px; display:inline-flex; align-items:center; gap:8px}
+.pv2 .aa-nm{display:flex; flex-direction:column; min-width:0; line-height:1.25}
+.pv2 .aa-nm b{font-size:14.5px; color:var(--k-t1); font-weight:800 !important}
+.pv2 .aa-nm span{font-size:12.5px; color:var(--k-t2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.pv2 .aa-st{margin-left:auto; font-size:13.5px; font-weight:800; white-space:nowrap; padding-left:8px}
+.pv2 .aa-who.ok .aa-st{color:var(--k-ok)}
+.pv2 .aa-who.er .aa-st{color:var(--k-er); margin-left:6px}
+.pv2 .aa-who.wa .aa-st{color:var(--k-wa)}
+.pv2 .aa-go{height:48px; flex:none; font-size:15px; padding:0 20px}
+.pv2 .aa-go:disabled{opacity:.45; cursor:default}
+.pv2 .aa-note{margin:0; font-size:13px; color:var(--k-t3); line-height:1.5}
+.pv2 .g-adm .aa-btns{display:flex; gap:6px; justify-content:flex-end; align-items:center}
+.pv2 .g-adm .k-btn.xs.aa-x{height:36px; color:var(--k-er)}
+.pv2 .g-adm.aa-new{animation:aaNew 3600ms ease forwards}
+.pv2 .g-adm.aa-flash{animation:aaFlash 1800ms ease}
+@keyframes aaNew{0%,33%{background:var(--k-acs)}100%{background:transparent}}
+@keyframes aaFlash{0%,40%{background:var(--k-wab)}100%{background:transparent}}
+@media (max-width:760px){ .pv2 .aa-in{width:100%} .pv2 .aa-go{width:100%} }
+@media (prefers-reduced-motion:reduce){ .pv2 .g-adm.aa-new, .pv2 .g-adm.aa-flash{animation:none} }

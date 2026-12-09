@@ -3041,7 +3041,7 @@
     function drawAdmins(){
       var list = lastList || [], me = adminSes ? adminSes.sabun : "";
       Route.count("navAdm", list.length);
-      var rows = list.slice().sort(function(a, b){ return (b.sabun === me) - (a.sabun === me) || (b.master - a.master) || String(b.lastAt || "").localeCompare(String(a.lastAt || "")); });
+      var rows = list.slice().sort(function(a, b){ return (b.sabun === me) - (a.sabun === me) || (b.master - a.master) || ((b.sabun === justAdd) - (a.sabun === justAdd)) || String(b.lastAt || "").localeCompare(String(a.lastAt || "")); });
       rows = TS.sort(rows, "adm", { name: function(a){ return a.name || ""; }, sabun: function(a){ return a.sabun || ""; }, org: function(a){ return a.org || ""; },
         role: function(a){ return a.master ? "0" : "1"; }, add: function(a){ return a.auto ? "자동" : "직접"; }, pw: function(a){ return a.state === "init" ? "처음" : "바꿈"; }, last: function(a){ return atN(a.lastAt || ""); } });
       var vis = showAll ? rows : rows.slice(0, 20);
@@ -3050,17 +3050,87 @@
       var body = vis.map(function(a){
         var btn = a.sabun === me || a.state === "init" ? "" :
           '<button type="button" class="k-btn ' + (armed === a.sabun ? "k-btn-er" : "k-btn3") + ' xs rp" data-reset="' + esc(a.sabun) + '">' + (armed === a.sabun ? "한 번 더 누르면 0000으로" : "초기화") + '</button>';
-        return '<div class="tr c g-adm" role="row"><span class="k-av">' + esc((a.name || "?").charAt(0)) + '</span><span class="nm">' + esc(a.name || "(이름 없음)") + '</span><span class="t2">' + esc(a.sabun) + '</span>' +
+        /* #313 '직접' 추가한 관리자(마스터 · 나 제외)만 [빼기] — 두 번 누르기 */
+        if (!a.auto && !a.master && a.sabun !== me) btn += '<button type="button" class="k-btn ' + (armedX === a.sabun ? "k-btn-er" : "k-btn3 aa-x") + ' xs rp" data-rmadm="' + esc(a.sabun) + '">' + (armedX === a.sabun ? "한 번 더 누르면 빼요" : "빼기") + '</button>';
+        var fl = a.sabun === justAdd && !justShown ? " aa-new" : flashAdm === a.sabun ? " aa-flash" : "";
+        return '<div class="tr c g-adm' + fl + '" role="row" data-adm="' + esc(a.sabun) + '"><span class="k-av">' + esc((a.name || "?").charAt(0)) + '</span><span class="nm">' + esc(a.name || "(이름 없음)") + '</span><span class="t2">' + esc(a.sabun) + '</span>' +
           '<span class="el t2" title="' + esc(a.org || "") + '">' + esc(Route.org(a.org) || "—") + '</span>' +
           '<span>' + (a.master ? '<span class="k-pill ac s">마스터</span>' : '') + '</span><span class="t2" data-k="추가">' + (a.auto ? "자동" : "직접") + '</span>' +
           '<span>' + (a.state === "init" ? '<span class="k-pill wa s">처음 0000</span>' : '<span class="k-pill ok s">바꿈</span>') + '</span>' +
-          (a.lastAt ? '<span class="t2" data-k="마지막 접속">' + esc(relAt(a.lastAt)) + '</span>' : '<span class="mu">접속 전</span>') + '<span>' + btn + '</span></div>';
+          (a.lastAt ? '<span class="t2" data-k="마지막 접속">' + esc(relAt(a.lastAt)) + '</span>' : '<span class="mu">접속 전</span>') + '<span class="aa-btns">' + btn + '</span></div>';
       }).join("");
+      if (justAdd) justShown = true;
       var nM = list.filter(function(a){ return a.master; }).length, nA = list.filter(function(a){ return a.auto; }).length;
       var foot = '<div class="tf"><span>' + list.length + '명 · 마스터 ' + nM + '명 · 자동 ' + nA + '명 · 직접 ' + (list.length - nA) + '명</span>' +
         (!showAll && rows.length > 20 ? '<button type="button" class="lnk" id="admMore">나머지 ' + (rows.length - 20) + '명 더 보기</button>' : '') + '</div>';
       $("admList").innerHTML = list.length ? head + body + foot : '<div class="k-empty"><b>관리자 탭이 비어 있어요.</b></div>';
     }
+    /* ---- #313 사번으로 관리자 추가 · '직접' 관리자 빼기 ---- */
+    var justAdd = "", justShown = false, flashAdm = "", armedX = null, armXT = null, aaSeq = 0;
+    function memIdx(){
+      var r = window.__scMem; if (!r || !r.m) return null;
+      if (r._idx) return r._idx;
+      var ix = {}; r.m.forEach(function(a){ if (a[0]) ix[String(a[0])] = { name: a[1], org: a[2], n: !!a[3] }; });
+      return (r._idx = ix);
+    }
+    var memLoading = null;
+    function memLoad(){
+      if (window.__scMem) return Promise.resolve(window.__scMem);
+      return memLoading || (memLoading = gateFetch({ action:"memberAll", sid: adminSes.sid }).then(function(r){ memLoading = null; if (r.ok) window.__scMem = r; return window.__scMem; }, function(){ memLoading = null; return null; }));
+    }
+    function aaState(){
+      var v = $("aaIn").value.replace(/\D/g, ""), who = $("aaWho"), go = $("aaGo");
+      go.disabled = true; who.className = "aa-who";
+      if (v.length < 8){ who.innerHTML = '<span class="aa-empty">사번 8자리를 넣어 주세요</span>'; return; }
+      var ad = (lastList || []).filter(function(a){ return a.sabun === v; })[0];
+      var ix = memIdx();
+      if (!ix){ who.innerHTML = '<span class="aa-empty">' + SPIN + '사번 명단을 불러오는 중…</span>'; var my = ++aaSeq; memLoad().then(function(){ if (my === aaSeq) aaState(); }); return; }
+      var m = ix[v];
+      var person = function(nm, org, ex){ return '<span class="k-av">' + esc((nm || "?").charAt(0)) + '</span><span class="aa-nm"><b>' + esc(nm || "(이름 없음)") + '</b><span>' + esc((Route.org(org) || "—") + (ex ? " · " + ex : "")) + '</span></span>'; };
+      if (ad){ who.classList.add("wa"); who.innerHTML = person(ad.name, ad.org || (m && m.org)) + '<span class="aa-st">이미 관리자예요 · ' + esc(ad.name || "") + '</span>'; flashRow(v); return; }
+      if (!m){ who.classList.add("er"); who.innerHTML = '<span class="aa-st">사번 명단에 없는 사번이에요</span>'; return; }
+      if (!m.n){ who.classList.add("wa"); who.innerHTML = person(m.name, m.org) + '<span class="aa-st">비정상 회원이라 로그인할 수 없어요</span>'; return; }
+      who.classList.add("ok"); who.innerHTML = person(m.name, m.org, "정상 회원") + '<span class="aa-st">✓ 추가할 수 있어요</span>';
+      go.disabled = false;
+    }
+    function flashRow(sb){
+      flashAdm = sb; drawAdmins();
+      var el = $("admList").querySelector('[data-adm="' + sb + '"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      clearTimeout(flashRow.t); flashRow.t = setTimeout(function(){ flashAdm = ""; drawAdmins(); }, 1800);
+    }
+    $("aaIn").addEventListener("input", function(){ var v = this.value.replace(/\D/g, "").slice(0, 8); if (v !== this.value) this.value = v; aaState(); });
+    $("aaIn").addEventListener("focus", function(){ if (adminSes) memLoad(); });
+    $("aaIn").addEventListener("keydown", function(e){ if (e.key === "Enter" && !$("aaGo").disabled){ e.preventDefault(); aaAdd(); } });
+    $("aaGo").addEventListener("click", aaAdd);
+    function aaAdd(){
+      var v = $("aaIn").value.replace(/\D/g, ""), go = $("aaGo"); if (go.disabled || v.length !== 8) return;
+      go.disabled = true; go.innerHTML = SPIN + "추가하는 중…";
+      gateFetch({ action:"adminAdd", sid: adminSes.sid, target: v }).then(function(r){
+        go.textContent = "관리자로 추가";
+        if (!r.ok){
+          var why = { already: "이미 관리자예요", nomember: "사번 명단에 없는 사번이에요", abnormal: "비정상 회원이라 로그인할 수 없어요", busy: "명단을 갱신하는 중이에요. 잠시 뒤 다시 해 주세요", unknown: "사번 목록 코드를 새 버전(v53)으로 배포해야 돼요" }[r.error] || "추가하지 못했어요";
+          var w = $("aaWho"); w.className = "aa-who er"; w.innerHTML = '<span class="aa-st">' + esc(why) + '</span>'; return;
+        }
+        lastList = r.admins; justAdd = r.added || v; justShown = false; drawAdmins();
+        var nm = ((r.admins || []).filter(function(a){ return a.sabun === v; })[0] || {}).name || "";
+        $("aaIn").value = "";
+        var w = $("aaWho"); w.className = "aa-who ok"; w.innerHTML = '<span class="aa-st">✓ ' + esc(nm) + '님을 관리자로 추가했어요</span>';
+        kmsg("admMsg", "ok", nm + "님을 관리자로 추가했어요. 처음 비밀번호 0000을 그 사람에게 알려 주세요.");
+      }).catch(function(){ go.textContent = "관리자로 추가"; aaState(); kmsg("admMsg", "er", "추가하지 못했어요. 잠시 뒤 다시 해 주세요."); });
+    }
+    $("admList").addEventListener("click", function(e){
+      var b = e.target.closest("[data-rmadm]"); if (!b) return;
+      var who = b.getAttribute("data-rmadm");
+      clearTimeout(armXT);
+      if (armedX !== who){ armedX = who; drawAdmins(); armXT = setTimeout(function(){ armedX = null; drawAdmins(); }, 3000); return; }
+      armedX = null; b.disabled = true; b.innerHTML = SPIN + "빼는 중…";
+      var nm = ((lastList || []).filter(function(a){ return a.sabun === who; })[0] || {}).name || "";
+      gateFetch({ action:"adminRemove", sid: adminSes.sid, target: who }).then(function(r){
+        if (!r.ok) throw new Error(r.error);
+        if (justAdd === who) justAdd = "";
+        lastList = r.admins; drawAdmins(); kmsg("admMsg", "ok", nm + "님을 관리자에서 뺐어요. 시트 '관리자' 탭에서도 지웠어요.");
+      }).catch(function(er){ drawAdmins(); kmsg("admMsg", "er", er && er.message === "unknown" ? "사번 목록 코드를 새 버전(v53)으로 배포해야 돼요." : "빼지 못했어요."); });
+    });
     function listAdmins(){
       if (!adminSes) return;
       if (!lastList.length) $("admList").innerHTML = '<div class="tr th g-adm" role="row"><span></span><span>이름</span><span>사번</span><span>소속</span><span>권한</span><span>추가</span><span>비밀번호</span><span>마지막 접속</span><span></span></div>' +
@@ -4036,7 +4106,7 @@
       return gateFetch({ action:"memberAll", sid: adminSes.sid }).then(function(r){
         fullBusy = false; PgBusy.stop();
         if (!r.ok){ if (r.error === "unknown"){ fullOk = false; if (!full) fetch1(true); return; } throw new Error(r.error); }
-        fullOk = true;
+        fullOk = true; window.__scMem = r;   /* #313 설정 → 관리자 추가에서 사번 찾기에 같이 씀 */
         var key = function(x){ return (String(x.sabun || x.uid || "") + x.name + x.org + (x.manual || "")).replace(/\s+/g, "").toLowerCase(); };
         var mem = r.m.map(function(a){ var o = { sabun:a[0], name:a[1], org:a[2], state: a[3] ? "정상 회원" : "비정상 회원", n: !!a[3], last: a[4] ? atN(a[4]) : "", views:a[5], downs:a[6] }; if (a[7]){ o.man = 1; o.uid = a[7]; } o.k = key(o); o.hq = isHQ(o.org); return o; });   /* v30 창구: 8번째 = 사번을 직접 적은 사람의 회원아이디 */
         var ns = r.ns.map(function(x){ x.k = key(x); x.hq = isHQ(x.org); return x; });

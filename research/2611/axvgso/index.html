@@ -832,18 +832,43 @@
   function zipUrl(a, gk){
     var id = a.dataset.gid, k = a.dataset.kind, ext = (a.dataset.fn || "").split(".").pop();
     if (!id) return "";
-    if (k === "drive") return "https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(id) + "?alt=media&supportsAllDrives=true&key=" + encodeURIComponent(gk);
+    /* 12-09 실제 사이트에서 확인: www.googleapis.com/drive/v3/files/{id}?alt=media는 브라우저에서 막힘(CORS) →
+       같은 API의 내려받기 주소 www.googleapis.com/download/drive/v3/files/{id}?alt=media는 열림(17개 · 78MB · 10초) */
+    if (k === "drive") return "https://www.googleapis.com/download/drive/v3/files/" + encodeURIComponent(id) + "?alt=media&supportsAllDrives=true&key=" + encodeURIComponent(gk);
     if ((k === "gdoc" || k === "gsheet" || k === "gslide") && GEXP[ext]) return "https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(id) + "/export?mimeType=" + encodeURIComponent(GEXP[ext]) + "&key=" + encodeURIComponent(gk);
     return "";
   }
   /* 버튼 없이 하나씩(못 받은 파일 · 압축 실패) */
   function dlFrames(ls){ ls.forEach(function(a, i){ setTimeout(function(){ dlMark(a); dlFrame(a.href); }, i * 1200); }); }
+  /* 12-09 사용자 'zip으로 안 돼' — 원인: 사번 목록 코드 v52 전에 로그인한 사람은 로그인 정보에 키(gk)가 없고, 회원은 로그인을 다시 받지 않아서
+     조용히 하나씩 받기로 넘어감 → 누를 때 키가 없으면 그 자리에서 한 번 받아 옴(siteRenew · 로그인 시각은 그대로). 왜 하나씩으로 넘어갔는지는
+     window.__zipLog에 남기고, 관리자 사번이면 토스트에도 이유를 보여 줌 */
+  var ZLOG = window.__zipLog = [];
+  function zlog(m){ ZLOG.push(new Date().toTimeString().slice(0, 8) + " " + m); if (ZLOG.length > 50) ZLOG.shift(); try { console.info("[zip] " + m); } catch(e){} }
+  function zipKey(){
+    if (SES && SES.gk) return Promise.resolve(SES.gk);
+    if (!live() || !GATE) return Promise.resolve("");
+    var t0 = SES.t;
+    return gate({ action: "siteRenew", t: t0 }).then(function(r){
+      var now = sesRaw(); if (!SES || SES.t !== t0 || !now || now.t !== t0) return "";
+      if (r.ok && r.t && r.exp && r.key){ SES = sesFrom(r); sesSet(SES); }
+      return (SES && SES.gk) || "";
+    }, function(){ return ""; });
+  }
   function zipGo(b, ls, scope, base){
     if (b.dataset.run) return;
     ls = ls.filter(function(a){ return a.getAttribute("href"); }); if (!ls.length) return;
-    var gk = SES && SES.gk;
-    if (!zipPC() || !gk || !window.fetch || !window.Blob) return dlSeq(b, ls);
+    if (!zipPC()){ zlog("휴대폰 · 태블릿 · 터치 → 하나씩"); return dlSeq(b, ls); }
+    if (!window.fetch || !window.Blob){ zlog("브라우저가 오래됨 → 하나씩"); return dlSeq(b, ls); }
     if (expired()){ showLogin("expired"); window.scrollTo(0, 0); return; }
+    b.dataset.run = "1";
+    zipKey().then(function(gk){
+      delete b.dataset.run;
+      if (!gk){ zlog("API 키 없음(로그인 정보 · 사번 목록 코드) → 하나씩"); return dlSeq(b, ls, isAdm() ? "zip용 키가 없어 하나씩 받아요(관리자 설정 Google API 키 확인)" : ""); }
+      zipRun(b, ls, scope, base, gk);
+    });
+  }
+  function zipRun(b, ls, scope, base, gk){
     var tot = ls.reduce(function(n, a){ return n + (+a.dataset.sz || 0); }, 0);
     if (tot > ZIP_MAX) return dlSeq(b, ls, "파일이 커서 하나씩 받아요");
     var zipName = zipSafe(base) + ".zip", n = ls.length, orig = b.innerHTML, all = b.hasAttribute("data-all"), RM = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -874,13 +899,13 @@
         var x = q.shift(); if (!x) return Promise.resolve();
         if (!x.url){ fail.push(x.a); done++; paint(); return run(); }
         return fetch(x.url).then(function(r){
-          if (!r.ok) throw new Error(r.status);
+          if (!r.ok){ zlog(x.path + " → 드라이브 응답 " + r.status); throw new Error(r.status); }
           var cl = +r.headers.get("content-length") || 0; if (cl) x.est = cl;
           if (!r.body || !r.body.getReader) return r.blob().then(function(bl){ x.got = bl.size; return bl; });
           var rd = r.body.getReader(), parts = [];
           var pump = function(){ return rd.read().then(function(c){ if (c.done) return new Blob(parts); parts.push(c.value); x.got += c.value.length; paint(); return pump(); }); };
           return pump();
-        }).then(function(bl){ zip.file(x.path, bl, { binary: true }); x.ok = 1; }, function(){ fail.push(x.a); })
+        }).then(function(bl){ zip.file(x.path, bl, { binary: true }); x.ok = 1; }, function(er){ if (!/^\d+$/.test(er && er.message)) zlog(x.path + " → 연결 막힘(" + (er && er.message) + ")"); fail.push(x.a); })
           .then(function(){ done++; paint(); return run(); });
       };
       return Promise.all([run(), run(), run()]);
@@ -894,13 +919,16 @@
       items.forEach(function(x){ if (x.ok) downed(x.a.dataset.k); });
       b.classList.remove("zrun"); b.classList.add("zok");
       b.innerHTML = IC.check + '<span class="tnum">받았어요' + (all ? " · " + esc(zipName) : "") + '</span>';
+      zlog(zipName + " 저장 · 넣은 파일 " + (n - fail.length) + "개 · 따로 " + fail.length + "개");
       if (fail.length){ dlFrames(fail); toast(fail.length + "개는 따로 받았어요", IC.dl); }
       else toast(zipName + "을 받았어요", IC.check, 3000);
       setTimeout(function(){ b.classList.remove("zok"); b.innerHTML = orig; delete b.dataset.run; b.removeAttribute("aria-busy"); }, 2000);
-    }).catch(function(){
+    }).catch(function(er){
       /* 압축을 못 하면(라이브러리 · 모두 실패) 하나씩 */
+      var why = er && er.message === "lib" ? "압축 도구(JSZip)를 못 불러옴" : "파일을 하나도 못 받음";
+      zlog(why + " → 하나씩");
       b.classList.remove("zrun"); b.innerHTML = orig; delete b.dataset.run; b.removeAttribute("aria-busy");
-      dlSeq(b, ls);
+      dlSeq(b, ls, isAdm() ? "zip을 못 만들어 하나씩 받아요(" + why + ")" : "");
     });
   }
   document.addEventListener("click", function(e){
