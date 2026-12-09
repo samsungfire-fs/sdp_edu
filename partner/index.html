@@ -47,7 +47,7 @@
 <!-- #268 사번 로그인 배너 SALES DEVELOPMENT DEPARTMENT 그림 — 첫 화면부터 보이게 미리 받음(휴대폰 = 자간 .22em 그림) -->
 <link rel="preload" href="assets/ci-sdp-w.png?v=1" as="image" media="(min-width:641px)">
 <link rel="preload" href="assets/ci-sdp-w-mo.png?v=1" as="image" media="(max-width:640px)">
-<link rel="stylesheet" href="assets/site.css?v=20261209c">
+<link rel="stylesheet" href="assets/site.css?v=20261209d">
 </head>
 <body>
 
@@ -112,7 +112,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/common.js?v=20261209a"></script>
+<script src="assets/common.js?v=20261209b"></script>
 <script>
 (function(){
   var esc = SC.esc, $ = function(id){ return document.getElementById(id); };
@@ -705,7 +705,7 @@
             '<h2 id="filesH">교육자료 ' + (flat.length ? '<span class="nowrap"><span class="num">' + flat.length + '</span>개</span>' + (nFold ? ' <span class="nowrap fg-n">· 폴더 ' + nFold + '개</span>' : '') : '') + '</h2>' +
             flNote() +
             lrBox(flat.length
-              ? '<div class="lr-c fl-box"><ul class="files fl-ul">' + files.map(function(f){ var pre = "rf:" + code + "/" + a.id + ":"; return SC.isFolder(f) ? folderGrp(f, pre) : fileRow(f, pre + SC.fileKey(f)); }).join("") + '</ul>' + flAll(flat) + '</div>'
+              ? '<div class="lr-c fl-box"><ul class="files fl-ul">' + files.map(function(f){ var pre = "rf:" + code + "/" + a.id + ":"; return SC.isFolder(f) ? folderGrp(f, pre) : fileRow(f, pre + SC.fileKey(f)); }).join("") + '</ul>' + flAll(flat, ((SC.ymLabel(mo.ym) || mo.title) + " " + SC.ageName(a)).trim() + "_교육자료") + '</div>'
               : '<div class="files-empty lr-c"><span class="ftype">' + IC.doc + '</span><p>이 연령은 아직 받을 자료가 없어요.<br>곧 올라올 예정이에요.</p></div>', 265) +
           '</section>' +
         '</div>' +
@@ -752,11 +752,11 @@
   }
   function sizeBytes(x){ var m = /([\d.]+)\s*(KB|MB|GB|B)/i.exec(String(x || "")); if (!m) return 0; return +m[1] * ({ b: 1, kb: 1024, mb: 1048576, gb: 1073741824 })[m[2].toLowerCase()]; }
   function sizeFmt(b){ return b >= 1048576 ? (b / 1048576).toFixed(1).replace(/\.0$/, "") + "MB" : b >= 1024 ? Math.round(b / 1024) + "KB" : b ? b + "B" : ""; }
-  function flAll(files){
+  function flAll(files, zip){
     var ok = files.filter(function(f){ var sn = SC.splitName(f.name); return !!SC.download(f.link, f.type || sn.type || "pdf").url; });
     if (ok.length < 2) return "";
     var tot = ok.reduce(function(n, f){ return n + sizeBytes(f.size); }, 0);
-    return '<button type="button" class="fl-all rp press" data-all>모두 받기 (' + ok.length + '개' + (tot ? ' · ' + sizeFmt(tot) : '') + ')</button>';
+    return '<button type="button" class="fl-all rp press" data-all' + (zip ? ' data-zip="' + esc(zip) + '"' : '') + '>모두 받기 (' + ok.length + '개' + (tot ? ' · ' + sizeFmt(tot) : '') + ')</button>';
   }
   /* #304 드라이브 폴더 한 묶음: 폴더 줄(아이콘 · 이름 · '폴더 · 파일 N개 · 용량' · [폴더 받기 (N개)] · 접기) + 왼쪽 세로선 안 파일 줄(기본 펼침) */
   var IC_FOLDER = '<svg class="fi" width="40" height="48" viewBox="0 0 40 48" role="img" aria-label="폴더"><path d="M2 14a4 4 0 0 1 4-4h9.4a4 4 0 0 1 2.9 1.2l2.4 2.5H34a4 4 0 0 1 4 4V38a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4z" fill="#3D63FF"/><path d="M2 19h36v19a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4z" fill="#6E8BFF"/></svg>';
@@ -768,16 +768,16 @@
     var on = function(x){ return !x.off; }, own = (f.items || []).filter(on);
     var subs = (f.subs || []).filter(function(sb){ return sb.on; }).map(function(sb){ return { name: sb.name, items: (sb.items || []).filter(on) }; }).filter(function(sb){ return sb.items.length; });
     var tot = ff.reduce(function(n, x){ return n + sizeBytes(x.size); }, 0), nm = f.name || "폴더", n = ff.length;
-    return '<li class="fgrp">' +
-      '<div class="fg-h">' + IC_FOLDER + '<div class="fname"><strong>' + esc(nm) + '</strong><span class="fsub"><span class="nowrap">폴더 · ' + (subs.length ? '안의 폴더 ' + subs.length + '개 · ' : '') + '파일 ' + n + '개' + (tot ? ' · ' + sizeFmt(tot) : '') + '</span></span></div>' +
+    return '<li class="fgrp" data-fname="' + esc(nm) + '">' +
+      '<div class="fg-h">' + IC_FOLDER + '<div class="fname"><strong>' + esc(nm) + '</strong><span class="fsub"><span class="nowrap">' + (subs.length ? '폴더 ' + subs.length + '개 · ' : '폴더 · ') + '파일 ' + n + '개' + (tot ? ' · ' + sizeFmt(tot) : '') + '</span></span></div>' +
         (n > 1 ? '<button type="button" class="fg-dl rp press" data-fdl aria-label="' + esc(nm) + ' 폴더 파일 ' + n + '개 받기">' + IC.dl + '<span class="t-lg">폴더 받기 (' + n + '개)</span><span class="t-sh">' + n + '개 받기</span></button>' : '') +
         '<button type="button" class="fg-tg rp" data-ftg aria-expanded="true" aria-label="' + esc(nm) + ' 폴더 접기">' + IC_CHEV + '</button></div>' +
       '<ul class="fg-ul">' + own.map(function(x){ return fileRow(x, pre + SC.fileKey(x)); }).join("") + subs.map(function(sb){ return subGrp(sb, pre); }).join("") + '</ul></li>';
   }
   function subGrp(sb, pre){
     var n = sb.items.length, tot = sb.items.reduce(function(a, x){ return a + sizeBytes(x.size); }, 0), nm = sb.name || "폴더";
-    return '<li class="fgrp fg-sub">' +
-      '<div class="fg-h">' + IC_FOLDER_S + '<div class="fname"><strong>' + esc(nm) + '</strong><span class="fsub"><span class="nowrap">안의 폴더 · 파일 ' + n + '개' + (tot ? ' · ' + sizeFmt(tot) : '') + '</span></span></div>' +
+    return '<li class="fgrp fg-sub" data-fname="' + esc(nm) + '">' +
+      '<div class="fg-h">' + IC_FOLDER_S + '<div class="fname"><strong>' + esc(nm) + '</strong><span class="fsub"><span class="nowrap">파일 ' + n + '개' + (tot ? ' · ' + sizeFmt(tot) : '') + '</span></span></div>' +
         (n > 1 ? '<button type="button" class="fg-dl rp press" data-fdl aria-label="안의 폴더 ' + esc(nm) + ' 파일 ' + n + '개 받기">' + IC.dl + '<span>' + n + '개 받기</span></button>' : '') +
         '<button type="button" class="fg-tg rp" data-ftg aria-expanded="true" aria-label="' + esc(nm) + ' 폴더 접기">' + IC_CHEV + '</button></div>' +
       '<ul class="fg-ul">' + sb.items.map(function(x){ return fileRow(x, pre + SC.fileKey(x)); }).join("") + '</ul></li>';
@@ -786,7 +786,8 @@
     var t = e.target.closest("[data-ftg]");
     if (t){ var g = t.closest(".fgrp"), open = g.classList.toggle("shut") === false; t.setAttribute("aria-expanded", open); t.setAttribute("aria-label", t.getAttribute("aria-label").replace(/(접기|펴기)$/, open ? "접기" : "펴기")); return; }
     var d = e.target.closest("[data-fdl]"); if (!d) return;
-    dlSeq(d, Array.prototype.slice.call(d.closest(".fgrp").querySelectorAll(".fg-ul a.dl")));
+    var g = d.closest(".fgrp");
+    zipGo(d, Array.prototype.slice.call(g.querySelectorAll(".fg-ul a.dl")), g, g.dataset.fname || "폴더");
   });
   /* #307 여러 파일 받기([모두 받기] · [폴더 받기] · [N개 받기]): 같은 링크를 잇달아 누르면 브라우저가 앞 받기를 취소하고 마지막 것만 받음 →
      파일마다 새 숨은 iframe(2분 뒤 지움)을 1.2초 간격으로 차례로. 누른 버튼 = '받는 중 i / n' → '✓ n개 받았어요' 2초 → 원래 글자. 받는 동안 다시 누르면 무시 */
@@ -796,13 +797,13 @@
     document.body.appendChild(f);
     setTimeout(function(){ if (f.parentNode) f.parentNode.removeChild(f); }, 120000);
   }
-  function dlSeq(b, ls){
+  function dlSeq(b, ls, msg){
     if (b.dataset.run) return;
     if (expired()){ showLogin("expired"); window.scrollTo(0, 0); return; }
     ls = ls.filter(function(a){ return a.getAttribute("href"); }); if (!ls.length) return;
     var n = ls.length, orig = b.innerHTML, ic = b.classList.contains("fg-dl") ? IC.dl : "";
     b.dataset.run = "1"; b.setAttribute("aria-busy", "true");
-    toast("파일 " + n + "개를 차례로 받아요. 브라우저가 '여러 파일 다운로드'를 물으면 [허용]을 눌러 주세요.", IC.dl, 4000);
+    toast(msg || "파일 " + n + "개를 차례로 받아요. 브라우저가 '여러 파일 다운로드'를 물으면 [허용]을 눌러 주세요.", IC.dl, 4000);
     var step = function(i){
       if (i >= n){
         b.innerHTML = (ic ? IC.check : "") + '<span class="tnum">' + (ic ? "" : "✓ ") + n + '개 받았어요</span>';
@@ -815,17 +816,107 @@
     };
     step(0);
   }
+  /* #312 PC(너비 1024 이상 · 마우스)는 [폴더 받기] · [모두 받기] · 안의 폴더 [N개 받기]를 zip 하나로(휴대폰 · 태블릿은 #307 하나씩).
+     드라이브 API(files/{id}?alt=media · 구글 문서는 export)로 동시에 3개씩 받아 JSZip으로 압축 없이(STORE) 묶어 저장.
+     API 키(gk)는 로그인할 때 사번 목록 코드(v52~)가 줌 — 없으면 하나씩. 500MB 넘으면 하나씩, 못 받은 파일은 따로 하나씩 */
+  var ZIP_MAX = 500 * 1048576, ZIP_LIB = null;
+  var GEXP = { pdf: "application/pdf", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation" };
+  function zipPC(){ return window.innerWidth >= 1024 && !(window.matchMedia && matchMedia("(hover: none), (pointer: coarse)").matches); }
+  function zipLib(){
+    if (window.JSZip) return Promise.resolve(window.JSZip);
+    return ZIP_LIB || (ZIP_LIB = new Promise(function(ok, no){
+      var sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"; sc.async = true;
+      sc.onload = function(){ window.JSZip ? ok(window.JSZip) : no(new Error("lib")); }; sc.onerror = function(){ ZIP_LIB = null; no(new Error("lib")); };
+      document.head.appendChild(sc);
+    }));
+  }
+  function zipSafe(x){ return String(x || "").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").replace(/\s+/g, " ").trim() || "자료"; }
+  function zipUrl(a, gk){
+    var id = a.dataset.gid, k = a.dataset.kind, ext = (a.dataset.fn || "").split(".").pop();
+    if (!id) return "";
+    if (k === "drive") return "https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(id) + "?alt=media&supportsAllDrives=true&key=" + encodeURIComponent(gk);
+    if ((k === "gdoc" || k === "gsheet" || k === "gslide") && GEXP[ext]) return "https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(id) + "/export?mimeType=" + encodeURIComponent(GEXP[ext]) + "&key=" + encodeURIComponent(gk);
+    return "";
+  }
+  /* 버튼 없이 하나씩(못 받은 파일 · 압축 실패) */
+  function dlFrames(ls){ ls.forEach(function(a, i){ setTimeout(function(){ dlMark(a); dlFrame(a.href); }, i * 1200); }); }
+  function zipGo(b, ls, scope, base){
+    if (b.dataset.run) return;
+    ls = ls.filter(function(a){ return a.getAttribute("href"); }); if (!ls.length) return;
+    var gk = SES && SES.gk;
+    if (!zipPC() || !gk || !window.fetch || !window.Blob) return dlSeq(b, ls);
+    if (expired()){ showLogin("expired"); window.scrollTo(0, 0); return; }
+    var tot = ls.reduce(function(n, a){ return n + (+a.dataset.sz || 0); }, 0);
+    if (tot > ZIP_MAX) return dlSeq(b, ls, "파일이 커서 하나씩 받아요");
+    var zipName = zipSafe(base) + ".zip", n = ls.length, orig = b.innerHTML, all = b.hasAttribute("data-all"), RM = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    /* zip 안 경로: 누른 범위 안쪽 폴더 이름 그대로(폴더 받기 = 그 폴더 안이 맨 위, 모두 받기 = 따로 넣은 파일 맨 위 · 폴더는 폴더째) */
+    var used = {}, items = ls.map(function(a){
+      var dirs = [], el = a.closest(".fgrp");
+      while (el && el !== scope && scope.contains(el)){ dirs.unshift(zipSafe(el.dataset.fname)); el = el.parentNode.closest(".fgrp"); }
+      var dir = dirs.length ? dirs.join("/") + "/" : "", fn = zipSafe(a.dataset.fn), m = /^(.*?)(\.[^.]+)?$/.exec(fn), path = dir + fn, i = 2;
+      while (used[path.toLowerCase()]){ path = dir + m[1] + " (" + i++ + ")" + (m[2] || ""); }
+      used[path.toLowerCase()] = 1;
+      return { a: a, path: path, url: zipUrl(a, gk), est: +a.dataset.sz || 0, got: 0 };
+    });
+    b.dataset.run = "1"; b.setAttribute("aria-busy", "true"); b.classList.add("zrun");
+    var done = 0, fail = [];
+    var paint = function(){
+      var got = items.reduce(function(s, x){ return s + Math.min(x.got, x.est || x.got); }, 0), est = items.reduce(function(s, x){ return s + (x.est || x.got); }, 0);
+      var pct = Math.min(99, Math.floor(est ? got / est * 100 : done / n * 100));
+      var fill = b.querySelector(".zfill");
+      if (!fill){ b.innerHTML = '<span class="zfill" aria-hidden="true"></span><span class="zt"><span class="zsp' + (RM ? ' rm' : '') + '">' + IC.spin + '</span><span class="tnum"></span></span>'; fill = b.querySelector(".zfill"); }
+      fill.style.width = pct + "%";
+      b.querySelector(".tnum").textContent = all ? "압축하는 중 · " + done + " / " + n + " · " + pct + "%" : "압축하는 중 " + pct + "%";
+    };
+    paint();
+    var zip;
+    zipLib().then(function(JSZip){
+      zip = new JSZip();
+      var q = items.slice(), run = function(){
+        var x = q.shift(); if (!x) return Promise.resolve();
+        if (!x.url){ fail.push(x.a); done++; paint(); return run(); }
+        return fetch(x.url).then(function(r){
+          if (!r.ok) throw new Error(r.status);
+          var cl = +r.headers.get("content-length") || 0; if (cl) x.est = cl;
+          if (!r.body || !r.body.getReader) return r.blob().then(function(bl){ x.got = bl.size; return bl; });
+          var rd = r.body.getReader(), parts = [];
+          var pump = function(){ return rd.read().then(function(c){ if (c.done) return new Blob(parts); parts.push(c.value); x.got += c.value.length; paint(); return pump(); }); };
+          return pump();
+        }).then(function(bl){ zip.file(x.path, bl, { binary: true }); x.ok = 1; }, function(){ fail.push(x.a); })
+          .then(function(){ done++; paint(); return run(); });
+      };
+      return Promise.all([run(), run(), run()]);
+    }).then(function(){
+      if (!items.some(function(x){ return x.ok; })) throw new Error("none");
+      return zip.generateAsync({ type: "blob", compression: "STORE", streamFiles: true });
+    }).then(function(blob){
+      var url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = zipName; a.style.display = "none"; document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 60000);
+      items.forEach(function(x){ if (x.ok) downed(x.a.dataset.k); });
+      b.classList.remove("zrun"); b.classList.add("zok");
+      b.innerHTML = IC.check + '<span class="tnum">받았어요' + (all ? " · " + esc(zipName) : "") + '</span>';
+      if (fail.length){ dlFrames(fail); toast(fail.length + "개는 따로 받았어요", IC.dl); }
+      else toast(zipName + "을 받았어요", IC.check, 3000);
+      setTimeout(function(){ b.classList.remove("zok"); b.innerHTML = orig; delete b.dataset.run; b.removeAttribute("aria-busy"); }, 2000);
+    }).catch(function(){
+      /* 압축을 못 하면(라이브러리 · 모두 실패) 하나씩 */
+      b.classList.remove("zrun"); b.innerHTML = orig; delete b.dataset.run; b.removeAttribute("aria-busy");
+      dlSeq(b, ls);
+    });
+  }
   document.addEventListener("click", function(e){
     var b = e.target.closest("[data-all]"); if (!b) return;
     var box = b.closest(".fl-box");
-    dlSeq(b, box ? Array.prototype.slice.call(box.querySelectorAll("a.dl")) : []);
+    var ls = box ? Array.prototype.slice.call(box.querySelectorAll("a.dl")) : [];
+    if (b.dataset.zip) zipGo(b, ls, box, b.dataset.zip); else dlSeq(b, ls);
   });
   function fileRow(f, key){
     var sn = SC.splitName(f.name), t = f.type || sn.type || "pdf", d = SC.download(f.link, t);
     var cls = { pdf:"pdf", xlsx:"xlsx", pptx:"pptx", docx:"docx", hwp:"hwp" }[t] || "etc";
     var name = sn.name || "자료";
     var btn = d.url
-      ? '<a class="dl rp press" href="' + esc(d.url) + '" rel="noopener" data-k="' + esc(key || "") + '" aria-label="' + esc(name) + ' 받기">' + IC.dl + '<span>받기</span></a>'
+      ? '<a class="dl rp press" href="' + esc(d.url) + '" rel="noopener" data-k="' + esc(key || "") + '" data-gid="' + esc(SC.driveId(f.link)) + '" data-kind="' + d.kind + '" data-fn="' + esc(name + "." + t) + '" data-sz="' + sizeBytes(f.size) + '" aria-label="' + esc(name) + ' 받기">' + IC.dl + '<span>받기</span></a>'
       : '<span class="dl off">준비 중</span>';
     return '<li class="file">' + fileIcon(t) +
       '<div class="fname"><strong>' + esc(name) + '</strong><span class="fsub"><span class="nowrap">' + SC.typeLabel(t) + (d.url ? (f.size ? ' · ' + esc(f.size) : '') : ' · 링크 준비 중') + '</span>' + (d.url ? dnHtml(key) : '') + '</span></div>' + btn + '</li>';
@@ -1439,7 +1530,7 @@
   /* 11-19 사용자: 로그인한 기기를 기억 — 로그인 표는 이 기기(localStorage)에 남아 껐다 켜도 이어짐(브라우저에 '지우지 말아 달라'고도 부탁).
      회원 = 다음 새벽 5시까지, 관리자 · 마스터 = 30일(사이트를 열 때마다 다시 30일 — 사번 목록 코드 v25). 시각이 지나면 열려 있던 화면도 바로 로그인 화면으로 */
   function keepStore(){ try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); } catch (e){} }
-  function sesFrom(r){ return { t: r.t, s: r.sabun, n: r.name, a: r.admin ? 1 : 0, m: r.master ? 1 : 0, e: r.exp, k: r.key }; }
+  function sesFrom(r){ return { t: r.t, s: r.sabun, n: r.name, a: r.admin ? 1 : 0, m: r.master ? 1 : 0, e: r.exp, k: r.key, gk: r.gk || "" }; }
   function renew(){
     if (!live() || !GATE || !SES.a) return;
     var cur = sesRaw(); if (!cur || cur.t !== SES.t) return;   /* 다른 탭에서 로그아웃했으면 늘리지 않음 */

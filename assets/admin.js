@@ -551,11 +551,13 @@
       });
     }).catch(function(e){ if (f._tok !== tok) return; f._st = e.kind || "error"; render(); });
   }
+  /* #311 파일 빼기 = 원 안 가로줄(−) */
+  var IC_MINUS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8"/></svg>';
   function folderCard(f, j, attrs, delAct){
     var A = attrs + ' data-f="' + j + '"', st = f._st || "ok", all = (f.items || []).length + (f.subs || []).reduce(function(n, sb){ return n + (sb.on ? sb.items.length : 0); }, 0);
     var shown = SC.folderFiles(f).length, outN = all - shown, at = String(f.at || "");
     var nSub = (f.subs || []).length;
-    var meta = st === "ok" ? '<span class="fo-m">' + [nSub ? '안의 폴더 ' + nSub + '개' : '', '파일 ' + all + '개', outN ? outN + '개 뺌' : '', folderSize(f), at ? at.slice(5, 7) + '.' + at.slice(8, 10) + ' ' + at.slice(11, 16) + '에 가져옴' : '']
+    var meta = st === "ok" ? '<span class="fo-m">' + [nSub ? '폴더 ' + nSub + '개' : '', '파일 ' + all + '개', outN ? outN + '개 뺌' : '', folderSize(f), at ? at.slice(5, 7) + '.' + at.slice(8, 10) + ' ' + at.slice(11, 16) + '에 가져옴' : '']
         .filter(Boolean).map(function(x){ return '<span class="nowrap">' + esc(x) + '</span>'; }).join(' · ') + '</span>' : '';
     var row = function(x, k, sb){
       var t = x.type || SC.splitName(x.name).type || "", cls = ({ pdf:"pdf", xlsx:"xls", xls:"xls", pptx:"ppt", ppt:"ppt", docx:"doc", hwp:"doc" }[t] || "etc"), ok = !!SC.download(x.link, t).url;
@@ -563,10 +565,10 @@
         '<span class="fo-nm"><span class="nm">' + esc(x.name || "자료") + '</span>' + (x.size ? '<span class="sz">' + esc(x.size) + '</span>' : '') +
           (x.off ? '<span class="fo-out">자료실에 안 보여요</span>' : ok ? '<span class="fo-ok">✓ 바로 받기</span>' : '<span class="fo-out">받기 링크를 못 만들어요</span>') + '</span>' +
         (x.off ? '<button type="button" class="bb g sm rp" data-act="rfoff" ' + A + ' data-it="' + k + '" data-sb="' + sb + '">다시 넣기</button>'
-               : '<button type="button" class="icb rp" data-act="rfoff" ' + A + ' data-it="' + k + '" data-sb="' + sb + '" aria-label="' + esc(x.name) + ' 자료실에서 빼기" title="자료실에서 빼기">' + IC.eye + '</button>') + '</li>';
+               : '<button type="button" class="icb fo-x rp" data-act="rfoff" ' + A + ' data-it="' + k + '" data-sb="' + sb + '" aria-label="' + esc(x.name) + ' 자료실에서 빼기" title="이 파일만 자료실에서 빼기">' + IC_MINUS + '</button>') + '</li>';
     };
     var body = "";
-    if (st === "loading") body = '<div class="fo-ld"><i class="spin" aria-hidden="true"></i>' + (f._nd ? '안의 폴더 ' + f._nd + '개 · 파일을 가져오는 중… ' : '폴더 안 파일을 가져오는 중… ') + '' + (f._n ? f._n[0] + ' / ' + f._n[1] : '') + '</div><ul class="fo-l"><li class="fo-sk"></li><li class="fo-sk"></li><li class="fo-sk"></li></ul>';
+    if (st === "loading") body = '<div class="fo-ld"><i class="spin" aria-hidden="true"></i>' + (f._nd ? '폴더 ' + f._nd + '개 · 파일을 가져오는 중… ' : '폴더 안 파일을 가져오는 중… ') + '' + (f._n ? f._n[0] + ' / ' + f._n[1] : '') + '</div><ul class="fo-l"><li class="fo-sk"></li><li class="fo-sk"></li><li class="fo-sk"></li></ul>';
     else if (st === "empty") body = '<div class="fo-em">폴더 안에 파일이 없어요. 드라이브 폴더에 파일을 넣은 뒤 [다시 가져오기]를 눌러 주세요. 파일이 생기기 전까지 자료실에 이 폴더는 안 보여요.</div>';
     else if (st !== "ok") body = '<div class="fo-er"><b>' + (st === "private" ? "이 폴더는 열 수 없어요" : "폴더를 가져오지 못했어요") + '</b><span>' +
         (st === "private" ? "드라이브에서 폴더 우클릭 → 공유 → 일반 액세스를 ‘링크가 있는 모든 사용자’로 바꾼 뒤 [다시 가져오기]를 눌러 주세요."
@@ -578,7 +580,7 @@
           /* #304 12-09 안의 폴더 카드: 흰 바탕 · 테두리 · 이름 · 칩 '안의 폴더' · 파일 N개 · N개 뺌 · 용량 · 오른쪽 [● 포함하기]. 끄면 파일 줄은 흐리게 남음 */
           var sAll = (sb.items || []).length, sOut = (sb.items || []).filter(function(x){ return x.off; }).length;
           var sSz = fmtSize((sb.items || []).filter(function(x){ return !x.off; }).reduce(function(n, x){ return n + szB(x.size); }, 0));
-          return '<li class="fo-sub' + (sb.on ? '' : ' out') + '"><div class="fo-sh"><span class="fo-sic">' + IC_FOLD + '</span><div class="fo-st"><div class="fo-tt"><b>' + esc(sb.name) + '</b><span class="fo-chip">안의 폴더</span></div>' +
+          return '<li class="fo-sub' + (sb.on ? '' : ' out') + '"><div class="fo-sh"><span class="fo-sic">' + IC_FOLD + '</span><div class="fo-st"><div class="fo-tt"><b>' + esc(sb.name) + '</b></div>' +
             '<span class="fo-m">' + ['파일 ' + sAll + '개', sOut ? sOut + '개 뺌' : '', sb.on ? sSz : '자료실에 안 보여요'].filter(Boolean).map(function(x){ return '<span class="nowrap">' + esc(x) + '</span>'; }).join(' · ') + '</span></div>' +
             '<button type="button" class="vs lsw fo-sw rp' + (sb.on ? ' y' : '') + '" role="switch" aria-checked="' + !!sb.on + '" data-act="rfsub" ' + A + ' data-sb="' + si + '" aria-label="안의 폴더 ' + esc(sb.name) + ' 포함하기"><i aria-hidden="true"></i><span class="vs-t">포함하기</span></button></div>' +
             (sAll ? '<ul class="fo-l fo-l2">' + sb.items.map(function(x, k){ return row(x, k, si); }).join("") + '</ul>' : '<p class="fo-sem">이 폴더 안에 파일이 없어요</p>') + '</li>';

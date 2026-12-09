@@ -207,7 +207,8 @@
     if (/\n/.test(text)) return text.split(/\s*\n\s*/).filter(Boolean);
     var raw = text.split(/\s+/), tk = [], depth = 0;
     raw.forEach(function (w) {
-      var last = tk.length - 1, glue = last >= 0 && (depth > 0 || w === "·" || /^·/.test(w) || /·$/.test(tk[last]));
+      /* #310 ④ '&' · '+' · '/' · '및'은 줄 맨 앞에 오지 않게 앞 덩어리 끝에 붙임(발표자료 & / 공동연구 / 자료 모음) */
+      var last = tk.length - 1, glue = last >= 0 && (depth > 0 || w === "·" || /^·/.test(w) || /·$/.test(tk[last]) || /^(&|\+|\/|및)$/.test(w));
       if (glue) tk[last] += " " + w; else tk.push(w);
       depth += (w.match(/[(（\[]/g) || []).length - (w.match(/[)）\]]/g) || []).length; if (depth < 0) depth = 0;
     });
@@ -238,14 +239,49 @@
     var ls = SC.thumbLines(T), mx = Math.max.apply(null, ls.map(SC.thumbEm).concat([0]));
     return '<span class="b t1 lns' + (mx * 5.6 > 43 ? ' sm' : '') + '">' + ls.map(function (l) { return '<span class="ln">' + SC.esc(l) + '</span>'; }).join("") + '</span>';
   };
+  /* #310 연령대 없는 썸네일 글자 크기(cqw): wf = 가장 긴 줄이 칸 너비(86cqw)의 80%가 되는 크기, hf = 줄들이 칸 높이 안에 드는 크기 */
+  SC.ath3Size = function (wf, n, by) {
+    var boxH = 56.25 - 6 - (by ? 11 : 6), hf = (boxH - 1.4 * (n - 1)) / (n * 1.08);
+    return Math.round(Math.max(9, Math.min(21.5, wf, hf)) * 100) / 100;
+  };
+  /* 글꼴을 불러온 뒤 실제 글자 폭(100px로 잼)으로 다시 맞춤 — cqw라 썸네일 너비와 상관없이 한 번 재면 됨. 새로 그려진 썸네일도 따라 맞춤 */
+  (function () {
+    var cache = {}, probe = null, ready = false, queued = false;
+    function width(text, cs) {
+      var k = cs.fontFamily + "|" + cs.fontWeight + "|" + text; if (cache[k] != null) return cache[k];
+      if (!probe) { probe = document.createElement("span"); probe.setAttribute("aria-hidden", "true"); probe.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;font-size:100px;line-height:1;letter-spacing:-.04em;padding:0 .04em"; document.body.appendChild(probe); }
+      probe.style.fontFamily = cs.fontFamily; probe.style.fontWeight = cs.fontWeight; probe.textContent = text;
+      return (cache[k] = probe.getBoundingClientRect().width);
+    }
+    SC.fitAth3 = function (root) {
+      if (!ready) return;
+      (root || document).querySelectorAll(".ath3 .tx3").forEach(function (tx) {
+        var bs = tx.querySelectorAll("b"); if (!bs.length) return;
+        var cs = getComputedStyle(bs[0]), mx = 0;
+        for (var i = 0; i < bs.length; i++) mx = Math.max(mx, width(bs[i].textContent, cs));
+        if (!mx) return;
+        var fs = SC.ath3Size(6880 / mx, bs.length, tx.parentNode.classList.contains("wby")) + "cqw";
+        if (tx.style.getPropertyValue("--nts") !== fs) tx.style.setProperty("--nts", fs);
+      });
+    };
+    function go() { queued = false; SC.fitAth3(); }
+    function later() { if (ready && !queued) { queued = true; (w.requestAnimationFrame || setTimeout)(go); } }
+    function start() {
+      ready = true; go();
+      if (w.MutationObserver) new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) if (ms[i].addedNodes.length) { later(); return; } }).observe(document.body, { childList: true, subtree: true });
+    }
+    function boot() { if (document.fonts && document.fonts.ready) document.fonts.ready.then(start, start); else start(); }
+    if (document.body) boot(); else document.addEventListener("DOMContentLoaded", boot);
+  })();
   SC.autoThumb = function (o) {
     var A = String(o.a || "").trim(), B = String(o.b || "").trim(), by = String(o.by || "").trim(), k = SC.ATH_K.indexOf(o.k) >= 0 ? o.k : "blue", tx = SC.athTx(o);
     var label = SC.esc([A, B].filter(Boolean).join(" ") + (by ? " · 책임위원 " + by : ""));
-    /* #305 (12-09 바뀜) 연령대 없는 연령: 제목을 큰 연령 글자와 같은 그라데이션 글자로 썸네일 가운데를 꽉(좌우 7cqw · 아래 9cqw · 세로 가운데),
-       줄 = #306 규칙, 크기 = 가장 긴 줄이 칸 너비(86cqw)의 80%(최대 21.5 · 최소 9cqw · 높이도 넘치지 않게), 책임위원 왼쪽 아래, 색은 항상 k-teal */
+    /* #305 (12-09 바뀜) · #310 고침 연령대 없는 연령: 제목을 큰 연령 글자와 같은 그라데이션 글자로 가운데 글자 칸에 꽉.
+       글자 칸 = 좌우 7cqw · 위 6cqw · 아래 6cqw(책임위원 있으면 11cqw) · 줄 사이 1.4cqw · 칸 밖은 잘림.
+       크기 = min(가장 긴 줄이 칸 너비의 80%, 줄 수 × 1.08 + 줄 사이가 칸 높이 안), 9~21.5cqw. 여기서는 어림값, 글꼴을 불러온 뒤 SC.fitAth3가 실제 글자 폭으로 다시 잼 */
     if (o.icon === "shield" && !A && B){
-      var ls = SC.thumbLines(B), mx = Math.max.apply(null, ls.map(SC.thumbEm).concat([1])), fs = Math.max(9, Math.min(21.5, 68.8 / mx, 44 / (ls.length * 1.08)));
-      return '<span class="ath ath3 k-teal" role="img" aria-label="' + label + '"><span class="tx3" aria-hidden="true" style="font-size:' + (Math.round(fs * 10) / 10) + 'cqw">' +
+      var ls = SC.thumbLines(B), mx = Math.max.apply(null, ls.map(SC.thumbEm).concat([1])), fs = SC.ath3Size(68.8 / mx, ls.length, !!by);
+      return '<span class="ath ath3 k-teal' + (by ? ' wby' : '') + '" role="img" aria-label="' + label + '"><span class="tx3" aria-hidden="true" data-n="' + ls.length + '" style="--nts:' + fs + 'cqw">' +
         ls.map(function (l) { return '<b>' + SC.esc(l) + '</b>'; }).join("") + '</span>' +
         (by ? '<span class="by">책임위원<b>' + SC.esc(by) + '</b></span>' : '') + '</span>';
     }

@@ -506,7 +506,7 @@ body.watch-page .foot .wrap{justify-content:flex-end}
 .r-card .card-body h3{font-size:20px; font-weight:800}
 .r-card .card-meta{font-size:14px}
 .r-sub{color:var(--ink-2); white-space:nowrap}
-.r-grid{gap:32px 24px}
+.r-grid{gap:32px 24px; align-items:start}   /* #310 같은 줄 카드 위끝 맞춤 */
 @media (max-width:980px){ .r-card .card-body h3{font-size:18px} .r-grid{gap:22px 16px} }
 @media (max-width:560px){ .r-card{border-radius:20px} .r-card .card-body h3{font-size:19px} .r-grid{gap:18px} }
 
@@ -2255,8 +2255,10 @@ html.itr-pre body > *{visibility:hidden}   /* 아래 안내 2개도 카드와 �
 
 /* #305 (12-09 바뀜) 상품연구 연령대가 없는 연령의 자동 썸네일: 제목 = 큰 연령 글자와 같은 그라데이션 글자로 가운데를 꽉. 글자 크기는 JS(SC.autoThumb)가 줄 길이로 정함. 색 = 제목 전용 k-teal */
 .ath.k-teal{--ath1:#7FE6D9; --ath2:#14B8A6; --athd:#0B2B2A; --athl:#D6F5F1; --athc:#0E8C80}
-.ath.ath3 .tx3{position:absolute; left:7cqw; right:7cqw; top:0; bottom:9cqw; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:.08em; white-space:nowrap}
-.ath.ath3 .tx3 b{display:block; line-height:1; letter-spacing:-.04em; font-weight:700 !important; padding:.06em .04em;
+/* #310 글자 칸: 좌우 7cqw · 위 6cqw · 아래 6cqw(책임위원 있으면 11cqw) · 가운데 · 줄 사이 1.4cqw · 칸 밖은 잘림(썸네일 크기 · 위치는 글자가 바꾸지 않음) */
+.ath.ath3 .tx3{position:absolute; left:7cqw; right:7cqw; top:6cqw; bottom:6cqw; overflow:hidden; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:1.4cqw; white-space:nowrap; font-size:var(--nts, 14cqw)}
+.ath.ath3.wby .tx3{bottom:11cqw}
+.ath.ath3 .tx3 b{display:block; flex:none; line-height:1; letter-spacing:-.04em; font-weight:700 !important; padding:.04em .04em;
   background:linear-gradient(175deg, var(--ath2), var(--athc) 55%, color-mix(in srgb, var(--athc) 70%, #0B1030) 72%); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent;
   filter:drop-shadow(0 .6cqw 1.2cqw color-mix(in srgb, var(--ath2) 38%, transparent))}
 [data-theme="dark"] .ath.ath3 .tx3 b{background-image:linear-gradient(175deg, #FFFFFF, var(--ath1)); filter:drop-shadow(0 0 1.8cqw color-mix(in srgb, var(--ath2) 75%, transparent))}
@@ -2275,6 +2277,21 @@ html.itr-pre body > *{visibility:hidden}   /* 아래 안내 2개도 카드와 �
 /* #307 여러 파일 받는 중: '받는 중 3 / 7' 숫자 폭 고정 · 다시 눌러도 무시 */
 .fl-all .tnum, .fg-dl .tnum{font-variant-numeric:tabular-nums; white-space:nowrap}
 .fl-all[aria-busy], .fg-dl[aria-busy]{cursor:default}
+.fl-all, .fg-dl{position:relative; overflow:hidden}
+/* #312 PC zip: 압축하는 중 = 도는 원 16 + 진행률만큼 버튼 안이 왼쪽부터 채워짐(0.3초 linear) → 끝 = 초록 ✓ 받았어요 2초 */
+.zfill{position:absolute; left:0; top:0; bottom:0; width:0; background:#DCE5FD; transition:width 300ms linear; pointer-events:none}
+.fl-all .zfill{background:#E8EDFC}
+[data-theme="dark"] .zfill{background:rgba(61,99,255,.32)}
+[data-theme="dark"] .fl-all .zfill{background:rgba(61,99,255,.24)}
+.zt{position:relative; display:inline-flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap}
+.zsp{display:inline-flex; width:16px; height:16px}
+.zsp svg{width:16px; height:16px; animation:spin 800ms linear infinite}
+.zsp.rm svg{animation:none}
+.fl-all.zok, .fg-dl.zok{color:#13693B; background:#E3F5EA; box-shadow:inset 0 0 0 1.5px #A7DDBB}
+[data-theme="dark"] .fl-all.zok, [data-theme="dark"] .fg-dl.zok{color:#7BE0A4; background:rgba(19,105,59,.28); box-shadow:inset 0 0 0 1.5px rgba(123,224,164,.35)}
+.fl-all.zok svg, .fg-dl.zok svg{width:17px; height:17px; flex:none}
+.fl-all.zok{display:inline-flex; align-items:center; justify-content:center; gap:6px}
+@media (prefers-reduced-motion:reduce){ .zfill{transition:none} .zsp svg{animation:none} }
 [data-theme="dark"] .fg-dl{box-shadow:inset 0 0 0 1.5px rgba(150,175,255,.45); color:#BFD0FF}
 @media (hover:hover) and (pointer:fine){ .fg-dl:not(:disabled):hover{background:rgba(0,60,220,.06)} [data-theme="dark"] .fg-dl:not(:disabled):hover{background:rgba(255,255,255,.06)} }
 .fg-tg{flex:none; width:36px; height:36px; border:0; border-radius:10px; background:transparent; color:var(--ink-2); display:inline-flex; align-items:center; justify-content:center; cursor:pointer}
