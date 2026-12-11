@@ -652,8 +652,8 @@
   function obLoad(){
     if (window.OBView) return Promise.resolve();
     return OB_LOAD || (OB_LOAD = new Promise(function(ok, no){
-      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = ROOT + "assets/onboard.css?v=20261211i"; document.head.appendChild(l);
-      var sc = document.createElement("script"); sc.src = ROOT + "assets/onboard.js?v=20261211i"; sc.onload = function(){ ok(); }; sc.onerror = function(){ OB_LOAD = null; no(); }; document.head.appendChild(sc);
+      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = ROOT + "assets/onboard.css?v=20261211j"; document.head.appendChild(l);
+      var sc = document.createElement("script"); sc.src = ROOT + "assets/onboard.js?v=20261211k"; sc.onload = function(){ ok(); }; sc.onerror = function(){ OB_LOAD = null; no(); }; document.head.appendChild(sc);
     }).then(function(){
       OBView.init({ root: ROOT, isAdm: isAdm, reduce: REDUCE, menuUrl: menuUrl, toast: toast,
         getJson: PV ? function(u){ return /onboarding\.enc/.test(u) ? Promise.resolve({ pv: 1 }) : getJson(u); } : getJson,

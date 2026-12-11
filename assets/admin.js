@@ -3917,17 +3917,30 @@
 
   /* ---------- #303 온보딩북: 화면 코드(onboard.js · ob-admin.js)는 [온보딩북]을 처음 열 때만 받음 ---------- */
   var OBAdm = (function(){
-    var P = null, V = "20261211i";
+    var P = null, V = "20261211k";
     function js(src){ return new Promise(function(ok, no){ var e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = function(){ no(new Error("load")); }; document.head.appendChild(e); }); }
     function css(href){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); return new Promise(function(ok){ l.onload = ok; l.onerror = ok; }); }
     function load(){
-      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261211i")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
+      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261211k")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
     }
     var hooks = {
       esc: esc, toast: toast, modal: Modal, reduce: REDUCE,
       key: function(){ return DKEY; },
       who: function(){ return adminSes ? { name: adminSes.name || "", sabun: adminSes.sabun || "", org: adminSes.org || "", master: !!adminSes.master } : {}; },   /* #325 소속 팀 · 마스터 */
       isMaster: function(){ return Route.isMaster(); },
+      /* #346 [저장] = 자료실에 바로 반영 — 저장소 파일 읽기(sha 포함 · 1MB 넘으면 blob으로) · 쓰기(사이트 반영 표시와 같이) */
+      repoRead: function(path){
+        if (!token) return Promise.reject(new Error("notoken"));
+        return gh("/contents/" + path + "?ref=" + encodeURIComponent(branch)).then(function(f){
+          if (f.content && f.encoding === "base64") return { sha: f.sha, text: b64dec(f.content) };
+          return gh("/git/blobs/" + f.sha).then(function(bl){ return { sha: f.sha, text: b64dec(bl.content) }; });
+        }).catch(function(e){ if (e.status === 404) return null; throw e; });
+      },
+      repoWrite: function(path, text, sha, msg){
+        if (!token) return Promise.reject(new Error("notoken"));
+        return gh("/contents/" + path, { method:"PUT", body: JSON.stringify({ message: msg || "온보딩북 저장", branch: branch, sha: sha || undefined, content: b64enc(text) }) })
+          .then(function(res){ if (res && res.commit && typeof Deploy !== "undefined" && Deploy.expect) Deploy.expect(res.commit.sha); return res && res.content && res.content.sha; });
+      },
       gate: function(action, extra){   /* #320 담당자 목록 등 — 로그인한 관리자 세션으로 창구에 */
         if (!adminSes || !GATE_URL) return Promise.reject(new Error("nogate"));
         var b = { action: action, sid: adminSes.sid }; for (var k in (extra || {})) b[k] = extra[k];

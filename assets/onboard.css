@@ -303,3 +303,25 @@ body .ob-nomatch b{font-weight:800}
   #obPrint .ob-page{transform:none !important;box-shadow:none !important;width:210mm;height:297mm;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   #obPrint .ob-page:last-child{break-after:auto;page-break-after:auto}
 }
+
+/* ===== #344 다크 모드에서 쪽(본문)도 어둡게 — 화면에서만. 인쇄(@media print) · PDF 사본(#obPrint)은 늘 흰 종이 ===== */
+@media screen{
+  [data-theme="dark"] body > :not(#obPrint) .ob-page{background:#171C30;color:#E6E9F2}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-dt,[data-theme="dark"] body > :not(#obPrint) .ob-page .ob-dinfo .v,[data-theme="dark"] body > :not(#obPrint) .ob-page .ob-h,[data-theme="dark"] body > :not(#obPrint) .ob-page b,[data-theme="dark"] body > :not(#obPrint) .ob-page strong,[data-theme="dark"] body > :not(#obPrint) .ob-page th,[data-theme="dark"] body > :not(#obPrint) .ob-page .ob-path{color:#F1F3F9}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-dd,[data-theme="dark"] body > :not(#obPrint) .ob-page .ob-dh1 .r,[data-theme="dark"] body > :not(#obPrint) .ob-page .ob-dinfo .l,[data-theme="dark"] body > :not(#obPrint) .ob-page .ob-call .ci,[data-theme="dark"] body > :not(#obPrint) .ob-page .ob-dinfo .ob-ext{color:#A3AAC2}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-dinfo{border-top-color:#C9CEDD}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-dinfo span{border-bottom-color:#2C3350}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-dinfo .l{background:#1F2540}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-int{border-color:#4A5272;color:#A3AAC2}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-dk,[data-theme="dark"] body > :not(#obPrint) .ob-page .ob-path .pi,[data-theme="dark"] body > :not(#obPrint) .ob-page .ob-path .gt,[data-theme="dark"] body > :not(#obPrint) .ob-page a{color:#8FAEFF}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-acc{background:#3D63FF}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-path{background:rgba(61,99,255,.14);border-color:#5B7DFF}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-call{background:#1F2540}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-tbl th,[data-theme="dark"] body > :not(#obPrint) .ob-page .ob-tbl td{border-color:#343C5C}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-tbl th{background:#1F2540}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-hr{border-top-color:#2C3350}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-rh{color:#7F87A3;border-bottom-color:#2C3350}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-pfoot{color:#7F87A3;border-top-color:#2C3350}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-img{background:#1F2540;box-shadow:0 0 0 1px #2C3350}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page img[alt="삼성화재금융서비스"]{filter:brightness(0) invert(1) opacity(.9)}
+}

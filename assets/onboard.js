@@ -1,5 +1,5 @@
 /* 온보딩북(기획 P9 · 디자인 #303) — ① 자료실 보기
-   데이터: data/onboarding.enc.json(사이트 열쇠로 잠금 · [자료실에 올리기] 때만 저장소에 씀). 테스트 기간엔 관리자 사번만 봄.
+   데이터: data/onboarding.enc.json(사이트 열쇠로 잠금 · 관리자 [저장] 때 저장소에 씀 · #346 off = 비공개). 테스트 기간엔 관리자 사번만 봄.
    모양:  { v:1, groups:[{id,name,icon,order}], teams:[{id,name,order}],
             docs:[{id,gid,no,title,desc,team,owner,ext,updated,pages:[{blocks:[{t,html,al}], imgs:[{id,src,x,y,w,h,z,wrap}]}]}] }
    OBP(쪽 그리기)는 관리자 편집 화면도 같이 씀. */
@@ -83,7 +83,7 @@
     var head = i === 0
       ? '<div class="ob-dh1"><img src="' + root + CI + '" alt="삼성화재금융서비스"><span class="r">삼성화재금융서비스 온보딩북 · 업무 안내서<span class="ob-int">사내 업무용</span></span></div>' +
         '<div class="ob-dk">' + esc(g.name || "") + ' · ' + nn(doc.no) + '</div><div class="ob-dt">' + esc(doc.title || "") + '</div>' + (doc.desc ? '<div class="ob-dd">' + esc(doc.desc) + '</div>' : '') +
-        '<div class="ob-dinfo"><span class="l">담당 팀</span><span class="v">' + esc(team.name || "—") + '</span><span class="l">담당자</span><span class="v">' + ownerHtml(doc, "ob-ext") + '</span>' +
+        '<div class="ob-dinfo"><span class="l">담당 파트</span><span class="v">' + esc(team.name || "—") + '</span><span class="l">담당자</span><span class="v">' + ownerHtml(doc, "ob-ext") + '</span>' +
         '<span class="l">마지막 수정</span><span class="v n">' + day(doc.updated) + '</span><span class="l">문서 번호</span><span class="v n">' + docNo(g, doc) + '</span></div>'
       : '';
     var run = i > 0 ? '<div class="ob-rh"><span>' + esc(g.name || "") + ' · ' + nn(doc.no) + ' &nbsp; ' + esc(doc.title || "") + '</span><img src="' + root + CI + '" alt="삼성화재금융서비스"></div>' : '';
@@ -365,7 +365,7 @@
     }).then(function (o) { DATA = o; LOADING = null; return o; }, function () { LOADING = null; return (DATA = { groups: [], teams: [], docs: [] }); }));
   }
   function tree() {
-    var docs = (DATA.docs || []).filter(function (x) { return x && x.pages && x.pages.length; });
+    var docs = (DATA.docs || []).filter(function (x) { return x && !x.off && x.pages && x.pages.length; });   /* #346 ⑦ 공개인 세부 업무만(목록 · 인쇄 목차) */
     return sorted(DATA.groups).map(function (g) {
       return { g: g, docs: docs.filter(function (x) { return x.gid === g.id; }).sort(function (a, b) { return (a.no || 0) - (b.no || 0); }) };
     }).filter(function (x) { return x.docs.length; });
@@ -449,7 +449,7 @@
   function infoHtml(f, mob) {
     var team = teamOf(f.doc);
     return '<div class="k1">' + esc(f.g.name) + ' · ' + (f.doc.no || 1) + '</div><div class="tt">' + esc(f.doc.title) + '</div>' + (f.doc.desc ? '<div class="ds">' + esc(f.doc.desc) + '</div>' : '') +
-      '<dl class="ob-kv"><dt>담당 팀</dt><dd><span class="ob-tm">' + svg(ICON.people, 15, 2.3) + esc(team.name || "—") + '</span></dd><dt>담당자</dt><dd>' + ownerHtml(f.doc, "ext") + '</dd><dt>마지막 수정</dt><dd>' + day(f.doc.updated) + '</dd></dl>' +
+      '<dl class="ob-kv"><dt>담당 파트</dt><dd><span class="ob-tm">' + svg(ICON.people, 15, 2.3) + esc(team.name || "—") + '</span></dd><dt>담당자</dt><dd>' + ownerHtml(f.doc, "ext") + '</dd><dt>마지막 수정</dt><dd>' + day(f.doc.updated) + '</dd></dl>' +
       (mob ? '' : '<div class="ob-btns"><button type="button" class="ob-btn ob-b2" data-obprint title="목차 + 이 업무를 A4로 인쇄">' + svg(ICO.print, 17, 2.3) + '인쇄</button>' +
         '<button type="button" class="ob-btn ob-b2 ob-pdfb" data-obpdf title="목차 + 이 업무를 A4 PDF로 받기">' + pdfLabel(false) + '</button>' +
         '<button type="button" class="ob-btn ob-b2 zb" data-obbig>' + svg(ST.big ? ICO.fit : ICO.zoom, 17, 2.3) + '<span class="zl">' + (ST.big ? '원래 크기로' : '크게 보기') + '</span></button></div>');
