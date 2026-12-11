@@ -129,6 +129,9 @@ body .ob-info .k1, body .ob-info .tt, body .ob-kv dd{font-weight:800}
 .ob-kv dt{color:var(--t3);white-space:nowrap}
 .ob-kv dd{margin:0;color:var(--t1);min-width:0}
 .ob-kv dd .ext{color:var(--t2)}
+.ob-kv dd .tl{display:block;font-size:.92em;white-space:nowrap;font-variant-numeric:tabular-nums}   /* #320 PC 담당 카드: 2줄 전화 */
+.ob-mcard .ob-kv dd .tl{display:inline;font-size:inherit}
+.ob-mcard .ob-kv dd .tl::before{content:" · "}
 body .ob-kv dd .ext{font-weight:400 !important}
 .ob-tm{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:8px;background:var(--acs);color:var(--act);font-size:14px}
 .ob-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}   /* #315: [인쇄] [PDF 받기] / [크게 보기] 두 칸 가득 */
@@ -171,6 +174,14 @@ body .ob-empty b{font-weight:800}
 .ob-empty .ei{width:64px;height:64px;border-radius:20px;background:var(--acs);color:var(--act);display:flex;align-items:center;justify-content:center;margin-bottom:6px}
 .ob-nomatch{padding:28px 12px;text-align:center;color:var(--t3);font-size:14.5px;display:flex;flex-direction:column;gap:12px;align-items:center}
 .ob-nomatch .ob-btn{height:38px;font-size:14px}
+.ob-nomatch{gap:4px}
+.ob-nomatch b{color:var(--t1);font-size:15px}
+body .ob-nomatch b{font-weight:800}
+.ob-nomatch .ob-btn{margin-top:10px}
+/* #319 ④ 줄바꿈: 낱말 중간에서 안 끊고, 설명은 마지막 줄에 글자 하나만 남지 않게, 제목은 줄 길이를 고르게 */
+.ob{word-break:keep-all;overflow-wrap:break-word}
+.ob-empty span,.ob-nomatch span,.ob-info .ds,.ob-tip{text-wrap:pretty}
+.ob-empty b,.ob-info .tt{text-wrap:balance}
 
 /* ===== 휴대폰 · 좁은 화면(≤ 900) ===== */
 @media (max-width:900px){
@@ -271,3 +282,62 @@ body .ob-empty b{font-weight:800}
   #obPrint .ob-page{transform:none !important;box-shadow:none !important;width:210mm;height:297mm;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   #obPrint .ob-page:last-child{break-after:auto;page-break-after:auto}
 }
+
+/* ===== #318 회원: '준비하고 있어요' (캔버스 OB-View-Member · -Mobile) ===== */
+body.ob-soon-on .hero, body.ob-soon-on #app > :not(#obSoon), body.ob-soon-on .foot{display:none}
+#obSoon{--desk:#E7EAF3;position:fixed;left:0;right:0;bottom:0;top:var(--obBar,66px);z-index:15;overflow:hidden;color:var(--t1);
+  background:radial-gradient(60% 70% at 30% 55%,color-mix(in srgb,var(--ac) 10%,transparent),transparent 70%),var(--desk)}
+[data-theme="dark"] #obSoon{--desk:#05060A}
+.sn-in{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:88px;padding:0 64px}
+.sn-art{position:relative;width:420px;height:560px;flex:none}
+.sn-sh{position:absolute;left:44px;top:44px;border-radius:2px;box-shadow:0 30px 60px -24px rgba(11,16,48,.45),0 0 0 1px rgba(11,16,48,.06);transform-origin:50% 90%;background:#FFFFFF}
+[data-theme="dark"] .sn-sh{box-shadow:0 30px 70px -20px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.08),0 0 80px -20px color-mix(in srgb,var(--ac) 45%,transparent)}
+.sn-sh .ob-sw{overflow:hidden}
+.sn-sh .ob-page{box-shadow:none}
+.sn-sh.a{transform:translate(-38px,14px) rotate(-9deg)}
+.sn-sh.b{transform:translate(40px,10px) rotate(7deg)}
+.sn-sh.c{transform:none}
+.sn-badge{position:absolute;right:6px;top:18px;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 10px 24px -12px rgba(11,16,48,.45),inset 0 0 0 1px rgba(255,255,255,.8);color:#003CDC;font-size:14px;z-index:3}
+body .sn-badge{font-weight:800 !important}
+.sn-badge i{width:8px;height:8px;border-radius:50%;background:#003CDC;box-shadow:0 0 0 0 rgba(0,60,220,.5);animation:snPulse 2.2s ease-out infinite}
+.sn-tx{max-width:500px;display:flex;flex-direction:column;gap:18px}
+.sn-ey{font-size:13px;letter-spacing:.14em;color:var(--act)}
+body .sn-ey{font-weight:800 !important}
+.sn-h{margin:0;font-family:'RoundWind','Gowun Dodum',sans-serif;font-size:46px;line-height:1.22;letter-spacing:-.02em;color:var(--t1);text-wrap:balance}
+body .sn-h,body .sn-h *{font-family:'RoundWind','Gowun Dodum',sans-serif !important;font-weight:800 !important}
+.sn-h em{font-style:normal;background:linear-gradient(100deg,var(--ac),#5B8CFF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sn-p{margin:0;font-size:17px;line-height:1.7;color:var(--t2);text-wrap:pretty}
+.sn-ft{display:flex;flex-direction:column;gap:10px;margin:4px 0 6px;padding:0;list-style:none}
+.sn-ft li{display:flex;align-items:center;gap:12px;font-size:15.5px;color:var(--t1)}
+.sn-ft li span{width:36px;height:36px;border-radius:11px;background:var(--s1);box-shadow:0 0 0 1px var(--ln);color:var(--act);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.sn-cta{display:flex;gap:10px;align-items:center}
+.sn-cta .ob-btn{height:48px;padding:0 20px}
+@keyframes snPulse{0%{box-shadow:0 0 0 0 rgba(0,60,220,.45)}80%,100%{box-shadow:0 0 0 10px rgba(0,60,220,0)}}
+@keyframes snFanA{from{opacity:0;transform:translateY(40px) rotate(0)}to{opacity:1;transform:translate(-38px,14px) rotate(-9deg)}}
+@keyframes snFanB{from{opacity:0;transform:translateY(40px) rotate(0)}to{opacity:1;transform:translate(40px,10px) rotate(7deg)}}
+@keyframes snFanC{from{opacity:0;transform:translateY(48px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes snFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.sn.go .sn-sh.a{animation:snFanA 1s var(--ez) .35s both}
+.sn.go .sn-sh.b{animation:snFanB 1s var(--ez) .45s both}
+.sn.go .sn-sh.c{animation:snFanC .9s var(--ez) .15s both}
+.sn.go .sn-art{animation:snFloat 6s ease-in-out 1.6s infinite}
+.sn.go .sn-badge{animation:obIn .6s var(--ez) 1.05s both}
+.sn.go .sn-sh.c .ob-acc{transform-origin:0 50%;animation:obBand .8s var(--ez) .7s both}
+.sn.go .sn-tx>*{animation:obInk .8s var(--ez) both}
+.sn.go .sn-tx>*:nth-child(1){animation-delay:.3s}
+.sn.go .sn-tx>*:nth-child(2){animation-delay:.4s}
+.sn.go .sn-tx>*:nth-child(3){animation-delay:.5s}
+.sn.go .sn-tx>*:nth-child(4){animation-delay:.6s}
+.sn.go .sn-tx>*:nth-child(5){animation-delay:.7s}
+/* 휴대폰 */
+#obSoon.snm{overflow-x:hidden;overflow-y:auto}
+.snm .sn-in{position:relative;inset:auto;min-height:100%;flex-direction:column;justify-content:flex-start;align-items:center;gap:22px;padding:30px 22px 40px;box-sizing:border-box}
+.snm .sn-art{width:302px;height:350px}
+.snm .sn-sh{left:44px;top:18px}
+.snm .sn-badge{right:-6px;top:0;height:30px;font-size:12.5px;padding:0 11px}
+.snm .sn-h{font-size:28px}
+.snm .sn-p{font-size:15px}
+.snm .sn-ft li{font-size:14px}
+.snm .sn-ft li span{width:30px;height:30px;border-radius:9px}
+.snm .sn-tx{gap:12px;max-width:none;width:100%}
+@media (prefers-reduced-motion:reduce){ .sn *, .sn{animation:none !important} }

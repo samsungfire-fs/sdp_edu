@@ -2337,3 +2337,8 @@ body .ath .b.t1.lns, body .ath .b.t1.lns .ln{font-weight:700 !important}
 .menu a .ob-test{display:inline-flex;align-items:center;height:22px;padding:0 7px;margin-left:7px;border-radius:999px;border:1.5px dashed #5BC2E7;color:#0E7FA8;background:transparent;font-size:11.5px;vertical-align:2px;white-space:nowrap}
 [data-theme="dark"] .menu a .ob-test{color:#8FD8F2}
 body .menu a .ob-test{font-weight:800 !important}
+/* #318 회원: '준비 중' 칩 */
+.menu a .ob-soon{display:inline-flex;align-items:center;height:22px;padding:0 8px;margin-left:7px;border-radius:999px;background:#E8EDFC;color:#003CDC;font-size:11.5px;vertical-align:2px;white-space:nowrap}
+[data-theme="dark"] .menu a .ob-soon{background:rgba(61,99,255,.16);color:#93ABFF}
+body .menu a .ob-soon{font-weight:800 !important}
+@media (max-width:720px){ .menu a .ob-soon,.menu a .ob-test{height:20px;font-size:11px;padding:0 7px} }

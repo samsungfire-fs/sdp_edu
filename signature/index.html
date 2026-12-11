@@ -47,7 +47,7 @@
 <!-- #268 사번 로그인 배너 SALES DEVELOPMENT DEPARTMENT 그림 — 첫 화면부터 보이게 미리 받음(휴대폰 = 자간 .22em 그림) -->
 <link rel="preload" href="assets/ci-sdp-w.png?v=1" as="image" media="(min-width:641px)">
 <link rel="preload" href="assets/ci-sdp-w-mo.png?v=1" as="image" media="(max-width:640px)">
-<link rel="stylesheet" href="assets/site.css?v=20261211a">
+<link rel="stylesheet" href="assets/site.css?v=20261211b">
 </head>
 <body>
 
@@ -256,7 +256,7 @@
     var mn = $("menu"), old = mn.querySelector(".menu-ul"), from = old && old.dataset.x != null && !old.hidden ? { x: +old.dataset.x, w: +old.dataset.w } : null;
     mn.innerHTML = SC.MENUS.map(function(c){
       return '<a href="' + (c.id === "research" ? rUrl() : menuUrl(c.id)) + '" data-go' + (c.id === cur ? ' aria-current="page"' : '') + '>' + esc(c.label) + '</a>';
-    }).join("") + (isAdm() ? '<a href="' + ROOT + 'onboarding/" data-go title="테스트 중 — 관리자에게만 보여요"' + (cur === "onboarding" ? ' aria-current="page"' : '') + '>온보딩북<span class="ob-chip ob-test">관리자만</span></a>' : '') +   /* #303 테스트 기간: 관리자 사번만 */
+    }).join("") + (SES ? '<a href="' + ROOT + 'onboarding/" data-go' + (cur === "onboarding" ? ' aria-current="page"' : '') + '>온보딩북' + (isAdm() ? '<span class="ob-chip ob-test">관리자만</span>' : '<span class="ob-chip ob-soon">준비 중</span>') + '</a>' : '') +   /* #318 회원에게도 메뉴는 보임('준비 중' → 누르면 준비하고 있어요 화면) · 관리자는 테스트로 실제 화면 */
       '<span class="menu-ul" aria-hidden="true" hidden></span>';
     var ul = mn.querySelector(".menu-ul"), act = mn.querySelector("[aria-current]");
     if (from && old && old.style.getPropertyValue("--mcu")) ul.style.setProperty("--mcu", old.style.getPropertyValue("--mcu"));   /* 앞 메뉴 색에서 시작해 미끄러지며 바뀜 */
@@ -654,8 +654,8 @@
   function obLoad(){
     if (window.OBView) return Promise.resolve();
     return OB_LOAD || (OB_LOAD = new Promise(function(ok, no){
-      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = ROOT + "assets/onboard.css?v=20261211b"; document.head.appendChild(l);
-      var sc = document.createElement("script"); sc.src = ROOT + "assets/onboard.js?v=20261211b"; sc.onload = function(){ ok(); }; sc.onerror = function(){ OB_LOAD = null; no(); }; document.head.appendChild(sc);
+      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = ROOT + "assets/onboard.css?v=20261211d"; document.head.appendChild(l);
+      var sc = document.createElement("script"); sc.src = ROOT + "assets/onboard.js?v=20261211d"; sc.onload = function(){ ok(); }; sc.onerror = function(){ OB_LOAD = null; no(); }; document.head.appendChild(sc);
     }).then(function(){
       OBView.init({ root: ROOT, isAdm: isAdm, getJson: getJson, reduce: REDUCE, menuUrl: menuUrl, toast: toast,
         open: function(wr){ return SES && SES.k ? SC.box.open(wr, SES.k) : Promise.resolve(null); } });

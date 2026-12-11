@@ -3915,6 +3915,35 @@
     return '<span class="ft ' + c + '">' + esc((t.replace(/x$/, "").slice(0, 3) || "파일").toUpperCase()) + '</span>';
   }
 
+  /* ---------- #303 온보딩북: 화면 코드(onboard.js · ob-admin.js)는 [온보딩북]을 처음 열 때만 받음 ---------- */
+  var OBAdm = (function(){
+    var P = null, V = "20261211d";
+    function js(src){ return new Promise(function(ok, no){ var e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = function(){ no(new Error("load")); }; document.head.appendChild(e); }); }
+    function css(href){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); return new Promise(function(ok){ l.onload = ok; l.onerror = ok; }); }
+    function load(){
+      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261211d")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
+    }
+    var hooks = {
+      esc: esc, toast: toast, modal: Modal, reduce: REDUCE,
+      key: function(){ return DKEY; },
+      who: function(){ return adminSes ? { name: adminSes.name || "", sabun: adminSes.sabun || "" } : {}; },
+      isMaster: function(){ return Route.isMaster(); },
+      gate: function(action, extra){   /* #320 담당자 목록 등 — 로그인한 관리자 세션으로 창구에 */
+        if (!adminSes || !GATE_URL) return Promise.reject(new Error("nogate"));
+        var b = { action: action, sid: adminSes.sid }; for (var k in (extra || {})) b[k] = extra[k];
+        return gateFetch(b);
+      }
+    };
+    function show(){
+      var v = $("obAdmView");
+      if (!window.OBAdmin) v.innerHTML = '<div class="oa-wait">온보딩북 불러오는 중…</div>';
+      load().then(function(){ if (!v.hidden) window.OBAdmin.show(v, hooks); }).catch(function(){
+        v.innerHTML = '<div class="oa-wait">온보딩북 화면을 불러오지 못했어요. 새로고침해 주세요.</div>';
+      });
+    }
+    return { show: show };
+  })();
+
   var Route = (function(){
     /* #48: 회원 관리는 맨 위 바 칸으로, 설정 = 계정 · 사이트 · 🔒 마스터 설정(사번 명단 · 사이트 업데이트 포함) */
     var MENUS = ["me", "notice", "update", "admins", "roster", "sheet", "siteacc", "keys"], MASTER = { roster:1, update:1, admins:1, siteacc:1, sheet:1, keys:1 };   /* #99 '사번 갱신 기록'은 회원 관리 창으로 */
@@ -3924,6 +3953,7 @@
       var p = String(h || "").replace(/^#\/?/, "").split("/");
       if (p[0] === "analytics") return { view:"analytics", key: p.length > 1 ? decodeURIComponent(p.slice(1).join("/")) : "" };   /* #87 사이트 [분석 보기] */
       if (p[0] === "members" || (p[0] === "settings" && p[1] === "members")) return { view:"members" };
+      if (p[0] === "onboarding") return { view:"onboarding" };   /* #303 온보딩북 */
       if (p[0] === "settings" && p[1] === "log"){ setTimeout(function(){ if (typeof SyncLog !== "undefined") SyncLog.open(); }, 0); return { view:"members" }; }   /* #99 예전 주소 → 회원 관리 + 기록 창 */
       if (p[0] === "settings"){
         var m = p[1]; if (MENUS.indexOf(m) < 0) m = "me";      /* 11-12 사용자 요청: 메뉴 없이 들어오면 늘 첫 메뉴(내 계정) */
@@ -3942,7 +3972,7 @@
       if (location.hash !== h) history.replaceState(null, "", h);
       var changed = r.view !== curView; cur = h; curView = r.view;
       document.body.dataset.view = r.view;
-      $("app").hidden = r.view !== "courses"; $("setView").hidden = r.view !== "settings"; $("anaView").hidden = r.view !== "analytics"; $("memView").hidden = r.view !== "members";
+      $("app").hidden = r.view !== "courses"; $("setView").hidden = r.view !== "settings"; $("anaView").hidden = r.view !== "analytics"; $("memView").hidden = r.view !== "members"; $("obAdmView").hidden = r.view !== "onboarding";
       document.querySelectorAll("#barNav [data-view], #bnav [data-view]").forEach(function(a){ if (a.dataset.view === r.view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
       if (r.view !== "courses"){ if (!$("edWrap").hidden) closeEditor(); document.body.classList.remove("sheet-open"); }
       if (changed) window.scrollTo(0, 0);
@@ -3951,6 +3981,7 @@
       if (r.view === "settings") menu(r.menu, changed);
       if (r.view === "analytics") Ana.show();
       if (r.view === "members") Members.show(); else if (Members) Members.leave();
+      if (r.view === "onboarding") OBAdm.show();
     }
     function menu(m, first){
       var lock = MASTER[m] && !isMaster();
