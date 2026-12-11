@@ -3138,6 +3138,7 @@
       gateFetch({ action:"adminList", sid: adminSes.sid }).then(function(r){
         if (!r.ok){ kmsg("admMsg", "er", "목록을 불러오지 못했어요."); return; }
         lastList = r.admins; keys = r.keys || {}; drawAdmins();
+        if (adminSes && adminSes.master) setTimeout(memLoad, 300);   /* 12-09 사용자 '처음 반응이 느려' — 관리자 화면을 열면 사번 명단을 미리 받아 둠 */
         $("keepRule").value = r.keepRule || "today";
         bstLoad();
         $("ghMask").textContent = keys.gh || "없음"; $("apiMask").textContent = keys.api || "없음";

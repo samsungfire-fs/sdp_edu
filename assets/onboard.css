@@ -1,0 +1,273 @@
+/* 온보딩북(기획 P9 · 디자인 #303) — 자료실 보기 · 쪽(A4) 모양 · 인쇄. 관리자 편집 화면도 쪽 모양(.ob-page)은 이 파일을 같이 씀 */
+@font-face{font-family:"Freesentation"; font-weight:400; font-style:normal; font-display:swap; src:url(fs4.woff2?v=1) format("woff2")}
+@font-face{font-family:"Freesentation"; font-weight:700; font-style:normal; font-display:swap; src:url(fs7.woff2?v=1) format("woff2")}
+
+.ob{--ez:cubic-bezier(.16,1,.3,1);--ezio:cubic-bezier(.65,0,.35,1);--bg:#F1F3FA;--s1:#FFFFFF;--s2:#EEF1F7;--ln:#DCE1EE;--ln2:#E4E8F4;--t1:#0B1030;--t2:#4B567E;--t3:#8A93B4;--ac:#003CDC;--acp:#0032B8;--act:#003CDC;--acs:#E8EDFC;--wa:#8A5300;--wab:#FFF3D6;--ok:#13693B;--okb:#E3F5EA;
+  --pg:#FFFFFF;--pgT:#1A1D29;--pgT2:#5A6075;--pgLn:#E3E6EE;--desk:#E7EAF3;--ease:cubic-bezier(0.23,1,0.32,1)}
+[data-theme="dark"] .ob{--bg:#07080C;--s1:#0E1533;--s2:#18204A;--ln:#232B4D;--ln2:#243066;--t1:#FFFFFF;--t2:#A9B2D6;--t3:#7480B0;--ac:#3D63FF;--acp:#2F52E6;--act:#A9BCFF;--acs:rgba(61,99,255,0.18);--wa:#FFD25E;--wab:rgba(255,210,94,0.12);--ok:#7FD7A3;--okb:rgba(92,201,139,0.12);--desk:#05060A}
+.ob, .ob *{box-sizing:border-box}
+.ob-ic{flex:none;display:block}
+.ob-chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:800;white-space:nowrap}
+.ob-test{border:1.5px dashed #5BC2E7;color:#0E7FA8;background:transparent}
+[data-theme="dark"] .ob-test{color:#8FD8F2}
+.menu a .ob-test{height:22px;font-size:11.5px;padding:0 7px;margin-left:7px;vertical-align:2px}
+
+/* ===== 쪽(A4 794×1123 · k=1) — 화면 · 인쇄 같은 모양, 화면에선 transform:scale(k)만 ===== */
+.ob-page{--k:1;position:relative;width:794px;height:1123px;background:#FFFFFF;color:#1A1D29;overflow:hidden;transform-origin:0 0;
+  box-shadow:0 1px 2px rgba(11,16,48,.08),0 18px 40px -18px rgba(11,16,48,.28);
+  --ob-title:18.67px; --ob-body:16px;   /* 설정값 한 곳: 제목 14pt · 본문 12pt(A4 인쇄 기준) */
+  font-size:var(--ob-body); line-height:1.6}
+[data-theme="dark"] .ob-page{box-shadow:0 0 0 1px rgba(255,255,255,.06),0 24px 48px -16px rgba(0,0,0,.8)}
+/* 사이트 전체 글꼴 규칙(body *{font-family:SFN !important; font-weight:400 !important})보다 쪽 안이 이기게 */
+body .ob-page, body .ob-page *:not(svg):not(svg *){font-family:"Freesentation",sans-serif !important; font-weight:400 !important; letter-spacing:0}
+body .ob-page b, body .ob-page strong, body .ob-page th, body .ob-page .ob-h, body .ob-page .ob-dt, body .ob-page .ob-dk, body .ob-page .ob-dinfo .v, body .ob-page .ob-call .ct{font-weight:700 !important}
+body .ob-page .ob-dinfo .v.n, body .ob-page .ob-dinfo .ob-ext{font-weight:400 !important}
+.ob-dinfo .ob-ext{color:#5A6075}
+.ob-page u{text-decoration:underline; text-underline-offset:2px}
+.ob-acc{position:absolute;left:0;right:0;top:0;height:6px;background:#003CDC}
+.ob-pin{position:absolute;left:75.6px;right:75.6px;top:96px;bottom:75.6px;overflow:hidden}
+.ob-pin.p1{top:40px}   /* 1쪽은 맨 위 색 띠 바로 아래부터, 2쪽부터는 머리 줄 아래부터(캔버스 40 · 96) */   /* 넘친 글은 편집기가 다음 쪽으로 옮김 — 보기에선 쪽 아래 줄을 덮지 않게 자름 */
+.ob-dh1{display:flex;align-items:center;justify-content:space-between;height:22px}
+.ob-dh1 img{height:16px;width:auto;display:block}
+.ob-dh1 .r{display:flex;gap:8px;align-items:center;font-size:12px;color:#5A6075}
+.ob-int{height:20px;padding:0 7px;border:1px solid #9AA0B2;border-radius:4px;font-size:11px;color:#5A6075;display:inline-flex;align-items:center}
+.ob-dk{margin-top:30px;font-size:13px;color:#003CDC;letter-spacing:.02em;line-height:1.4}
+.ob-dt{font-size:26.67px;line-height:1.35;margin-top:4px;color:#1A1D29}
+.ob-dd{font-size:14px;color:#5A6075;margin-top:4px;line-height:1.5}
+.ob-dinfo{display:grid;grid-template-columns:84px 1fr 84px 1fr;margin:18px 0 28px;border-top:1.5px solid #1A1D29;font-size:13px}
+.ob-dinfo span{padding:8px 12px;border-bottom:1px solid #E3E6EE;line-height:1.4;min-width:0;overflow-wrap:anywhere}
+.ob-dinfo .l{background:#F4F6FB;color:#5A6075}
+.ob-dinfo .v{color:#1A1D29}
+.ob-rh{position:absolute;left:75.6px;right:75.6px;top:34px;display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;border-bottom:1px solid #E3E6EE;font-size:11px;color:#9AA0B2;gap:12px}
+.ob-rh span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ob-rh img{height:10px;width:auto;display:block;flex:none}
+.ob-pfoot{position:absolute;left:75.6px;right:75.6px;bottom:30px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#9AA0B2;border-top:1px solid #E3E6EE;padding-top:8px}
+.ob-pfoot img{height:9px;width:auto;display:inline-block;vertical-align:-1px;margin-right:6px}
+/* 흐르는 글 */
+.ob-flow{position:relative}
+.ob-flow::after{content:"";display:block;clear:both}
+.ob-h{font-size:var(--ob-title);line-height:1.5;margin:0 0 8px}
+.ob-p{font-size:var(--ob-body);line-height:1.6;margin:0 0 8px;min-height:1.6em}
+.ob-ul,.ob-ol{font-size:var(--ob-body);line-height:1.6;margin:0 0 8px;padding-left:22.7px}
+.ob-ul li,.ob-ol li{margin:0 0 2px}
+.ob-ul ul,.ob-ol ol,.ob-ul ol,.ob-ol ul{margin:2px 0;padding-left:22.7px}
+.ob-ul{list-style:disc}.ob-ul ul{list-style:circle}.ob-ul ul ul{list-style:square}
+.ob-ol{list-style:decimal}.ob-ol ol{list-style:lower-alpha}.ob-ol ol ol{list-style:lower-roman}
+.ob-tbl{width:100%;border-collapse:collapse;font-size:var(--ob-body);line-height:1.5;margin:4px 0 10px;table-layout:fixed}
+.ob-tbl th,.ob-tbl td{border:1px solid #CDD3E1;padding:6px 10px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.ob-tbl th{background:#F1F4FA}
+.ob-call{display:flex;gap:10px;background:#F4F6FB;border-radius:6px;padding:12px 16px;margin:4px 0 10px;font-size:var(--ob-body);line-height:1.6}
+.ob-call .ci{flex:none;color:#5A6075;padding-top:3px}
+.ob-call .ct{display:block}
+.ob-path{display:flex;gap:10px;align-items:flex-start;background:#EDF2FF;border:1px solid #003CDC;border-radius:6px;padding:9px 14px;font-size:var(--ob-body);line-height:1.55;margin:4px 0 10px;color:#1A1D29}
+.ob-path .pi{flex:none;margin-top:3px;color:#003CDC}
+.ob-path .gt{color:#003CDC;margin:0 6px}
+.ob-hr{border:0;height:0;border-top:1px solid #D5DAE6;margin:14px 0}
+.ob-page a{color:#003CDC;text-decoration:underline}
+.ob-al-c{text-align:center}.ob-al-r{text-align:right}
+/* 사진: 쪽에 떠 있는 층(쪽 안 좌표) · 글 흐름은 보이지 않는 자리 잡기 상자(.ob-shim)로 */
+.ob-img{position:absolute;border-radius:2px;overflow:hidden;background:#F4F6FB;box-shadow:0 0 0 1px #E3E6EE}
+.ob-img img{display:block;width:100%;height:100%;object-fit:cover}
+.ob-shim{visibility:hidden;pointer-events:none}
+
+/* ===== 자료실 보기 화면 ===== */
+body.ob-on .hero, body.ob-on #app > :not(#obView), body.ob-on .foot{display:none}
+html:has(body.ob-on), body.ob-on{overflow:hidden}
+.bar{transition:transform 320ms cubic-bezier(0.23,1,0.32,1)}
+body.ob-on.ob-barup .bar{transform:translateY(calc(-100% - 2px))}
+#obView{position:fixed;inset:0;z-index:15;background:var(--desk);color:var(--t1)}
+.ob-side{position:absolute;left:0;top:0;bottom:0;width:320px;background:var(--s1);box-shadow:1px 0 0 var(--ln);display:flex;flex-direction:column;z-index:5}
+.ob-sideT{padding:86px 16px 0;display:flex;flex-direction:column;gap:12px;transition:padding-top 320ms var(--ease)}
+body.ob-barup .ob-sideT{padding-top:24px}
+.ob-ttl{display:flex;align-items:center;gap:8px;padding:0 4px}
+.ob-ttl b{font-family:"Jua","RoundWind",sans-serif;font-size:26px;color:var(--t1);font-weight:400}
+.ob-srch{display:flex;align-items:center;gap:8px;height:46px;padding:0 14px;border-radius:12px;background:var(--s2);color:var(--t3)}
+.ob-srch input{flex:1;min-width:0;height:100%;border:0;background:transparent;color:var(--t1);font:inherit;font-size:15px;outline:0}
+.ob-srch input::placeholder{color:var(--t3)}
+.ob-srch .x{border:0;background:transparent;color:var(--t3);cursor:pointer;padding:4px;display:flex}
+.ob-cnt{font-size:13px;color:var(--t3);padding:2px 6px 0}
+.ob-scroll{flex:1;overflow:auto;padding:6px 10px 16px;overscroll-behavior:contain}
+.ob-tree{display:flex;flex-direction:column;gap:2px;position:relative}
+/* 고른 업무 표시 = 판 하나가 미끄러져 옮겨 감(#316 ③) */
+.ob-ind{position:absolute;left:0;top:0;width:0;height:0;border-radius:10px;background:var(--acs);box-shadow:inset 3px 0 0 var(--ac);pointer-events:none;opacity:0;z-index:0;transition:transform .46s var(--ez),height .46s var(--ez),opacity .2s ease}
+.ob-sub li{position:relative;z-index:1}
+.ob-gh{width:100%;display:flex;align-items:center;gap:10px;min-height:46px;padding:0 10px 0 12px;border:0;border-radius:12px;background:transparent;color:var(--t1);font:inherit;font-size:16px;text-align:left;cursor:pointer;transition:background .16s ease}
+body .ob-gh, body .ob-gh *{font-weight:800}
+.ob-gh:hover{background:var(--s2)}
+.ob-gh .gi{color:var(--t2);display:flex}
+.ob-gh .gn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body .ob-gh .gc{font-size:12.5px;font-weight:400 !important;color:var(--t3)}
+.ob-gh .cv{color:var(--t3);display:flex;transition:transform 260ms var(--ease)}
+.ob-gh[aria-expanded="false"] .cv{transform:rotate(-90deg)}
+.ob-gh.cur,.ob-gh.cur .gi{color:var(--act)}
+.ob-sub{list-style:none;margin:2px 0 8px 21px;padding:0 0 0 12px;box-shadow:inset 1.5px 0 0 var(--ln);display:flex;flex-direction:column;gap:1px}
+.ob-grp[data-open="false"] .ob-sub{display:none}
+.ob-grp.anim .ob-sub{animation:obIn 260ms var(--ease)}
+.ob-si{display:flex;gap:6px;align-items:baseline;padding:9px 10px;border-radius:10px;color:var(--t2);text-decoration:none;font-size:15px;line-height:1.4}
+.ob-si:hover{background:var(--s2);color:var(--t1)}
+.ob-si .no{flex:none;color:var(--t3);font-variant-numeric:tabular-nums}
+.ob-si[aria-current="true"]{background:transparent;color:var(--act)}
+body .ob-si[aria-current="true"], body .ob-si[aria-current="true"] *{font-weight:800}
+.ob-si[aria-current="true"] .no{color:var(--act)}
+.ob-si mark{background:rgba(91,194,231,.35);color:inherit;border-radius:3px}
+/* 가운데 쪽들: 한 쪽 = 한 화면 칸(스크롤 칸 높이 = 화면 높이) */
+.ob-vp{position:absolute;top:0;bottom:0;left:320px;right:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior:contain}
+.ob-vp::-webkit-scrollbar{display:none}
+.ob-slot{position:relative;height:100vh;height:100dvh}
+.ob-sw{position:absolute;top:16px}
+/* 지금 쪽이 아닌 쪽은 0.965배 · 흐리게 물러남 → 지금 쪽이 되면 앞으로(#316 ②) */
+.ob-slot .ob-sw{transition:transform .62s var(--ezio),opacity .62s var(--ezio),filter .62s var(--ezio)}
+.ob-slot.away .ob-sw{transform:scale(.965);opacity:.38;filter:saturate(.6)}
+.ob-vp.still .ob-sw,.ob-big .ob-slot .ob-sw{transition:none}
+.ob-vp.moving .ob-sw{will-change:transform,opacity}
+.ob-info{position:absolute;width:272px;z-index:4;background:var(--s1);border-radius:18px;box-shadow:0 0 0 1px var(--ln2);padding:18px 18px 16px;display:flex;flex-direction:column;gap:14px;transition:top 320ms var(--ease)}
+.ob-info .k1{font-size:13px;color:var(--act);display:flex;align-items:center;gap:6px}
+body .ob-info .k1, body .ob-info .tt, body .ob-kv dd{font-weight:800}
+.ob-info .tt{font-size:18px;line-height:1.4;color:var(--t1);margin-top:-6px}
+.ob-info .ds{font-size:13.5px;color:var(--t2);line-height:1.5;margin-top:-8px}
+.ob-kv{display:grid;grid-template-columns:auto 1fr;gap:9px 14px;font-size:14.5px;align-items:center;margin:0}
+.ob-kv dt{color:var(--t3);white-space:nowrap}
+.ob-kv dd{margin:0;color:var(--t1);min-width:0}
+.ob-kv dd .ext{color:var(--t2)}
+body .ob-kv dd .ext{font-weight:400 !important}
+.ob-tm{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:8px;background:var(--acs);color:var(--act);font-size:14px}
+.ob-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}   /* #315: [인쇄] [PDF 받기] / [크게 보기] 두 칸 가득 */
+.ob-btns .ob-btn{height:42px;font-size:14px;padding:0 8px;gap:6px;min-width:0}
+.ob-btns .zb{grid-column:1/-1}
+.ob-pdfb .tnum{font-variant-numeric:tabular-nums}
+.ob-pdfb.busy{color:var(--act);box-shadow:inset 0 0 0 1.5px var(--act);cursor:default}
+.ob-pdfb.busy:hover{background:var(--s1)}
+.ob-pdfb.done,.ob-pdfb.done:hover{color:#13693B;background:#E3F5EA;box-shadow:inset 0 0 0 1.5px #A7DDBB}
+[data-theme="dark"] .ob-pdfb.done,[data-theme="dark"] .ob-pdfb.done:hover{color:#7BE0A4;background:rgba(19,105,59,.28);box-shadow:inset 0 0 0 1.5px rgba(123,224,164,.38)}
+@keyframes obSpin{to{transform:rotate(360deg)}}
+.ob-spin{animation:obSpin .9s linear infinite}
+.ob-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 16px;border-radius:12px;border:0;font:inherit;font-size:15px;cursor:pointer;white-space:nowrap;text-decoration:none;transition:background .16s ease,transform .12s var(--ease)}
+body .ob-btn, body .ob-btn *{font-weight:800}
+.ob-btn:active{transform:scale(.97)}
+.ob-b1{background:var(--ac);color:#FFFFFF}
+.ob-b1:hover{background:var(--acp)}
+.ob-b2{background:var(--s1);color:var(--t1);box-shadow:inset 0 0 0 1.5px var(--ln2)}
+.ob-b2:hover{background:var(--s2)}
+.ob-rail{position:absolute;z-index:4;display:flex;flex-direction:column;align-items:center;gap:10px}
+.ob-rail .n{font-size:14px;color:var(--t1);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ob-rail .n .pn{display:inline-block;overflow:hidden;height:1.2em;vertical-align:-.2em}
+.ob-rail .n .pn i{display:block;font-style:normal;animation:obRoll .42s var(--ez) both}
+.ob-rail .n .pn i.dn{animation-name:obRollDn}
+body .ob-rail .n{font-weight:800}
+body .ob-rail .n span{color:var(--t3);font-weight:400 !important}
+.ob-rail .ar{width:36px;height:36px;border-radius:999px;border:0;background:var(--s1);color:var(--t2);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--ln2)}
+.ob-rail .ar:disabled{opacity:.4;cursor:default}
+.ob-dot{width:10px;height:10px;border-radius:999px;border:0;padding:0;background:var(--t3);opacity:.45;cursor:pointer;transition:height .34s var(--ez),background .2s ease,opacity .2s ease}
+.ob-dot[aria-current="true"]{background:var(--ac);opacity:1;height:24px}   /* 지금 쪽만 세로 캡슐(#316 ②) */
+.ob-in{animation:obIn 320ms var(--ease)}
+@keyframes obIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+/* [크게 보기] = 쪽 너비 960 + 보통 스크롤 */
+.ob-big .ob-slot{height:auto;padding:24px 0}
+.ob-big .ob-sw{position:relative;top:0}
+/* 빈 상태 · 찾는 업무 없음 · 준비 중 */
+.ob-empty{position:absolute;left:320px;right:0;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:var(--t2);padding:24px}
+.ob-empty b{font-size:20px;color:var(--t1)}
+body .ob-empty b{font-weight:800}
+.ob-empty .ei{width:64px;height:64px;border-radius:20px;background:var(--acs);color:var(--act);display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+.ob-nomatch{padding:28px 12px;text-align:center;color:var(--t3);font-size:14.5px;display:flex;flex-direction:column;gap:12px;align-items:center}
+.ob-nomatch .ob-btn{height:38px;font-size:14px}
+
+/* ===== 휴대폰 · 좁은 화면(≤ 900) ===== */
+@media (max-width:900px){
+  body.ob-on{overflow:auto}
+  #obView{position:static;min-height:calc(100dvh - 66px);background:var(--bg)}
+  body.ob-on.ob-barup .bar{transform:none}
+  .ob-side{position:static;width:auto;box-shadow:none;background:transparent}
+  .ob-sideT{padding:20px 16px 0}
+  .ob-scroll{overflow:visible;padding:6px 8px 40px}
+  .ob-vp, .ob-info, .ob-rail{display:none}
+  .ob-empty{position:static;min-height:50vh}
+  #obView.ob-m-page .ob-side{display:none}
+  /* 쪽 보기(휴대폰) */
+  .ob-mp{display:none}
+  #obView.ob-m-page .ob-mp{display:block}
+  .ob-mtop{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;height:56px;padding:0 12px;background:var(--bg);box-shadow:0 1px 0 var(--ln)}
+  .ob-mtop .bk{display:inline-flex;align-items:center;gap:4px;height:40px;padding:0 10px 0 4px;border:0;background:transparent;color:var(--t1);font:inherit;font-size:15px;cursor:pointer}
+  body .ob-mtop .bk{font-weight:800}
+  .ob-mtop .sp{flex:1}
+  .ob-mtop .ob-btn{height:40px;padding:0 11px;font-size:14px;gap:6px}
+  .ob-mtop .ob-btn + .ob-btn{margin-left:-2px}   /* 버튼 사이 6px */
+  #obView .ob-mp .ob-mcard{display:flex;margin:12px;position:static;width:auto}
+  .ob-mpages{display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 12px 80px}
+  .ob-mpages .ob-sw{position:relative;top:0}
+  .ob-mno{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:4;height:34px;padding:0 14px;border-radius:999px;background:rgba(16,20,44,.86);color:#fff;font-size:13.5px;display:flex;align-items:center;font-variant-numeric:tabular-nums}
+  body .ob-mno{font-weight:800}
+  .ob-tip{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:5;background:#10142C;color:#fff;border-radius:12px;padding:10px 14px;font-size:13.5px;white-space:nowrap;box-shadow:0 12px 28px -10px rgba(11,16,48,.55);animation:obIn 220ms var(--ease)}
+}
+@media (min-width:901px){ .ob-mp{display:none} }
+
+/* ===== 움직임(#316 · 캔버스 OB-MOTION 12-11) — 곡선 둘: 거의 모두 --ez, 쪽 넘김만 --ezio. transform · opacity · filter만 ===== */
+@keyframes obInR{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes obPageIn{from{opacity:0;transform:translateY(32px) scale(.965)}to{opacity:1;transform:none}}
+@keyframes obBand{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes obInk{from{opacity:0;transform:translateY(10px);filter:blur(6px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes obOut{to{opacity:0;transform:translateY(-8px);filter:blur(6px)}}
+@keyframes obFade{from{opacity:0}}
+@keyframes obRoll{from{transform:translateY(100%);opacity:0}to{transform:none;opacity:1}}
+@keyframes obRollDn{from{transform:translateY(-100%);opacity:0}to{transform:none;opacity:1}}
+/* ① 처음 들어올 때(한 번) */
+#obView.ob-intro .ob-gh,#obView.ob-intro .ob-si{animation:obIn .56s var(--ez) both;animation-delay:calc(120ms + var(--i,0) * 38ms)}
+#obView.ob-intro .ob-ind{animation:obFade .56s var(--ez) both;animation-delay:calc(120ms + var(--i,0) * 38ms)}
+#obView.ob-intro .ob-slot:first-child .ob-sw{animation:obPageIn .9s var(--ez) .18s both}
+#obView.ob-intro .ob-slot:first-child .ob-acc{transform-origin:0 50%;animation:obBand .8s var(--ez) .62s both}
+#obView.ob-intro .ob-slot:first-child .ob-dk,#obView.ob-intro .ob-slot:first-child .ob-dt,#obView.ob-intro .ob-slot:first-child .ob-dd,#obView.ob-intro .ob-slot:first-child .ob-dinfo{animation:obInk .7s var(--ez) both}
+#obView.ob-intro .ob-slot:first-child .ob-dk{animation-delay:.7s}
+#obView.ob-intro .ob-slot:first-child .ob-dt{animation-delay:.78s}
+#obView.ob-intro .ob-slot:first-child .ob-dd{animation-delay:.86s}
+#obView.ob-intro .ob-slot:first-child .ob-dinfo{animation-delay:.94s}
+#obView.ob-intro #obInfo{animation:obInR .7s var(--ez) .42s both}
+#obView.ob-intro .ob-rail{animation:obIn .6s var(--ez) .9s both}
+/* ④ 업무 바꿈: 나가는 쪽은 위로 흐려지며, 새 업무 1쪽은 아래에서 */
+.ob-vp.out .ob-sw,#obInfo.out{animation:obOut .2s ease both}
+.ob-vp.swap .ob-slot:first-child .ob-sw{animation:obPageIn .72s var(--ez) both}
+.ob-vp.swap .ob-slot:first-child .ob-acc{transform-origin:0 50%;animation:obBand .7s var(--ez) .22s both}
+.ob-vp.swap .ob-slot:first-child .ob-dt{animation:obInk .6s var(--ez) .3s both}
+#obInfo.swap{animation:obInR .6s var(--ez) .08s both}
+/* ⑤ 휴대폰 쪽 보기 */
+#obView.ob-mintro .ob-mcard{animation:obIn .6s var(--ez) .05s both}
+#obView.ob-mintro .ob-mpages .ob-sw:first-child{animation:obPageIn .85s var(--ez) .16s both}
+#obView.ob-mintro .ob-mpages .ob-sw:first-child .ob-acc{transform-origin:0 50%;animation:obBand .8s var(--ez) .55s both}
+#obView.ob-mintro .ob-mpages .ob-sw:first-child .ob-dt{animation:obInk .7s var(--ez) .7s both}
+@media (prefers-reduced-motion:reduce){
+  .ob *,.ob *::before,.ob *::after{animation:none !important;transition:none !important}
+  .ob-slot.away .ob-sw{transform:none;opacity:1;filter:none}
+  .ob-tip{animation:none} .bar,.ob-sideT{transition:none}
+}
+
+/* ===== 업무 목차 쪽(#314) — 인쇄 · PDF 맨 앞 ===== */
+.ob-tg{display:flex;align-items:center;gap:8px;margin-top:20px;padding-bottom:7px;border-bottom:1.5px solid #1A1D29;font-size:15.5px;color:#1A1D29;break-after:avoid;page-break-after:avoid}
+.ob-tg .gi{color:#003CDC;display:inline-flex}
+.ob-tg .gc{margin-left:auto;font-size:11.5px;color:#9AA0B2}
+.ob-tl{list-style:none;margin:0;padding:0}
+.ob-tl li{display:flex;align-items:baseline;gap:8px;padding:9px 10px 9px 28px;border-bottom:1px solid #E3E6EE;font-size:13.5px;color:#1A1D29;line-height:1.45;break-inside:avoid;page-break-inside:avoid}
+.ob-tl .tno{color:#9AA0B2;width:18px;flex:none}
+.ob-tl .tnm{min-width:0;overflow-wrap:anywhere}
+.ob-tl .tdots{flex:1;min-width:20px;border-bottom:1px dotted #CDD3E1;transform:translateY(-3px)}
+.ob-tl .tteam{font-size:12px;color:#5A6075;white-space:nowrap}
+.ob-tl .tdn{font-size:11.5px;color:#9AA0B2;width:78px;flex:none;text-align:right;white-space:nowrap}
+.ob-tl li.cur{background:#EDF2FF;box-shadow:inset 3px 0 0 #003CDC}
+.ob-tl .tme{display:inline-flex;align-items:center;height:18px;padding:0 6px;margin-left:8px;border-radius:4px;background:#003CDC;color:#FFFFFF;font-size:10.5px;vertical-align:1px}
+.ob-tocn{margin:18px 0 0;font-size:11.5px;color:#9AA0B2;line-height:1.6}
+
+/* ===== 인쇄 = 지금 업무의 쪽만, A4 세로 · 쪽마다 넘김 · k=1 ===== */
+#obPrint{display:none}
+#obPrint.ob-measure{display:block;position:fixed;left:-20000px;top:0;width:794px;pointer-events:none}   /* 인쇄 · PDF 쪽을 재는 동안만(화면 밖) */
+/* PDF 사본의 목록 점 · 번호(진짜 글자/모양) — 브라우저 목록 표시 자리에 맞춤 */
+#obPrint .ob-mkli{list-style:none;position:relative}
+#obPrint .ob-mk{position:absolute;right:100%;top:0;margin-right:.28em;white-space:nowrap}
+#obPrint .ob-mk-d,#obPrint .ob-mk-c,#obPrint .ob-mk-s{width:.34em;height:.34em;top:.62em;margin-right:.62em;background:currentColor;border-radius:50%}
+#obPrint .ob-mk-c{background:transparent;border:1px solid currentColor}
+#obPrint .ob-mk-s{border-radius:0}
+@media print{
+  @page{size:A4 portrait;margin:0}
+  html,body{background:#FFFFFF !important;margin:0 !important;padding:0 !important;overflow:visible !important}
+  body.ob-printing > *:not(#obPrint){display:none !important}
+  body.ob-printing #obPrint{display:block !important}
+  #obPrint .ob-page{transform:none !important;box-shadow:none !important;width:210mm;height:297mm;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #obPrint .ob-page:last-child{break-after:auto;page-break-after:auto}
+}

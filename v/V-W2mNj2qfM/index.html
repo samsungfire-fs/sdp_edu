@@ -45,7 +45,7 @@
 <!-- #268 사번 로그인 배너 SALES DEVELOPMENT DEPARTMENT 그림 — 첫 화면부터 보이게 미리 받음(휴대폰 = 자간 .22em 그림) -->
 <link rel="preload" href="assets/ci-sdp-w.png?v=1" as="image" media="(min-width:641px)">
 <link rel="preload" href="assets/ci-sdp-w-mo.png?v=1" as="image" media="(max-width:640px)">
-<link rel="stylesheet" href="assets/site.css?v=20261209d">
+<link rel="stylesheet" href="assets/site.css?v=20261211a">
 </head>
 <body>
 
@@ -193,6 +193,10 @@
     var page = Math.max(1, parseInt(q.get("page"), 10) || 1);
     var v = q.get("v") || ((m = rel.match(/^v\/([\w-]{6,})\/?(?:index\.html)?$/)) ? m[1] : "");
     if (v) return { v: v };
+    /* #303 온보딩북: onboarding/ · onboarding/{업무}/ (404.html → ?o=) */
+    var oq = q.get("o");
+    if (oq != null) return { ob: true, id: oq };
+    if ((m = rel.match(/^onboarding(?:\/([\w-]+))?\/?(?:index\.html)?$/))) return { ob: true, id: m[1] || "" };
     var rq = q.get("r");
     if (rq != null){ var sp = rq.split("/"); return { r: true, ym: sp[0] || "", age: sp[1] || "", page: page }; }
     if ((m = rel.match(/^research(?:\/(\d{4}))?(?:\/([\w-]+))?\/?(?:index\.html)?$/))) return { r: true, ym: m[1] || "", age: m[2] || "", page: page };
@@ -250,7 +254,8 @@
     var mn = $("menu"), old = mn.querySelector(".menu-ul"), from = old && old.dataset.x != null && !old.hidden ? { x: +old.dataset.x, w: +old.dataset.w } : null;
     mn.innerHTML = SC.MENUS.map(function(c){
       return '<a href="' + (c.id === "research" ? rUrl() : menuUrl(c.id)) + '" data-go' + (c.id === cur ? ' aria-current="page"' : '') + '>' + esc(c.label) + '</a>';
-    }).join("") + '<span class="menu-ul" aria-hidden="true" hidden></span>';
+    }).join("") + (isAdm() ? '<a href="' + ROOT + 'onboarding/" data-go title="테스트 중 — 관리자에게만 보여요"' + (cur === "onboarding" ? ' aria-current="page"' : '') + '>온보딩북<span class="ob-chip ob-test">관리자만</span></a>' : '') +   /* #303 테스트 기간: 관리자 사번만 */
+      '<span class="menu-ul" aria-hidden="true" hidden></span>';
     var ul = mn.querySelector(".menu-ul"), act = mn.querySelector("[aria-current]");
     if (from && old && old.style.getPropertyValue("--mcu")) ul.style.setProperty("--mcu", old.style.getPropertyValue("--mcu"));   /* 앞 메뉴 색에서 시작해 미끄러지며 바뀜 */
     var mcu = cur === "all" ? "var(--mc-all)" : SC.menuVar(cur);   /* #110 고른 메뉴 밑줄 = 메뉴 색 */
@@ -642,6 +647,27 @@
       '<h1>자료를 찾을 수 없어요</h1><p>자료가 내려갔거나 주소가 잘못됐어요.<br>상품연구 전략자료에서 다시 찾아 주세요.</p>' +
       '<a class="btn-blue rp press" href="' + rUrl() + '" data-go>상품연구 전략자료 보기</a></div>';
   }
+  /* #303 온보딩북(기획 P9) — 화면 · 쪽 그리기는 assets/onboard.js(처음 들어올 때만 불러옴) */
+  var OB_LOAD = null;
+  function obLoad(){
+    if (window.OBView) return Promise.resolve();
+    return OB_LOAD || (OB_LOAD = new Promise(function(ok, no){
+      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = ROOT + "assets/onboard.css?v=20261211b"; document.head.appendChild(l);
+      var sc = document.createElement("script"); sc.src = ROOT + "assets/onboard.js?v=20261211b"; sc.onload = function(){ ok(); }; sc.onerror = function(){ OB_LOAD = null; no(); }; document.head.appendChild(sc);
+    }).then(function(){
+      OBView.init({ root: ROOT, isAdm: isAdm, getJson: getJson, reduce: REDUCE, menuUrl: menuUrl, toast: toast,
+        open: function(wr){ return SES && SES.k ? SC.box.open(wr, SES.k) : Promise.resolve(null); } });
+    }));
+  }
+  function renderOnboard(r){
+    setBody(""); drawMenu("onboarding");
+    var want = ROOT + "onboarding/" + (r.id ? encodeURIComponent(r.id) + "/" : "");
+    if (window.OBView){ return OBView.render(r) || want; }
+    $("app").innerHTML = '<section class="state"><p>불러오는 중…</p></section>';
+    obLoad().then(function(){ if (parse().ob){ var u = OBView.render(parse()); if (u && location.href.split("#")[0] !== u) history.replaceState(null, "", u + location.hash); } }, function(){
+      $("app").innerHTML = '<section class="state"><h2>온보딩북을 불러오지 못했어요.</h2><p>새로 고침해 주세요.</p></section>'; });
+    return want;
+  }
   function renderResearch(r){
     if (r.age) return renderRGet(r.ym, r.age);
     if (r.ym) return renderRAges(r.ym, r.page);
@@ -724,6 +750,7 @@
         img: new URL(ROOT + (up || "assets/research/t-" + code + "-" + a.id + ".jpg?k=" + h.toString(36)), location.href).href } }, this);
     });
     reveal(".rget .others"); playLr($("app"));
+    if (files.length > 1 || nFold) zipWarm();   /* 12-09 사용자 '처음 누를 때 느려' — 자료 받기 페이지를 열면 미리 준비 */
     return rUrl(code, a.id);
   }
 
@@ -845,15 +872,25 @@
      window.__zipLog에 남기고, 관리자 사번이면 토스트에도 이유를 보여 줌 */
   var ZLOG = window.__zipLog = [];
   function zlog(m){ ZLOG.push(new Date().toTimeString().slice(0, 8) + " " + m); if (ZLOG.length > 50) ZLOG.shift(); try { console.info("[zip] " + m); } catch(e){} }
+  var ZKEY = null;
   function zipKey(){
     if (SES && SES.gk) return Promise.resolve(SES.gk);
     if (!live() || !GATE) return Promise.resolve("");
+    if (ZKEY && ZKEY.t === SES.t) return ZKEY.p;   /* 미리 받기와 누르기가 겹쳐도 한 번만 물음 */
     var t0 = SES.t;
-    return gate({ action: "siteRenew", t: t0 }).then(function(r){
+    ZKEY = { t: t0, p: gate({ action: "siteRenew", t: t0 }).then(function(r){
       var now = sesRaw(); if (!SES || SES.t !== t0 || !now || now.t !== t0) return "";
       if (r.ok && r.t && r.exp && r.key){ SES = sesFrom(r); sesSet(SES); }
       return (SES && SES.gk) || "";
-    }, function(){ return ""; });
+    }, function(){ ZKEY = null; return ""; }) };
+    return ZKEY.p;
+  }
+  /* 12-09 사용자 '처음 누를 때 반응이 느려' — 원인: 처음 누를 때 ① 압축 도구(JSZip) 내려받기 ② 키 받아 오기(사번 목록 코드 1~3초)를 기다리는 동안
+     버튼이 그대로였음 → PC에서 자료 받기 페이지를 열면 둘 다 미리(브라우저가 한가할 때) 준비하고, 누르면 버튼이 바로 '압축 준비 중'으로 바뀜 */
+  function zipWarm(){
+    if (!zipPC() || !LOCKED || !live() || !window.fetch) return;
+    var go = function(){ zipKey(); zipLib().catch(function(){}); };
+    if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 400);
   }
   function zipGo(b, ls, scope, base){
     if (b.dataset.run) return;
@@ -862,8 +899,12 @@
     if (!window.fetch || !window.Blob){ zlog("브라우저가 오래됨 → 하나씩"); return dlSeq(b, ls); }
     if (expired()){ showLogin("expired"); window.scrollTo(0, 0); return; }
     b.dataset.run = "1";
+    /* 누르자마자 반응: 키 · 압축 도구를 기다리는 동안에도 버튼이 바로 '압축 준비 중' */
+    var orig0 = b.innerHTML, ready = SES && SES.gk && window.JSZip;
+    if (!ready){ b.setAttribute("aria-busy", "true"); b.classList.add("zrun"); b.innerHTML = '<span class="zfill" aria-hidden="true"></span><span class="zt"><span class="zsp">' + IC.spin + '</span><span class="tnum">압축 준비 중…</span></span>'; }
     zipKey().then(function(gk){
       delete b.dataset.run;
+      if (!ready){ b.classList.remove("zrun"); b.removeAttribute("aria-busy"); b.innerHTML = orig0; }
       if (!gk){ zlog("API 키 없음(로그인 정보 · 사번 목록 코드) → 하나씩"); return dlSeq(b, ls, isAdm() ? "zip용 키가 없어 하나씩 받아요(관리자 설정 Google API 키 확인)" : ""); }
       zipRun(b, ls, scope, base, gk);
     });
@@ -1238,7 +1279,8 @@
   function route(split){
     Share.close(); MM.close(true);
     var r = parse();
-    var view = r.v ? "video" : r.r ? "research" : "list";
+    var view = r.v ? "video" : r.r ? "research" : r.ob ? "ob" : "list";
+    if (!r.ob && window.OBView) OBView.leave();
     didRestore = false;
     document.title = TAB_TITLE;
     document.body.classList.toggle("r-page", !r.v && !!r.r);
@@ -1247,7 +1289,7 @@
        목록이 나타나는 시각은 누른 순간 기준 그대로(revealAbs) */
     if (split){
       revealAbs = revealIn ? Date.now() + revealIn : 0; revealIn = 0;
-      if (!r.v) drawMenu(r.r ? "research" : r.m);
+      if (!r.v) drawMenu(r.r ? "research" : r.ob ? "onboarding" : r.m);
       requestAnimationFrame(function(){ setTimeout(function(){ routeBody(r, view); }, 0); });
       return;
     }
@@ -1258,6 +1300,7 @@
     if (r.v || r.r) lastListMenu = "";   /* #113 강의 · 상품연구에 다녀오면 '다른 메뉴에서 넘어온 것' */
     if (!LT){ lstash = null; srAuto(); }   /* #195 다른 화면으로 가면 기억해 둔 목록은 버림 */
     if (r.v){ renderVideo(r.v); want = videoUrl(r.v); }
+    else if (r.ob) want = renderOnboard(r);
     else if (r.r) want = renderResearch(r);
     else want = renderList(r);
     /* 주소창을 정식 주소로 맞춤 (예: 맨 위 주소 → all/) */

@@ -2332,3 +2332,8 @@ html.itr-pre body > *{visibility:hidden}   /* 아래 안내 2개도 카드와 �
 .ath .b.t1.lns .ln{display:block; white-space:nowrap}
 body .ath .b.t1.lns, body .ath .b.t1.lns .ln{font-weight:700 !important}
 .ath.ath2 .rt .b.t1.lns.sm{font-size:4.8cqw}
+
+/* #303 온보딩북 메뉴(테스트 기간 관리자만) — 점선 하늘 칩 '관리자만'(#87 관리자 표시와 같은 모양) */
+.menu a .ob-test{display:inline-flex;align-items:center;height:22px;padding:0 7px;margin-left:7px;border-radius:999px;border:1.5px dashed #5BC2E7;color:#0E7FA8;background:transparent;font-size:11.5px;vertical-align:2px;white-space:nowrap}
+[data-theme="dark"] .menu a .ob-test{color:#8FD8F2}
+body .menu a .ob-test{font-weight:800 !important}

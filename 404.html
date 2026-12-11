@@ -11,6 +11,7 @@
   var p = location.pathname, m;
   if ((m = p.match(/^(.*?\/)v\/([\w-]{6,})\/?/))) return location.replace(m[1] + "?v=" + m[2]);
   if ((m = p.match(/^(.*?\/)research\/(\d{4})\/?(?:([\w-]+)\/?)?(?:index\.html)?$/))) return location.replace(m[1] + "?r=" + m[2] + (m[3] && m[3] !== "index" ? "/" + m[3] : "") + location.search.replace(/^\?/, "&"));
+  if ((m = p.match(/^(.*?\/)onboarding\/?(?:([\w-]+)\/?)?(?:index\.html)?$/))) return location.replace(m[1] + "?o=" + (m[2] && m[2] !== "index" ? m[2] : ""));   /* #303 온보딩북 */
   if ((m = p.match(/^(.*?\/)(all|signature|newbie|partner|research)\/?(?:index\.html)?$/))) return location.replace(m[1] + "?c=" + m[2]);
   location.replace((p.match(/^\/[^\/]+\//) || ["/"])[0]);
 })();
