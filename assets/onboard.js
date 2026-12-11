@@ -22,6 +22,14 @@
     shield: '<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/>',
     box: '<path d="M3.5 7.5L12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="M3.5 7.5L12 11.5l8.5-4M12 11.5v9"/>',
     folder: '<path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4.5l2 2.5H19a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19.5H5A1.5 1.5 0 0 1 3.5 18z"/>',
+    /* #326 새 업무 아이콘 6칸 × 2줄(OB-Admin-Add) */
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    table: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10"/>',
+    book: '<path d="M12 6.5c-1.8-1.4-4.6-2-8-2v13c3.4 0 6.2.6 8 2 1.8-1.4 4.6-2 8-2v-13c-3.4 0-6.2.6-8 2z"/><path d="M12 6.5v13"/>',
+    person: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.6 3.8-5.4 7-5.4s5.8 1.8 7 5.4"/>',
+    link: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
+    route: '<circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8"/>',
+    info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.6v.4"/>',
   };
   function svg(path, s, sw) { return '<svg class="ob-ic" width="' + (s || 18) + '" height="' + (s || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 2.1) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>'; }
   function gIcon(g, s) { return svg(ICON[g && g.icon] || ICON.doc, s); }
@@ -35,7 +43,7 @@
         if (c.nodeType === 3) return;
         if (c.nodeType !== 1 || !OKTAG[c.tagName]) { if (c.nodeType === 1 && !/^(SCRIPT|STYLE|IFRAME|OBJECT)$/.test(c.tagName)) { walk(c); while (c.firstChild) n.insertBefore(c.firstChild, c); } n.removeChild(c); return; }
         Array.prototype.slice.call(c.attributes).forEach(function (a) {
-          var ok = (c.tagName === "A" && a.name === "href" && /^(https?:|mailto:|tel:)/i.test(a.value)) || ((c.tagName === "TD" || c.tagName === "TH") && /^(colspan|rowspan)$/.test(a.name)) || (c.tagName === "COL" && a.name === "style" && /^width:\s*[\d.]+%;?$/.test(a.value));
+          var ok = (c.tagName === "A" && a.name === "href" && /^(https?:|mailto:|tel:)/i.test(a.value)) || ((c.tagName === "TD" || c.tagName === "TH") && /^(colspan|rowspan)$/.test(a.name)) || (c.tagName === "OL" && a.name === "start" && /^\d{1,3}$/.test(a.value)) || (c.tagName === "COL" && a.name === "style" && /^width:\s*[\d.]+%;?$/.test(a.value));
           if (!ok) c.removeAttribute(a.name);
         });
         if (c.tagName === "A") { c.setAttribute("target", "_blank"); c.setAttribute("rel", "noopener"); }
@@ -61,7 +69,7 @@
     switch (b.t) {
       case "h": return '<h3 class="ob-h' + al + '">' + clean(b.html) + '</h3>';
       case "ul": return '<ul class="ob-ul">' + clean(b.html) + '</ul>';
-      case "ol": return '<ol class="ob-ol">' + clean(b.html) + '</ol>';
+      case "ol": return '<ol class="ob-ol"' + (b.start > 1 ? ' start="' + (+b.start) + '"' : '') + '>' + clean(b.html) + '</ol>';
       case "tbl": return '<table class="ob-tbl">' + clean(b.html) + '</table>';
       case "call": return '<div class="ob-call"><span class="ci">' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/>', 18, 2.2) + '</span><div>' + (b.title ? '<b class="ct">' + esc(b.title) + '</b>' : '') + clean(b.html) + '</div></div>';
       case "path": return '<div class="ob-path"><span class="pi">' + svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16 9.5"/>', 18, 2.4) + '</span><div>' + (b.steps || []).map(esc).join('<span class="gt">›</span>') + '</div></div>';
@@ -132,7 +140,7 @@
       p.innerHTML = (first ? '<div class="ob-acc"></div>' : '<div class="ob-rh"><span>업무 목차</span><img src="' + root + CI + '" alt="삼성화재금융서비스"></div>') +
         '<div class="ob-pin' + (first ? ' p1' : '') + '">' +
         (first ? '<div class="ob-dh1"><img src="' + root + CI + '" alt="삼성화재금융서비스"><span class="r">삼성화재금융서비스 온보딩북 · 업무 안내서<span class="ob-int">사내 업무용</span></span></div>' +
-          '<div class="ob-dk">업무 목차</div><div class="ob-dt">삼성화재금융서비스 온보딩북</div><div class="ob-dd">큰 업무 ' + groups.length + '개 · 업무 ' + nD + '개 · ' + today() + ' 인쇄</div>' : '') +
+          '<div class="ob-dk">업무 목차</div><div class="ob-dt">삼성화재금융서비스 온보딩북</div><div class="ob-dd">업무 ' + groups.length + '개 · 세부 업무 ' + nD + '개 · ' + today() + ' 인쇄</div>' : '') +
         '<div class="ob-flow"></div></div>' + foot;
       box.appendChild(p); pages.push(p);
       return { pin: p.querySelector(".ob-pin"), flow: p.querySelector(".ob-flow") };
@@ -140,7 +148,7 @@
     var P = page();
     function fits() { return P.pin.scrollHeight <= P.pin.clientHeight + 0.5; }
     groups.forEach(function (x) {
-      var tg = el("div", "ob-tg", '<span class="gi">' + gIcon(x.g, 17) + '</span><b>' + esc(x.g.name) + '</b><span class="gc">업무 ' + x.docs.length + '개</span>'), ol = el("ol", "ob-tl");
+      var tg = el("div", "ob-tg", '<b>' + esc(x.g.name) + '</b>'), ol = el("ol", "ob-tl");
       P.flow.appendChild(tg); P.flow.appendChild(ol);
       x.docs.forEach(function (dd, j) {
         var me = dd.id === curId;
@@ -149,7 +157,7 @@
         ol.appendChild(li);
         if (fits()) return;
         ol.removeChild(li);
-        if (!ol.children.length) {   /* 큰 업무 줄이 쪽 맨 아래 혼자 남지 않게 같이 다음 쪽으로 */
+        if (!ol.children.length) {   /* 업무 줄이 쪽 맨 아래 혼자 남지 않게 같이 다음 쪽으로 */
           P.flow.removeChild(tg); P.flow.removeChild(ol); P = page(); P.flow.appendChild(tg); P.flow.appendChild(ol);
         } else { P = page(); ol = el("ol", "ob-tl"); P.flow.appendChild(ol); }
         ol.appendChild(li);
@@ -373,60 +381,9 @@
   function rm() { return !!H.reduce; }
   function later(fn, ms) { return setTimeout(fn, rm() ? 0 : ms); }
 
-  /* ---------- #318 회원: '준비하고 있어요' 화면(쪽 내용은 안 보임 — 그림은 예시 쪽 3장) ---------- */
-  var DEMO = {
-    groups: [{ id: "a", name: "경비 · 회계", icon: "card" }, { id: "b", name: "교육 운영", icon: "edu" }, { id: "c", name: "콘텐츠 · 홍보", icon: "mega" }, { id: "e", name: "사무실 관리", icon: "bldg" }],
-    teams: { t1: "영업개발파트", t2: "교육지원팀", t3: "총무파트" },
-    list: [["a", "t1", "법인카드 경비 처리", "x1"], ["a", "t1", "출장비 정산"], ["a", "t1", "팀 회계 월 마감"], ["b", "t2", "신입 RC 교육 일정 안내"], ["b", "t2", "교육 영상 촬영 예약"], ["b", "t2", "상품연구 전략자료 등록"],
-      ["c", "t1", "교육 공지 카드뉴스 만들기"], ["c", "t1", "사내 인스타그램 게시"], ["c", "t1", "제휴사 판매전략 영상"], ["e", "t3", "클린오피스 점검"], ["e", "t3", "방송실 에어컨 관리"]],
-    doc: { id: "x1", gid: "a", no: 1, title: "법인카드 경비 처리", desc: "매달 사용 내역 정리와 청구", team: "t1", owner: "소희수", rank: "프로", tel: "02-2174-2309", updated: "2026-12-08",
-      pages: [{ blocks: [
-        { t: "h", html: "1. 이 업무는" }, { t: "p", html: "팀 법인카드로 쓴 비용을 매달 한 번 모아서 회사 경비 시스템에 청구하는 일이에요. 청구가 늦으면 카드 대금이 개인에게 넘어갈 수 있어서 <b>매달 25일까지</b> 끝내야 해요." },
-        { t: "h", html: "2. 준비할 것" }, { t: "ul", html: "<li>카드 사용 영수증(종이 · 사진 모두 가능)</li><li>사용 목적 메모<ul><li>회의 이름, 참석 인원</li></ul></li><li>경비 시스템 로그인 정보</li>" },
-        { t: "p", html: "영수증이 없는 건은 <u>사유서</u>를 함께 올려요. 사유서 양식은 팀 공유 폴더의 '경비' 폴더에 있어요." },
-        { t: "h", html: "3. 처리 순서" }, { t: "ol", html: "<li>매달 20일에 카드사 사이트에서 지난달 사용 내역을 내려받아요.</li><li>내역마다 사용처와 목적을 맞춰 보고, 빠진 영수증을 챙겨요.</li><li>경비 시스템 [경비 청구] 화면에서 내역을 불러와 구분을 고르고 [청구하기]를 눌러요.</li><li>팀장 결재가 끝나면 시스템 알림이 와요.</li>" },
-        { t: "path", steps: ["경비 시스템", "경비 청구", "카드 사용 내역", "청구하기"] },
-        { t: "h", html: "4. 자주 틀리는 것" }, { t: "ul", html: "<li>회의비와 식대를 섞어 고르면 결재에서 돌아와요. 5명 이상 모인 식사만 회의비예요.</li><li>한 영수증을 두 번 올리면 시스템이 막아요.</li>" }] },
-        { blocks: [
-        { t: "h", html: "5. 결재 화면" }, { t: "p", html: "결재가 끝나면 아래처럼 상태가 '완료'로 바뀌어요." },
-        { t: "tbl", html: "<tr><th>사용처</th><th>금액</th><th>구분</th></tr><tr><td>○○식당</td><td>48,000</td><td>회의비</td></tr><tr><td>문구 ○○</td><td>12,500</td><td>소모품</td></tr><tr><td>택시</td><td>9,800</td><td>교통비</td></tr>" },
-        { t: "h", html: "6. 경비 구분" },
-        { t: "tbl", html: "<tr><th>구분</th><th>기준</th><th>예시</th></tr><tr><td>회의비</td><td>5명 이상 모인 회의 · 식사</td><td>팀 회의 점심</td></tr><tr><td>소모품</td><td>10만 원 아래 사무용품</td><td>문구, 토너</td></tr><tr><td>교통비</td><td>업무로 이동한 택시 · 주차</td><td>교육장 이동</td></tr>" },
-        { t: "call", title: "물어볼 곳", html: "시스템 오류는 경영지원팀 경비 담당, 사용 기준은 담당자에게 물어보세요." }] }] }
-  };
-  function soonView(app) {
-    var mob = mobile(), k = mob ? 0.27 : 0.42, W = PW * k, Hh = PH * k;
-    var g = DEMO.groups[0], meta = { g: g, doc: DEMO.doc, team: { name: DEMO.teams.t1 }, total: 2 };
-    function shot(cls, inner) { return '<div class="sn-sh ' + cls + '"><div class="ob-sw" style="width:' + W + 'px;height:' + Hh + 'px;position:relative">' + inner + '</div></div>'; }
-    function scaled(html) { return html.replace('class="ob-page"', 'class="ob-page" style="transform:scale(' + k + ')"'); }
-    var ic = function (p) { return svg(p, mob ? 16 : 18, 2.3); };
-    var bar = d.querySelector(".bar"); d.documentElement.style.setProperty("--obBar", (bar ? bar.getBoundingClientRect().bottom : 66) + "px");
-    app.innerHTML = '<div id="obSoon" class="ob sn' + (mob ? ' snm' : '') + (rm() ? '' : ' go') + '"><div class="sn-in"><div class="sn-art" aria-hidden="true">' +
-      shot("a", '<div class="sn-toc"></div>') + shot("b", scaled(pageHtml(meta, 1, { root: H.root }))) + shot("c", scaled(pageHtml(meta, 0, { root: H.root }))) +
-      '<span class="sn-badge"><i></i>준비하고 있어요</span></div>' +
-      '<div class="sn-tx"><span class="sn-ey">삼성화재금융서비스 온보딩북</span><h1 class="sn-h">우리 업무,<br><em>한 권에 정리하고 있어요</em></h1>' +
-      '<p class="sn-p">처음 오신 분도 헤매지 않도록<br> 파트별 업무를 정리하고 있어요. 곧 열게요.</p>' +
-      '<ul class="sn-ft"><li><span>' + ic('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>') + '</span>업무별로 찾아보기</li><li><span>' + ic(ICO.print) + '</span>A4 인쇄 · PDF 저장</li><li><span>' + ic(ICON.people) + '</span>담당자 연락처 확인</li></ul>' +
-      '<div class="sn-cta"><a class="ob-btn ob-b1 sn-go" href="' + H.menuUrl("all") + '" data-go>강의 보러 가기</a></div></div></div></div>';
-    /* 목차 쪽은 쪽 높이를 재서 만드는 것이라 화면에 넣은 뒤에 그림 */
-    var tb = app.querySelector(".sn-toc"), groups = DEMO.groups.map(function (x) {
-      return { g: x, docs: DEMO.list.filter(function (r) { return r[0] === x.id; }).map(function (r, i) { return { id: r[3] || x.id + i, gid: x.id, no: i + 1, title: r[2], team: r[1] }; }) };
-    });
-    toc(tb, groups, "x1", function (dd) { return DEMO.teams[dd.team]; }, H.root);
-    Array.prototype.forEach.call(tb.querySelectorAll(".ob-page"), function (p, i) { if (i) p.remove(); else p.style.transform = "scale(" + k + ")"; });
-    Array.prototype.forEach.call(app.querySelectorAll(".sn-sh .ob-page"), function (p) { if (p.dataset.pg != null) wrap(p, DEMO.doc.pages[+p.dataset.pg]); });
-  }
-
   function render(r) {
     var app = d.getElementById("app");
-    if (!H.isAdm()) {   /* #318 회원: 메뉴엔 '준비 중', 들어오면 '준비하고 있어요'(공개 스위치는 ⑤에서) */
-      leaveView();
-      d.body.classList.remove("ob-on");
-      d.body.classList.add("ob-soon-on");
-      soonView(app);
-      return url();
-    }
-    d.body.classList.remove("ob-soon-on");
+    if (!H.isAdm()) { leave(); return H.menuUrl("all"); }   /* #336 관리자에게만(index.html이 먼저 전체 강의로 보냄) */
     d.body.classList.add("ob-on");
     var box = d.getElementById("obView"), fresh = !box;
     if (!box) { app.innerHTML = ""; box = d.createElement("div"); box.id = "obView"; box.className = "ob mo"; app.appendChild(box); }
@@ -468,7 +425,7 @@
       var docs = q && !gm ? x.docs.filter(function (dd) { return dd.title.toLowerCase().indexOf(q) > -1; }) : x.docs;
       if (!docs.length) return; hit += docs.length;
       var open = q ? true : !!ST.open[x.g.id], cur = docs.some(function (dd) { return dd.id === ST.id; });
-      html += '<div class="ob-grp" data-g="' + esc(x.g.id) + '" data-open="' + open + '"><button type="button" class="ob-gh' + (cur ? ' cur' : '') + '" aria-expanded="' + open + '" style="--i:' + (k++) + '"><span class="gi">' + gIcon(x.g) + '</span><span class="gn">' + mk(x.g.name, gm ? q : "") + '</span><span class="gc">' + docs.length + '</span><span class="cv">' + svg('<path d="M6 9l6 6 6-6"/>', 16, 2.4) + '</span></button>' +
+      html += '<div class="ob-grp" data-g="' + esc(x.g.id) + '" data-open="' + open + '"><button type="button" class="ob-gh' + (cur ? ' cur' : '') + '" aria-expanded="' + open + '" style="--i:' + (k++) + '"><span class="gn">' + mk(x.g.name, gm ? q : "") + '</span><span class="gc">' + docs.length + '</span><span class="cv">' + svg('<path d="M6 9l6 6 6-6"/>', 16, 2.4) + '</span></button>' +
         '<ul class="ob-sub">' + docs.map(function (dd) { return '<li><a class="ob-si" href="' + url(dd.id) + '" data-ob="' + esc(dd.id) + '" aria-current="' + (dd.id === ST.id) + '" style="--i:' + (open ? k++ : k) + '"><span class="no">' + (dd.no || 1) + '.</span><span>' + mk(dd.title, gm ? "" : q) + '</span></a></li>'; }).join("") + '</ul></div>';
     });
     nav.innerHTML = '<div class="ob-ind" aria-hidden="true"></div>' + (hit ? html : (q ? '<div class="ob-nomatch"><b>찾는 업무가 없어요</b><span>다른 단어로 검색해 보세요.</span><button type="button" class="ob-btn ob-b2" data-obclr>검색어 지우기</button></div>' : ''));
@@ -490,7 +447,7 @@
   function metaOf(f) { return { g: f.g, doc: f.doc, team: teamOf(f.doc), total: f.doc.pages.length }; }
   function infoHtml(f, mob) {
     var team = teamOf(f.doc);
-    return '<div class="k1">' + gIcon(f.g, 15) + esc(f.g.name) + ' · ' + (f.doc.no || 1) + '</div><div class="tt">' + esc(f.doc.title) + '</div>' + (f.doc.desc ? '<div class="ds">' + esc(f.doc.desc) + '</div>' : '') +
+    return '<div class="k1">' + esc(f.g.name) + ' · ' + (f.doc.no || 1) + '</div><div class="tt">' + esc(f.doc.title) + '</div>' + (f.doc.desc ? '<div class="ds">' + esc(f.doc.desc) + '</div>' : '') +
       '<dl class="ob-kv"><dt>담당 팀</dt><dd><span class="ob-tm">' + svg(ICON.people, 15, 2.3) + esc(team.name || "—") + '</span></dd><dt>담당자</dt><dd>' + ownerHtml(f.doc, "ext") + '</dd><dt>마지막 수정</dt><dd>' + day(f.doc.updated) + '</dd></dl>' +
       (mob ? '' : '<div class="ob-btns"><button type="button" class="ob-btn ob-b2" data-obprint title="목차 + 이 업무를 A4로 인쇄">' + svg(ICO.print, 17, 2.3) + '인쇄</button>' +
         '<button type="button" class="ob-btn ob-b2 ob-pdfb" data-obpdf title="목차 + 이 업무를 A4 PDF로 받기">' + pdfLabel(false) + '</button>' +
@@ -755,7 +712,7 @@
   }
   function leave() {
     leaveView();
-    d.body.classList.remove("ob-on", "ob-barup", "ob-soon-on");
+    d.body.classList.remove("ob-on", "ob-barup");
     var b = d.getElementById("obView"); if (b) b.remove();
   }
   w.OBView = { init: function (hooks) { H = hooks; }, render: render, leave: leave, reset: function () { DATA = null; }, _st: ST };
