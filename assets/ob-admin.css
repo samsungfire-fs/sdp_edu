@@ -26,7 +26,7 @@
 .oa .oa-ib{width:32px;height:32px;padding:0;border-radius:9px;background:transparent;color:var(--t3)}
 @media (hover:hover) and (pointer:fine){ .oa .oa-ib:hover{background:var(--s2);color:var(--t1)} }
 
-.oa .ob-btn,.oa-m .ob-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 16px;border-radius:12px;border:0;font-family:inherit;font-size:15px;cursor:pointer;white-space:nowrap;text-decoration:none;transition:background .16s ease,transform .12s var(--ez)}
+.oa .ob-btn,.oa-m .ob-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 16px;border-radius:12px;border:0;font-family:inherit;font-size:15px;cursor:pointer;white-space:nowrap;text-decoration:none;transition:background .16s ease,transform .16s var(--ez),box-shadow .16s ease}
 .oa .ob-btn:active,.oa .ob-eb:active,.oa-m .oa-sq:active,.oa-m .oa-ic:active{transform:scale(.97)}
 .oa .ob-b1{background:var(--ac);color:#FFFFFF}
 .oa .ob-b2{background:var(--s1);color:var(--t1);box-shadow:inset 0 0 0 1.5px var(--ln2)}
@@ -117,7 +117,23 @@ body .ob-grow .oa-gname{font-weight:800 !important}
 @keyframes oaIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes oaFlash{0%{background:var(--acs)}100%{background:transparent}}
 .ob-team.oa-anim .oa-tb{animation:oaIn .26s var(--ez) both}
-.ob-trow.oa-new{animation:oaFlash 1.6s ease .2s both}
+/* #324 ⑫ 추가한 줄: 열리며 0.3초 + 파랗게 2.4초 */
+.ob-trow.oa-new{animation:oaIn .3s cubic-bezier(.16,1,.3,1) both,oaFlash 2.4s ease .3s both}
+/* #324 ⑩ 창: 열기 0.24초(아래 10px · 0.96배) · 뒤 어두움 0.2초 · 닫기 0.16초 */
+@keyframes oaPop{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes oaPopOut{to{opacity:0;transform:translateY(6px) scale(.97)}}
+@keyframes oaDimOut{to{opacity:0}}
+.modal.oa-m{animation:oaPop .24s cubic-bezier(.16,1,.3,1) both}
+.dimm:has(> .oa-m){animation-duration:.2s}
+.dimm.oa-out{animation:oaDimOut .16s cubic-bezier(.4,0,1,1) both}
+.dimm.oa-out > .oa-m{animation:oaPopOut .16s cubic-bezier(.4,0,1,1) both}
+/* #324 ⑯ 버튼 2px 뜨고 그림자 · 누르면 0.97배 / 줄은 바탕이 차오름 */
+@media (hover:hover) and (pointer:fine){
+  .oa .ob-btn:not(:disabled):hover,.oa .ob-eb:hover{transform:translateY(-2px);box-shadow:0 8px 18px -10px rgba(11,16,48,.35)}
+  .oa .ob-btn:not(:disabled):active,.oa .ob-eb:active{transform:scale(.97);box-shadow:none;transition-duration:.12s}
+  .ob-trow.sub{transition:background-color .16s ease}
+  .ob-trow.sub:hover{background:var(--s2)}
+}
 
 /* 창(모달) */
 .modal.oa-m{width:560px}

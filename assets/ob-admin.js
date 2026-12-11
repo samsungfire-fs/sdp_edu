@@ -318,7 +318,7 @@
     /* 창 틀(#modalBox)은 관리자 페이지가 같이 쓰는 것 — 이벤트는 창마다 새로 생기는 안쪽 틀(.oa-mw)에 붙여야 쌓이지 않음 */
     H.modal.show('<div class="oa-mw"><h3 id="modalT">' + esc(title) + '<button type="button" class="xx rp" data-close aria-label="닫기">' + svg(IC.x, 18, 2.4) + '</button></h3>' + inner +
       '<p class="oa-merr" id="oaErr" role="alert"></p><div class="bt"><button type="button" class="bb g rp" data-close>취소</button><button type="button" class="bb p rp" data-oaok>' + esc(okLabel) + '</button></div></div>', "how oa-m" + (cls ? " " + cls : ""));
-    var box = d.querySelector("#modalBox .oa-mw"), f = box.querySelector("input:not([type=hidden])"); if (f) setTimeout(function () { f.focus(); }, 30);
+    bindClose(); var box = d.querySelector("#modalBox .oa-mw"), f = box.querySelector("input:not([type=hidden])"); if (f) setTimeout(function () { f.focus(); }, 30);
     return box;
   }
   function err(msg) {   /* 버튼 위 빨간 줄(#326 ⑦) — 다시 띄울 때마다 살짝 흔들림 */
@@ -326,7 +326,19 @@
     e.innerHTML = msg ? svg(IC.info, 16, 2.4) + '<span>' + esc(msg) + '</span>' : "";
     e.classList.remove("sh"); if (msg) { void e.offsetWidth; e.classList.add("sh"); }
   }
-  function done(msg) { H.modal.close(); save(); draw(); if (msg) H.toast(msg); }
+  function mclose(after) {   /* #324 ⑩ 닫을 땐 더 빠르게 0.16초(온보딩북 창만) */
+    var wrap = d.getElementById("modal"), box = d.getElementById("modalBox");
+    if (H.reduce || !box || !box.classList.contains("oa-m") || wrap.hidden) { H.modal.close(); if (after) after(); return; }
+    wrap.classList.add("oa-out"); setTimeout(function () { wrap.classList.remove("oa-out"); H.modal.close(); if (after) after(); }, 160);
+  }
+  var mBound = false;
+  function bindClose() {
+    if (mBound) return; mBound = true;
+    var wrap = d.getElementById("modal");
+    wrap.addEventListener("click", function (e) { var box = d.getElementById("modalBox"); if (!box.classList.contains("oa-m") || wrap.classList.contains("oa-out")) return; if (e.target === wrap || e.target.closest("[data-close]")) { e.stopImmediatePropagation(); mclose(); } }, true);
+    w.addEventListener("keydown", function (e) { var box = d.getElementById("modalBox"); if (e.key === "Escape" && !wrap.hidden && box.classList.contains("oa-m")) { e.preventDefault(); e.stopImmediatePropagation(); mclose(); } }, true);
+  }
+  function done(msg) { mclose(); save(); draw(); if (msg) H.toast(msg); }
 
   function teamAdd() {
     if (!master()) return H.toast("팀은 마스터만 추가할 수 있어요");
@@ -360,14 +372,14 @@
   function edLoad() {
     if (w.OBEdit) return Promise.resolve();
     return EDL || (EDL = new Promise(function (ok, no) {
-      ["assets/onboard.css?v=20261211h", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
+      ["assets/onboard.css?v=20261211i", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
       var sc = d.createElement("script"); sc.src = "assets/ob-edit.js?v=" + SELF_V; sc.onload = ok; sc.onerror = function () { EDL = null; no(new Error("load")); }; d.head.appendChild(sc);
     }));
   }
   function edApi() {
     return { M: M, H: H, save: save, touch: touch, status: status, teamOf: teamOf, groupOf: groupOf, docsIn: docsIn, place: place, sorted: sorted, master: master, when: when,
       ownerField: ownerField, ownerWire: ownerWire, telFix: telFix, myTeam: myTeam, uid: uid, now: now, me: me, partOf: partOf,
-      back: function () { ST.flash = ""; draw(); w.scrollTo(0, 0); } };
+      back: function (flash) { ST.flash = flash || ""; draw(); if (!flash) w.scrollTo(0, 0); } };
   }
   function openEditor(x, teamId) {
     V.innerHTML = '<div class="oa-wait">편집 화면 불러오는 중…</div>';

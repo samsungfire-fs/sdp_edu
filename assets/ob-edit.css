@@ -278,3 +278,27 @@ body.oe-pvon{overflow:hidden}
   .oe-pvb{grid-column:1 / -1;justify-self:stretch}
   .oe-pvb .ob-btn{flex:1;justify-content:center}
 }
+
+/* ===== #324 움직임(OB-Motion) — 편집 화면 ===== */
+/* ⑭ 썸네일 끌기 */
+.oe-tw{transition:transform .26s cubic-bezier(.16,1,.3,1)}
+.oe-tw.lift{transition:none;z-index:3}
+.oe-tw.lift .oe-tbtn{box-shadow:0 0 0 2.5px var(--ac),0 18px 36px -12px rgba(11,16,48,.45)}
+body.oe-thdrag,body.oe-thdrag *{cursor:grabbing !important;user-select:none}
+.oe-tbtn{cursor:grab}
+/* ⑮ 저장 표시: 쓰는 동안 주황 점이 숨 쉬듯(1초 주기) · 저장되면 초록 점 0.2초 후 사라짐 */
+@keyframes oePulse{0%{box-shadow:0 0 0 2px var(--k-bg,var(--s2)),0 0 0 2px rgba(245,165,36,.55)}70%{box-shadow:0 0 0 2px var(--k-bg,var(--s2)),0 0 0 7px rgba(245,165,36,0)}100%{box-shadow:0 0 0 2px var(--k-bg,var(--s2)),0 0 0 2px rgba(245,165,36,0)}}
+.oe-save.st-dirty .dot{animation:oePulse 1s ease-out infinite}
+@keyframes oeSaved{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
+.oe-save.st-saved.just .dot{background:#18A058;animation:oeSaved 1.4s ease both}
+/* ⑯ 버튼 2px 뜨고 그림자 · 누르면 0.97배 / 목록 줄 바탕이 차오르고 3px 안으로 */
+.oe .ob-btn,.oe-save,.oe-back,.oe-padd,.oe-dnewg{transition:background .16s ease,transform .16s cubic-bezier(.16,1,.3,1),box-shadow .16s ease,color .16s ease}
+.oe-dib span{transition:transform .16s cubic-bezier(.16,1,.3,1)}
+@media (hover:hover) and (pointer:fine){
+  .oe .ob-btn:not(:disabled):hover,.oe-save:not(:disabled):hover,.oe-back:hover,.oe-padd:hover,.oe-dnewg:hover{transform:translateY(-2px);box-shadow:0 8px 18px -10px rgba(11,16,48,.35)}
+  .oe-save:not(:disabled):hover{box-shadow:inset 0 0 0 1.5px var(--ln2),0 8px 18px -10px rgba(11,16,48,.35)}
+  .oe-back:hover{box-shadow:inset 0 0 0 1.5px var(--ln2),0 8px 18px -10px rgba(11,16,48,.35)}
+  .oe .ob-btn:not(:disabled):active,.oe-save:not(:disabled):active,.oe-back:active,.oe-padd:active,.oe-dnewg:active{transform:scale(.97);transition-duration:.12s}
+  .oe-di:hover .oe-dib span{transform:translateX(3px)}
+}
+@media (prefers-reduced-motion:reduce){ .oe-tw,.oe-save .dot,.oe-dib span{transition:none !important;animation:none !important} .oe-save.st-saved.just .dot{opacity:0} }

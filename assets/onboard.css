@@ -101,7 +101,6 @@ body .ob-gh .gc{font-size:12.5px;font-weight:400 !important;color:var(--t3)}
 .ob-gh.cur{color:var(--act)}
 .ob-sub{list-style:none;margin:2px 0 8px 21px;padding:0 0 0 12px;box-shadow:inset 1.5px 0 0 var(--ln);display:flex;flex-direction:column;gap:1px}
 .ob-grp[data-open="false"] .ob-sub{display:none}
-.ob-grp.anim .ob-sub{animation:obIn 260ms var(--ease)}
 .ob-si{display:flex;gap:6px;align-items:baseline;padding:9px 10px;border-radius:10px;color:var(--t2);text-decoration:none;font-size:15px;line-height:1.4}
 .ob-si:hover{background:var(--s2);color:var(--t1)}
 .ob-si .no{flex:none;color:var(--t3);font-variant-numeric:tabular-nums}
@@ -223,7 +222,12 @@ body .ob-nomatch b{font-weight:800}
 /* ① 처음 들어올 때(한 번) */
 #obView.ob-intro .ob-gh,#obView.ob-intro .ob-si{animation:obIn .56s var(--ez) both;animation-delay:calc(120ms + var(--i,0) * 38ms)}
 #obView.ob-intro .ob-ind{animation:obFade .56s var(--ez) both;animation-delay:calc(120ms + var(--i,0) * 38ms)}
-#obView.ob-intro .ob-slot:first-child .ob-sw{animation:obPageIn .9s var(--ez) .18s both}
+/* #324 ① 들어갈 때(OB-Motion 01): 화면 0.22초 · 왼쪽 목록 0.6초(왼쪽 24px에서) · 쪽 1초(아래 56px · 14° 기울기 · 0.94배 → 제자리) */
+@keyframes obStand{from{opacity:0;transform:perspective(1400px) translateY(56px) rotateX(14deg) scale(.94)}to{opacity:1;transform:perspective(1400px)}}
+@keyframes obInL{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+#obView.ob-intro{animation:obFade .22s ease both}
+#obView.ob-intro .ob-side{animation:obInL .6s var(--ez) both}
+#obView.ob-intro .ob-slot:first-child .ob-sw{transform-origin:50% 100%;animation:obStand 1s var(--ez) .18s both}
 #obView.ob-intro .ob-slot:first-child .ob-acc{transform-origin:0 50%;animation:obBand .8s var(--ez) .62s both}
 #obView.ob-intro .ob-slot:first-child .ob-dk,#obView.ob-intro .ob-slot:first-child .ob-dt,#obView.ob-intro .ob-slot:first-child .ob-dd,#obView.ob-intro .ob-slot:first-child .ob-dinfo{animation:obInk .7s var(--ez) both}
 #obView.ob-intro .ob-slot:first-child .ob-dk{animation-delay:.7s}
@@ -243,8 +247,28 @@ body .ob-nomatch b{font-weight:800}
 #obView.ob-mintro .ob-mpages .ob-sw:first-child{animation:obPageIn .85s var(--ez) .16s both}
 #obView.ob-mintro .ob-mpages .ob-sw:first-child .ob-acc{transform-origin:0 50%;animation:obBand .8s var(--ez) .55s both}
 #obView.ob-mintro .ob-mpages .ob-sw:first-child .ob-dt{animation:obInk .7s var(--ez) .7s both}
+/* #324 ② 나올 때(02): 왼쪽 목록은 왼쪽으로 · 쪽은 아래로 흐려지며 0.28초(가속 곡선) */
+@keyframes obOutL{to{opacity:0;transform:translateX(-24px)}}
+@keyframes obOutD{to{opacity:0;transform:translateY(24px);filter:blur(4px)}}
+@keyframes obGone{to{opacity:0}}
+#obView.leave{pointer-events:none;animation:obGone .28s cubic-bezier(.4,0,1,1) both}
+#obView.leave .ob-side{animation:obOutL .28s cubic-bezier(.4,0,1,1) both}
+#obView.leave .ob-vp,#obView.leave .ob-info,#obView.leave .ob-rail,#obView.leave .ob-mp{animation:obOutD .28s cubic-bezier(.4,0,1,1) both}
+/* #324 ⑤ 펼치기 · 접기(05): 줄 차례 30ms · ⑥ 검색(06): 찾은 글자 색 0.16초 · 없음 화면 0.3초 */
+.ob-grp.anim .ob-sub li{animation:obIn .32s var(--ez) both;animation-delay:calc(var(--j,0) * 30ms)}
+@keyframes obMark{from{background:transparent}}
+.ob-si mark{animation:obMark .16s ease both}
+.ob-nomatch{animation:obIn .3s var(--ez) both}
+/* #324 ⑯ 마우스 올림 · 누름: 버튼 2px 뜨고 그림자 · 누르면 0.97배 / 목록 줄 바탕이 차오르고 3px 안으로 */
+.ob-si{transition:background-color .16s ease,color .16s ease,transform .16s var(--ez)}
+@media (hover:hover) and (pointer:fine){
+  .ob .ob-btn:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 8px 18px -10px rgba(11,16,48,.35)}
+  .ob .ob-btn:not(:disabled):active{transform:scale(.97);box-shadow:none;transition-duration:.12s}
+  .ob-si:hover{transform:translateX(3px)}
+}
 @media (prefers-reduced-motion:reduce){
   .ob *,.ob *::before,.ob *::after{animation:none !important;transition:none !important}
+  #obView.leave,#obView.ob-intro{animation:none !important}
   .ob-slot.away .ob-sw{transform:none;opacity:1;filter:none}
   .ob-tip{animation:none} .bar,.ob-sideT{transition:none}
 }

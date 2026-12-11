@@ -19,9 +19,9 @@
 <style>/* #256 · #263 인트로를 할 첫 진입: 첫 그림부터 한 가지 색 — 아이폰이 앱을 켤 때 먼저 칠하는 완전 검정 #000과 같게(라이트여도) · CSS 파일보다 먼저. #302 인트로 동안(itr-bk)도 body = #000 — iOS 26은 맨 위 시계 · 배터리 띠 색을 body 바탕에서 가져옴 */html.itr-pre,html.itr-pre body,html.itr-bk,html.itr-bk body{background:#000!important}html.itr-pre body>*{visibility:hidden}</style>
 <script>/* 라이트/다크: 저장된 값(11-17 사용자: 없으면 다크가 기본)을 CSS보다 먼저 붙여 깜빡임 방지 · #256 휴대폰 위 띠 색(theme-color)도 바로 맞춤(전엔 처음에 밝은 색 #F1F3FA였음) */(function(){var t;try{t=localStorage.getItem("sdp-theme")}catch(e){}if(t!=="dark"&&t!=="light")t="dark";document.documentElement.setAttribute("data-theme",t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#07080C":"#F1F3FA")})();</script>
 <script>/* #249 · #251 첫 진입 인트로를 할 탭이면(이 탭 처음 · 움직임 줄이기 아님 · 로그인 안 됨, 또는 자동 로그인 + 홈 주소) 인트로가 덮을 때까지 화면을 까맣게 — 배너가 먼저 번쩍 보였다가 사라지지 않게 */(function(){var D=document.documentElement,on=false;try{(function(){if(sessionStorage.getItem("sc-intro")==="1")return;if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;var r=JSON.parse(localStorage.getItem("sdp-site")||"null"),n=new Date(Date.now()+324e5).toISOString().slice(0,19);if(r&&r.t&&r.k&&r.e>n){var R=new URL(".",document.baseURI).pathname,rel=decodeURIComponent(location.pathname).slice(decodeURIComponent(R).length),q=new URLSearchParams(location.search);if(!/^(all\/?)?(index\.html)?$/.test(rel)||q.get("v")||q.get("r")!=null||q.get("q")||(q.get("c")&&q.get("c")!=="all")||+q.get("page")>1)return}on=true;D.classList.add("itr-pre");var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#000000");setTimeout(function(){D.classList.remove("itr-pre");D.style.removeProperty("background")},6000)})()}catch(e){}if(!on)D.style.removeProperty("background")})();</script>
-<link rel="icon" href="assets/favicon-48.png?v=3" type="image/png" sizes="48x48">
-<link rel="icon" href="assets/favicon-32.png?v=3" type="image/png" sizes="32x32">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=3">
+<link rel="icon" href="assets/favicon-48.png?v=4" type="image/png" sizes="48x48">
+<link rel="icon" href="assets/favicon-32.png?v=4" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=4">
 <!-- #256 · #263 홈 화면 앱 시작 화면 = 인트로 첫 장면과 같은 완전 검정 #000(로고 없음, 아이폰 크기별 세로) -->
 <link rel="apple-touch-startup-image" media="screen and (device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="assets/splash-1320x2868.png?v=2">
 <link rel="apple-touch-startup-image" media="screen and (device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="assets/splash-1290x2796.png?v=2">
@@ -652,8 +652,8 @@
   function obLoad(){
     if (window.OBView) return Promise.resolve();
     return OB_LOAD || (OB_LOAD = new Promise(function(ok, no){
-      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = ROOT + "assets/onboard.css?v=20261211h"; document.head.appendChild(l);
-      var sc = document.createElement("script"); sc.src = ROOT + "assets/onboard.js?v=20261211h"; sc.onload = function(){ ok(); }; sc.onerror = function(){ OB_LOAD = null; no(); }; document.head.appendChild(sc);
+      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = ROOT + "assets/onboard.css?v=20261211i"; document.head.appendChild(l);
+      var sc = document.createElement("script"); sc.src = ROOT + "assets/onboard.js?v=20261211i"; sc.onload = function(){ ok(); }; sc.onerror = function(){ OB_LOAD = null; no(); }; document.head.appendChild(sc);
     }).then(function(){
       OBView.init({ root: ROOT, isAdm: isAdm, reduce: REDUCE, menuUrl: menuUrl, toast: toast,
         getJson: PV ? function(u){ return /onboarding\.enc/.test(u) ? Promise.resolve({ pv: 1 }) : getJson(u); } : getJson,

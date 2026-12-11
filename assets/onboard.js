@@ -385,7 +385,8 @@
     var app = d.getElementById("app");
     if (!H.isAdm()) { leave(); return H.menuUrl("all"); }   /* #336 관리자에게만(index.html이 먼저 전체 강의로 보냄) */
     d.body.classList.add("ob-on");
-    var box = d.getElementById("obView"), fresh = !box;
+    var box = d.getElementById("obView"); if (box && box.classList.contains("leave")) { box.remove(); box = null; }
+    var fresh = !box;
     if (!box) { app.innerHTML = ""; box = d.createElement("div"); box.id = "obView"; box.className = "ob mo"; app.appendChild(box); }
     if (fresh || !ON) INTRO = true;   /* 온보딩북에 들어온 순간 한 번만 차례 등장(#316 ①) */
     /* 뒤로 · 앞으로 가기로 다른 업무 → 화면을 다시 만들지 않고 업무만 바꿈 */
@@ -590,10 +591,21 @@
     if (!ON) return;
     var t = e.target, a;
     if ((a = t.closest(".ob-gh"))) {
-      var gid = a.parentNode.dataset.g, open = a.getAttribute("aria-expanded") !== "true";
-      ST.open[gid] = open; a.setAttribute("aria-expanded", open); a.parentNode.dataset.open = open;
-      a.parentNode.classList.toggle("anim", open && !rm());
-      placeInd(false); setTimeout(function () { placeInd(false); }, 300); return;
+      var gid = a.parentNode.dataset.g, open = a.getAttribute("aria-expanded") !== "true", grp = a.parentNode, sub = grp.querySelector(".ob-sub");
+      ST.open[gid] = open; a.setAttribute("aria-expanded", open);
+      /* #324 ⑤ 높이 0 ↔ 내용 0.32초 · 줄 차례 30ms · 화살표 0.26초(CSS) · 고른 판도 같이 따라감 */
+      if (rm() || !sub || !sub.animate) { grp.dataset.open = open; placeInd(false); return; }
+      if (open) {
+        grp.dataset.open = true; grp.classList.add("anim");
+        Array.prototype.forEach.call(sub.children, function (li, j) { li.style.setProperty("--j", j); });
+        var h = sub.offsetHeight; sub.style.overflow = "hidden";
+        sub.animate([{ height: "0px", marginBottom: "0px" }, { height: h + "px" }], { duration: 320, easing: "cubic-bezier(.16,1,.3,1)" }).onfinish = function () { sub.style.overflow = ""; grp.classList.remove("anim"); placeInd(false); };
+      } else {
+        grp.classList.remove("anim"); sub.style.overflow = "hidden";
+        sub.animate([{ height: sub.offsetHeight + "px", opacity: 1 }, { height: "0px", marginBottom: "0px", opacity: 0 }], { duration: 320, easing: "cubic-bezier(.16,1,.3,1)" }).onfinish = function () { grp.dataset.open = false; sub.style.overflow = ""; placeInd(false); };
+      }
+      var t0 = performance.now(); (function follow() { placeInd(false); if (performance.now() - t0 < 340) requestAnimationFrame(follow); })();
+      return;
     }
     if ((a = t.closest("[data-ob]"))) {
       e.preventDefault(); if (a.dataset.ob === ST.id && !mobile()) return;
@@ -601,9 +613,11 @@
       if (mobile()) {
         ST.id = a.dataset.ob;
         Array.prototype.forEach.call(d.querySelectorAll(".ob-si"), function (x) { x.setAttribute("aria-current", x.dataset.ob === ST.id); });
-        var box = d.getElementById("obView"); box.classList.add("ob-m-page"); w.scrollTo(0, 0); zoomable(true); tipOnce();
+        var box = d.getElementById("obView"), from = a.getBoundingClientRect(); box.classList.add("ob-m-page"); w.scrollTo(0, 0); zoomable(true); tipOnce();
         drawDoc(findDoc(ST.id));
-        if (!rm()) { box.classList.remove("ob-intro", "ob-mintro"); void box.offsetWidth; box.classList.add("ob-mintro"); clearTimeout(box._it); box._it = setTimeout(function () { box.classList.remove("ob-mintro"); }, 1700); }
+        /* #324 ⑨ 휴대폰 목록 → 쪽: 누른 줄 자리에서 쪽이 커지며 0.42초 */
+        var mp = d.getElementById("obMp");
+        if (!rm() && mp && mp.animate) { box.classList.remove("ob-intro", "ob-mintro"); var to = mp.getBoundingClientRect(), dy = from.top - to.top; mp.animate([{ opacity: 0.2, transform: "translateY(" + dy + "px) scale(.9)", transformOrigin: "50% 0" }, { opacity: 1, transform: "none", transformOrigin: "50% 0" }], { duration: 420, easing: "cubic-bezier(.16,1,.3,1)" }); }
         return;
       }
       switchDoc(a.dataset.ob); return;
@@ -616,7 +630,13 @@
     if ((a = t.closest("[data-obpdf]"))) { pdfDoc(a); return; }
     if (t.closest("[data-obback]")) {
       var bx = d.getElementById("obView"); bx.classList.remove("ob-m-page"); zoomable(false); history.pushState(null, "", url());
-      if (!rm()) { bx.classList.remove("ob-intro", "ob-mintro"); void bx.offsetWidth; bx.classList.add("ob-intro"); clearTimeout(bx._it); bx._it = setTimeout(function () { bx.classList.remove("ob-intro"); }, 1600); }
+      /* #324 ⑨ 뒤로: 쪽이 다시 그 줄로 — 목록이 0.36초에 돌아오고 그 줄이 살짝 커졌다 제자리 */
+      if (!rm()) {
+        bx.classList.remove("ob-intro", "ob-mintro");
+        var sd = bx.querySelector(".ob-side"), row = bx.querySelector('.ob-si[aria-current="true"]');
+        if (sd && sd.animate) sd.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360, easing: "cubic-bezier(.16,1,.3,1)" });
+        if (row && row.animate) { row.scrollIntoView({ block: "center" }); row.animate([{ transform: "scale(1.06)", backgroundColor: "var(--acs)" }, { transform: "none" }], { duration: 360, easing: "cubic-bezier(.16,1,.3,1)" }); }
+      }
       return;
     }
   }
@@ -713,7 +733,11 @@
   function leave() {
     leaveView();
     d.body.classList.remove("ob-on", "ob-barup");
-    var b = d.getElementById("obView"); if (b) b.remove();
+    var b = d.getElementById("obView"); if (!b) return;
+    /* #324 ② 나올 때: 다음 화면이 그려지는 동안 0.28초 흐려지며 빠짐(#app 밖으로 옮겨 두고 지움) */
+    if (rm() || b.classList.contains("leave")) { b.remove(); return; }
+    b.classList.add("leave"); d.body.appendChild(b);
+    setTimeout(function () { b.remove(); }, 300);
   }
   w.OBView = { init: function (hooks) { H = hooks; }, render: render, leave: leave, reset: function () { DATA = null; }, _st: ST };
 })(window);

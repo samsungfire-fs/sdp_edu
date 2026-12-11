@@ -227,8 +227,8 @@
   /* ---------- 고친 것 · 저장(#327) ---------- */
   var SV = { st: "saved", t: 0 };
   function saveBtn(st) {
-    SV.st = st; var b = d.getElementById("oeSave"); if (!b) return;
-    b.className = "oe-save st-" + st; b.disabled = st === "saved" || st === "saving";
+    var prev = SV.st; SV.st = st; var b = d.getElementById("oeSave"); if (!b) return;
+    b.className = "oe-save st-" + st + (st === "saved" && prev === "saving" ? " just" : ""); b.disabled = st === "saved" || st === "saving";
     var l = b.querySelector(".l"), ic = b.firstElementChild;
     if (st === "dirty") { l.textContent = "저장"; ic.outerHTML = svg(IC.ok, 16, 2.6); }
     else if (st === "saving") { l.textContent = "저장하는 중…"; ic.outerHTML = svg(IC.spin, 16, 2.6).replace('class="ob-ic"', 'class="ob-ic oe-spin"'); }
@@ -386,6 +386,7 @@
     var box = d.getElementById("oePgs"), n = flows().length; at = at == null ? (E.cur || 0) + 1 : at;
     E.doc.pages.splice(at, 0, { blocks: [], imgs: [] });
     var pw = pageEl(at, []); box.insertBefore(pw, box.children[at] || null);
+    if (!silent && !A.H.reduce && pw.animate) pw.animate([{ opacity: 0, transform: "scale(.94)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "cubic-bezier(.16,1,.3,1)" });
     sizePages(); numPages(); refreshHeadsQuick();
     if (!silent) { var f = pw.querySelector(".oe-flow"); caretIn(f.firstElementChild, false); pw.scrollIntoView({ block: "start", behavior: A.H.reduce ? "auto" : "smooth" }); E.cur = at; changed(true); }
     return pw;
@@ -747,7 +748,9 @@
     p.onkeydown = function (e) { if (e.key === "Escape") { e.preventDefault(); popClose(); btn.focus(); } };
     var f = p.querySelector("button:not([disabled])"); if (f) f.focus();
   }
-  function delDoc(x) {
+  function delDoc(x, now) {
+    var row = d.querySelector('#oeDl .oe-di[data-di="' + x.id + '"]');
+    if (!now && row && row.animate && !A.H.reduce) { row.style.overflow = "hidden"; row.animate([{ transform: "none", opacity: 1, height: row.offsetHeight + "px" }, { transform: "translateX(24px)", opacity: 0, height: "0px" }], { duration: 260, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }).onfinish = function () { delDoc(x, true); }; return; }
     var gid = x.gid, cur = x === E.doc;
     A.M.docs = A.M.docs.filter(function (z) { return z !== x; });
     A.docsIn(gid).forEach(function (z, i) { z.no = i + 1; });
@@ -848,7 +851,10 @@
         '<div class="oe-pvs"><div class="oe-pvf pc" id="oePvF"><div class="oe-pvbar"><i></i><i></i><i></i><span>' + svg(IC.lock, 12, 2.4) + '교육 자료실 › 온보딩북 › ' + esc(E.doc.title || "") + '</span></div><div class="oe-pvwin"><iframe title="자료실 미리 보기" id="oePvI" src="' + src + '"></iframe></div></div></div>' +
         '<p class="oe-pvn">Esc를 누르면 닫혀요</p>';
       d.body.appendChild(ov); d.body.classList.add("oe-pvon");
-      var fr = ov.querySelector("#oePvF"), ifr = ov.querySelector("iframe");
+      var fr = ov.querySelector("#oePvF"), ifr = ov.querySelector("iframe"), btn = d.querySelector('[data-oe="pv"]');
+      /* #324 ⑬ 버튼 자리에서 창이 커지며 화면을 덮음 0.5초 · 닫으면 버튼으로 0.32초 */
+      function fromBtn() { var r = btn && btn.getBoundingClientRect(); if (!r || !r.width) return null; var vw = innerWidth, vh = innerHeight; return "translate(" + (r.left + r.width / 2 - vw / 2) + "px," + (r.top + r.height / 2 - vh / 2) + "px) scale(" + Math.max(.05, r.width / vw) + "," + Math.max(.03, r.height / vh) + ")"; }
+      var t0 = fromBtn(); if (t0 && !A.H.reduce && ov.animate) ov.animate([{ transform: t0, opacity: 0, borderRadius: "40px" }, { transform: "none", opacity: 1, borderRadius: "0px" }], { duration: 500, easing: "cubic-bezier(.16,1,.3,1)" });
       function fit() {
         var ph = fr.classList.contains("ph"), W = ph ? 390 : 1296, Hh = ph ? 844 : 810, sv = ov.querySelector(".oe-pvs");
         var k = Math.min(1, (sv.clientWidth - 48) / W, (sv.clientHeight - (ph ? 24 : 60)) / Hh);
@@ -856,8 +862,15 @@
         var win = ov.querySelector(".oe-pvwin"); win.style.width = W * k + "px"; win.style.height = Hh * k + "px";
       }
       fit(); w.addEventListener("resize", fit);
-      ov.querySelector(".oe-seg").addEventListener("click", function (e) { var b = e.target.closest("[data-pvm]"); if (!b) return; ov.querySelectorAll("[data-pvm]").forEach(function (x) { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", x === b); }); fr.className = "oe-pvf " + b.dataset.pvm; fit(); ifr.src = src; });
-      function close() { w.removeEventListener("resize", fit); d.removeEventListener("keydown", key, true); ov.remove(); d.body.classList.remove("oe-pvon"); var f = flows()[E.cur || 0]; if (f) f.focus({ preventScroll: true }); }
+      ov.querySelector(".oe-seg").addEventListener("click", function (e) { var b = e.target.closest("[data-pvm]"); if (!b) return; ov.querySelectorAll("[data-pvm]").forEach(function (x) { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", x === b); }); fr.className = "oe-pvf " + b.dataset.pvm; fit(); ifr.src = src;
+        if (!A.H.reduce && fr.animate) fr.animate([{ opacity: 0, transform: "translateY(18px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 700, easing: "cubic-bezier(.16,1,.3,1)" }); });   /* 기기 바꿈 0.7초 */
+      var shut = false;
+      function close() {
+        if (shut) return; shut = true; w.removeEventListener("resize", fit); d.removeEventListener("keydown", key, true);
+        var end = function () { ov.remove(); d.body.classList.remove("oe-pvon"); var f = flows()[E.cur || 0]; if (f) f.focus({ preventScroll: true }); };
+        var t1 = fromBtn(); if (!t1 || A.H.reduce || !ov.animate) return end();
+        ov.style.pointerEvents = "none"; ov.animate([{ transform: "none", opacity: 1 }, { transform: t1, opacity: 0, borderRadius: "40px" }], { duration: 320, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }).onfinish = end;
+      }
       function key(e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } }
       d.addEventListener("keydown", key, true);
       ov.querySelector("[data-pvx]").addEventListener("click", close);
@@ -884,7 +897,7 @@
   /* ---------- 나가기 ---------- */
   function close(force) {
     if (!E) return;
-    var go = function () { if (dropBlank(E.doc)) A.save(); teardown(); A.back(); };
+    var go = function () { var fl = E.fresh === E.doc.id ? E.doc.id : ""; if (dropBlank(E.doc)) { A.save(); fl = ""; } teardown(); A.back(fl); };
     if (force) return go();
     doSave().then(function (ok) {
       if (ok) return go();
@@ -922,7 +935,33 @@
     if (!E.naming) { var f0 = flows()[0]; if (f0 && !(f0.textContent || "").trim()) { var first = f0.querySelector(".ob-h,.ob-p,li,td,th") || f0; caretIn(first, false); } }
     if (anim !== "swap") w.scrollTo(0, 0);
   }
+  /* #324 ⑭ 쪽 목록 썸네일을 끌어 순서 바꾸기: 들고 있는 동안 그림자 + 1.03배, 다른 쪽은 0.26초에 자리를 비킴 */
+  function thumbDrag(e) {
+    var tw = e.target.closest && e.target.closest(".oe-tw"); if (!tw || e.button !== 0 || e.target.closest(".oe-tact")) return;
+    var list = Array.prototype.slice.call(d.querySelectorAll("#oeTh .oe-tw")); if (list.length < 2) return;
+    var i = list.indexOf(tw), y0 = e.clientY, x0 = e.clientX, on = false, j = i, rects = list.map(function (x) { return x.getBoundingClientRect(); }), step = list.length > 1 ? rects[1].top - rects[0].top : 0;
+    function mv(ev) {
+      var dy = ev.clientY - y0, dx = ev.clientX - x0;
+      if (!on) { if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return; on = true; tw.classList.add("lift"); d.body.classList.add("oe-thdrag"); }
+      ev.preventDefault();
+      tw.style.transform = "translateY(" + dy + "px) scale(1.03)";
+      var mid = rects[i].top + rects[i].height / 2 + dy; j = 0;
+      rects.forEach(function (r, k) { if (k !== i && mid > r.top + r.height / 2) j++; });
+      list.forEach(function (x, k) { if (k === i) return; var sh = (i < j && k > i && k <= j) ? -step : (i > j && k >= j && k < i) ? step : 0; x.style.transform = sh ? "translateY(" + sh + "px)" : ""; });
+    }
+    function up() {
+      w.removeEventListener("pointermove", mv); w.removeEventListener("pointerup", up); w.removeEventListener("pointercancel", up);
+      d.body.classList.remove("oe-thdrag");
+      if (!on) return;
+      E.dragJust = Date.now(); list.forEach(function (x) { x.style.transform = ""; x.classList.remove("lift"); });
+      if (j === i) return;
+      flush(); var P = E.doc.pages, pg = P.splice(i, 1)[0]; P.splice(j, 0, pg); drawPages(); E.cur = j; drawThumbs(); changed(true);
+      var pw = d.querySelectorAll("#oePgs .oe-pw")[j]; if (pw) pw.scrollIntoView({ block: "start", behavior: A.H.reduce ? "auto" : "smooth" });
+    }
+    w.addEventListener("pointermove", mv, { passive: false }); w.addEventListener("pointerup", up); w.addEventListener("pointercancel", up);
+  }
   function wire(ed) {
+    ed.addEventListener("pointerdown", thumbDrag);
     ed.addEventListener("mousedown", function (e) {
       if (e.target.closest("#oeTb button, #oeTT button")) e.preventDefault();   /* 누르는 동안 글 칸 커서를 그대로 */
       if (colDrag(e)) return;
@@ -944,6 +983,7 @@
       if (a === "gnew") { E.gNew = true; E.dq = ""; drawDocs(); return; }
       if (a === "dmore") { var pp = d.getElementById("oePop"); if (!pp.hidden && pp.classList.contains("dm") && E.dmFor === b.dataset.di) { popClose(); return; } E.dmFor = b.dataset.di; return dmore(b); }
       if (a === "dlt") { var dl = d.getElementById("oeDl"); E.dlOpen = !dl.classList.contains("open"); dl.classList.toggle("open", E.dlOpen); b.setAttribute("aria-expanded", E.dlOpen); return; }
+      if (a === "pgo" && E.dragJust && Date.now() - E.dragJust < 400) return;
       if (a === "pgo") { var pw = d.querySelectorAll("#oePgs .oe-pw")[i]; if (pw) { pw.scrollIntoView({ block: "start", behavior: A.H.reduce ? "auto" : "smooth" }); E.cur = i; var fl = pw.querySelector(".oe-flow"); caretIn(fl.firstElementChild || fl, false); } return; }
       if (a === "pup" || a === "pdn") {
         flush(); var j = a === "pup" ? i - 1 : i + 1, P = E.doc.pages, z = P[i]; P[i] = P[j]; P[j] = z; drawPages(); E.cur = j; drawThumbs(); changed(true); return;
