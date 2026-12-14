@@ -1612,8 +1612,11 @@
   var etT = 0;
   function edTourSoon() {
     clearTimeout(etT); if (!w.OBTour || !E || !E.doc || E.fresh !== E.doc.id || w.OBTour.isOn()) return;
-    var sab = ((A.H.who && A.H.who()) || {}).sabun || ""; if (w.OBTour.seen("editor", sab)) return;
-    etT = setTimeout(function () { edTour(sab); }, 900);
+    var sab = ((A.H.who && A.H.who()) || {}).sabun || "", doc0 = E.doc;
+    (A.tourReady ? A.tourReady() : Promise.resolve()).then(function () {
+      if (!E || E.doc !== doc0 || w.OBTour.seen("editor", sab)) return;
+      clearTimeout(etT); etT = setTimeout(function () { if (E && E.doc === doc0) edTour(sab); }, 900);
+    });
   }
   function edTour(sab) {
     if (!w.OBTour || !E || !E.doc) return;

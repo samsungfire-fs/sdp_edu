@@ -393,7 +393,14 @@
   }
   /* #363 ④ 관리자 목록 가이드 4단계(세부 업무 0개면 2 · 3 건너뜀) — 처음 열었을 때 한 번 · ⓘ = 다시 보기 */
   var tourT = 0;
-  function tourSoon() { clearTimeout(tourT); if (!w.OBTour || isCeo() || ST.noOrg || w.OBTour.isOn()) return; if (w.OBTour.seen("list", (H.who() || {}).sabun || "")) return; tourT = setTimeout(function () { if (V && !V.hidden && V.querySelector("#obAdm") && !d.querySelector("#modalBox .oa-mw") && !(w.OBEdit && w.OBEdit.isOpen())) listTour(false); }, 700); }
+  var TOURP = null;
+  function tourRemote() {   /* 계정(사번)으로 본 기록 — 창구에서 한 번 받아 둠(창구가 v57 전이거나 안 되면 이 브라우저 기록만) */
+    if (!TOURP) TOURP = (H.gate ? H.gate("tourGet", {}) : Promise.resolve(null)).then(function (r) {
+      if (w.OBTour && r && r.ok) w.OBTour.remote(r.seen || {}, function (n) { try { H.gate("tourSet", { name: n }).catch(function () {}); } catch (e) {} });
+    }, function () {});
+    return TOURP;
+  }
+  function tourSoon() { clearTimeout(tourT); if (!w.OBTour || isCeo() || ST.noOrg || w.OBTour.isOn()) return; tourRemote().then(function () { if (w.OBTour.seen("list", (H.who() || {}).sabun || "")) return; clearTimeout(tourT); tourT = setTimeout(function () { if (V && !V.hidden && V.querySelector("#obAdm") && !d.querySelector("#modalBox .oa-mw") && !(w.OBEdit && w.OBEdit.isOpen())) listTour(false); }, 700); }); }
   function listTour(again) {
     if (!w.OBTour || !V) return;
     var q = function (sel) { return function () { return V.querySelector(sel); }; }, none = function () { return !V.querySelector('[data-oa="edit"]'); };
@@ -579,7 +586,7 @@
       ownerField: ownerField, ownerWire: ownerWire, telFix: telFix, myTeam: function () { return ensureMyTeam() && myTeam(); }, uid: uid, now: now, me: me, partOf: partOf,
       keepOrig: keepOrig, imgFetch: function (path) { return H.repoRead ? H.repoRead(path).then(function (f) { if (!f) throw new Error("noimg"); return JSON.parse(f.text); }) : Promise.reject(new Error("norepo")); }, people: people, peopleNow: function () { return PEOPLE; }, roster: roster, partHtml: partHtml, isShut: isShut, setShut: setShut, RANKS: RANKS,
       back: function (flash) { ST.flash = flash || ""; draw(); if (!flash) w.scrollTo(0, 0); refresh().then(function () { if (V && !V.hidden && !(w.OBEdit && w.OBEdit.isOpen()) && !d.querySelector("#modalBox .oa-mw")) draw(); }); },
-      pvOver: function (o) { PVOVER = o || null; },
+      pvOver: function (o) { PVOVER = o || null; }, tourReady: function () { return tourRemote(); },
       rankOf: function (nm) { var p = (PEOPLE || []).filter(function (z) { return z.name === nm; })[0]; return p ? p.rank : "프로"; } };
   }
   function openEditor(x, teamId) {
@@ -700,8 +707,10 @@
   function rm() { return w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches; }
   function mob() { return innerWidth <= 900; }
   function key(name, sabun) { return "sc-ob-tour:" + name + ":" + (sabun || ""); }
-  function seen(name, sabun) { try { return !!localStorage.getItem(key(name, sabun)); } catch (e) { return false; } }
-  function mark(name, sabun) { try { localStorage.setItem(key(name, sabun), "1"); } catch (e) {} }
+  /* 사용자 12-14 16:31 '가이드를 본 건 계정으로 기억' — 창구(사번별) 기록 + 이 브라우저 */
+  var REMOTE = {}, SAVER = null;
+  function seen(name, sabun) { if (REMOTE[name]) return true; try { return !!localStorage.getItem(key(name, sabun)); } catch (e) { return false; } }
+  function mark(name, sabun) { try { localStorage.setItem(key(name, sabun), "1"); } catch (e) {} if (!REMOTE[name] && SAVER) SAVER(name); REMOTE[name] = 1; }
   var ARROW = '<svg viewBox="0 0 60 60" width="60" height="60" aria-hidden="true"><path d="M8 30h34M30 14l16 16-16 16" fill="none" stroke="#10131F" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 30h34M30 14l16 16-16 16" fill="none" stroke="#FFD84D" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function start(name, steps, opt) {
     opt = opt || {}; stop(true); var op = d.getElementById("obtPill"); if (op) op.remove();
@@ -790,5 +799,5 @@
     b.addEventListener("click", function () { b.remove(); if (T.opt.again) T.opt.again(); });
     d.body.appendChild(b); setTimeout(function () { if (b.isConnected) { b.classList.add("bye"); setTimeout(function () { b.remove(); }, 300); } }, 5000);
   }
-  w.OBTour = { start: start, seen: seen, stop: function () { stop(true); }, isOn: function () { return !!CUR; } };
+  w.OBTour = { remote: function (m, saver) { REMOTE = m || {}; SAVER = saver || null; }, start: start, seen: seen, stop: function () { stop(true); }, isOn: function () { return !!CUR; } };
 })(window);
