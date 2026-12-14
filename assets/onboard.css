@@ -71,7 +71,8 @@ body .ob-page .ob-dinfo .v.n, body .ob-page .ob-dinfo .ob-ext{font-weight:400 !i
 .ob-shim{visibility:hidden;pointer-events:none}
 
 /* ===== 자료실 보기 화면 ===== */
-body.ob-on .hero, body.ob-on #app > :not(#obView), body.ob-on .foot{display:none}
+body.ob-on:not(.ob-hold) .hero, body.ob-on .foot{display:none}   /* #375 ② 들어갈 때 0.24초는 배너 그대로(온보딩북이 덮는 동안) */
+body.ob-on #app{visibility:hidden}
 html:has(body.ob-on), body.ob-on{overflow:hidden}
 .bar{transition:transform 320ms cubic-bezier(0.23,1,0.32,1)}
 body.ob-on .bar{transition:box-shadow .24s ease}
@@ -346,3 +347,63 @@ body .ob-tl .tme{font-weight:800 !important}
 .ob-tg .tgme{margin-left:auto;font-size:11px;color:#003CDC;white-space:nowrap}
 body .ob-tg .tgme{font-weight:400 !important}
 @media print and (monochrome){ .ob-tl li.cur{background:#EEEEEE;box-shadow:inset 5px 0 0 #333,inset 0 0 0 1px #999} .ob-tl .tme{background:#000} }
+/* #365 ① 1쪽 정보 표: 줄이 높아져도 모든 칸 글을 세로 가운데 · 담당자 칸은 사람마다 한 줄(사이 3px) */
+.ob-dinfo > span{display:flex;align-items:center;gap:4px}
+.ob-dinfo > .v:has(.ob-ow),.ob-dinfo > .v.oe-own{flex-direction:column;align-items:flex-start;justify-content:center;gap:3px}
+.ob-dinfo .v .ob-ow + .ob-ow{margin-top:0}
+
+/* #372 ⑤ 온보딩북 — 낱말 중간에서 줄 안 바뀜(자료실 · 편집 · 인쇄 같은 규칙) */
+#obView,.ob-page{word-break:keep-all;overflow-wrap:break-word}
+
+/* #366 ② 글자 색(파랑 · 빨강 — 검정은 기본) · 형광펜(노랑) — 인쇄 · PDF도 그 색 그대로 */
+.ob-page .tc-b{color:#003CDC}
+.ob-page .tc-r{color:#D92D20}
+.ob-page .hl{background:#FFE76A;color:#1A1D29}
+.ob-page .hl.tc-b,.ob-page .hl .tc-b{color:#003CDC}.ob-page .hl.tc-r,.ob-page .hl .tc-r{color:#D92D20}
+.ob-page .tc-b,.ob-page .tc-r,.ob-page .hl{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@media screen{
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .tc-b{color:#8FAEFF}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .tc-r{color:#FF8A80}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .hl,[data-theme="dark"] body > :not(#obPrint) .ob-page .hl *{color:#1A1D29}
+}
+/* #377 ① 자료실 파트 고르기 — 높이 44 · 옅은 파랑 · 팀 아이콘 + 파트 이름 + 회색 'N개 파트' + ⌄ */
+.ob-psw{position:relative}
+.ob-psel{display:flex;align-items:center;gap:8px;width:100%;height:44px;padding:0 12px;border:0;border-radius:12px;background:#EAF0FF;color:#0A2FA8;font:inherit;font-size:15px;cursor:pointer;text-align:left;transition:background .16s ease}
+.ob-psel:hover{background:#DFE8FF}
+.ob-psel .pi{display:flex;color:#003CDC}
+.ob-psel .pn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body .ob-psel .pn{font-weight:800 !important}
+.ob-psel .pc{font-size:12.5px;color:#6B7594;white-space:nowrap}
+.ob-psel .cv{display:flex;color:#4B5A86;transition:transform .2s ease}
+.ob-psel[aria-expanded="true"] .cv{transform:rotate(180deg)}
+[data-theme="dark"] .ob-psel{background:#1A2550;color:#DCE5FF}
+[data-theme="dark"] .ob-psel:hover{background:#22305F}
+[data-theme="dark"] .ob-psel .pi{color:#8FAEFF}
+[data-theme="dark"] .ob-psel .pc{color:#9AA6C8}
+.ob-pmenu{position:absolute;left:0;right:0;top:50px;z-index:30;display:flex;flex-direction:column;padding:6px;border-radius:14px;background:var(--s1,#fff);box-shadow:0 0 0 1px rgba(10,20,60,.1),0 18px 40px -12px rgba(10,20,60,.35);max-height:60vh;overflow-y:auto;animation:obPm .18s cubic-bezier(.23,1,.32,1) both}
+@keyframes obPm{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.ob-pm{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:var(--t1,#1A1D29);font:inherit;font-size:14.5px;text-align:left;cursor:pointer}
+.ob-pm:hover,.ob-pm:focus-visible{background:var(--s2,#F1F3F8);outline:none}
+.ob-pm .pn{flex:1;min-width:0}
+.ob-pm .pc{font-size:12px;color:var(--t3,#8A90A6)}
+.ob-pm.on{color:#003CDC}
+body .ob-pm.on .pn{font-weight:800 !important}
+[data-theme="dark"] .ob-pmenu{background:#171C30;box-shadow:0 0 0 1px #2A3150,0 18px 40px -12px rgba(0,0,0,.7)}
+[data-theme="dark"] .ob-pm.on{color:#8FAEFF}
+@media (prefers-reduced-motion:reduce){ .ob-pmenu{animation:none} }
+
+/* #380 큰 업무마다 목차 — 지금 큰 업무 묶음 전체 강조(둘레 1.5px #003CDC · 바탕 #EDF2FF · 제목 줄 파랑 바탕 흰 글자 + '지금 이 업무' 칩) */
+.ob-tgrp{margin-top:20px;break-inside:auto}
+.ob-tgrp .ob-tg{margin-top:0}
+.ob-tgrp.cur{border:1.5px solid #003CDC;border-radius:8px;background:#EDF2FF;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ob-tgrp.cur .ob-tg{background:#003CDC;color:#FFFFFF;border-bottom:0;padding:9px 12px 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ob-tg .tnow{display:inline-flex;align-items:center;height:20px;padding:0 7px;margin-left:auto;border-radius:5px;background:#FFFFFF;color:#003CDC;font-size:11px;white-space:nowrap}
+body .ob-tg .tnow{font-weight:800 !important}
+.ob-tgrp.cur .ob-tl li{border-bottom-color:#C9D6FA;padding-left:30px}
+.ob-tgrp.cur .ob-tl li:last-child{border-bottom:0}
+.ob-tgrp.cur .ob-tl .tno,.ob-tgrp.cur .ob-tl .tpg,.ob-tgrp.cur .ob-tl .tteam{color:#003CDC}
+body .ob-tgrp.cur .ob-tl li,body .ob-tgrp.cur .ob-tl li span{font-weight:800 !important}
+.ob-tgrp.cur .ob-tl .tdots{border-bottom-color:#9DB4F5}
+.ob-tl .tpg{font-size:12.5px;color:#1A1D29;white-space:nowrap;font-variant-numeric:tabular-nums;flex:none}
+.ob-tl .tteam{width:92px;flex:none;text-align:right}
+@media print and (monochrome){ .ob-tgrp.cur{border-color:#333;background:#EEEEEE} .ob-tgrp.cur .ob-tg{background:#333} .ob-tg .tnow{color:#000} .ob-tgrp.cur .ob-tl .tno,.ob-tgrp.cur .ob-tl .tpg,.ob-tgrp.cur .ob-tl .tteam{color:#000} }

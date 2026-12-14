@@ -2860,8 +2860,8 @@
       }
     }
     function enterWith(r, keep){
-      adminSes = { sid: r.sid || (sidGet() || {}).sid, sabun: r.sabun, name: r.name, master: !!r.master, exp: r.exp, keep: !!keep, org: r.org || "", keepRule: r.keepRule };
-      sidSet({ sid: adminSes.sid, exp: r.exp, keep: !!keep, p: { sabun: r.sabun, name: r.name, master: !!r.master, org: r.org || "", keepRule: r.keepRule } }, keep);
+      adminSes = { sid: r.sid || (sidGet() || {}).sid, sabun: r.sabun, name: r.name, master: !!r.master, exp: r.exp, keep: !!keep, org: r.org || "", keepRule: r.keepRule, obOnly: !!r.obOnly };
+      sidSet({ sid: adminSes.sid, exp: r.exp, keep: !!keep, p: { sabun: r.sabun, name: r.name, master: !!r.master, org: r.org || "", keepRule: r.keepRule, obOnly: !!r.obOnly } }, keep);
       if (GATE_URL) LS.set("sdp-gate-url", GATE_URL);
       keepSession(r.secrets.ghToken, r.secrets.apiKey, false); setDKey(r.secrets.dataKey);
       useTheme(r.theme);
@@ -2870,12 +2870,15 @@
     /* 계정마다 마지막에 고른 라이트/다크 기억 (사용자 요청 11-11): 로그인하면 그 계정 값으로, 바꾸면 사번 목록에 저장 */
     var themeSent = "";
     function useTheme(t){
-      if (t === "dark" || t === "light"){ themeSent = t; if (Theme.cur() !== t) Theme.set(t, null, $("thSw")); return; }
+      var obBoot = document.documentElement.hasAttribute("data-obt");   /* 온보딩북 주소로 바로 열려 아직 온보딩북 테마인 동안 */
+      if (t === "dark" || t === "light"){ themeSent = t; if (SC.obThemeKeep && SC.obThemeKeep(t)) return; if (obBoot){ try { localStorage.setItem(SC.THEME_KEY, t); } catch (e) {} return; } if (Theme.cur() !== t) Theme.set(t, null, $("thSw")); return; }
       var sid = adminSes ? adminSes.sid : pending ? pending.sid : "";      // 아직 저장된 값이 없으면 지금 모드를 그 계정 값으로
-      themeSent = Theme.cur(); if (sid) gateFetch({ action:"adminTheme", sid: sid, theme: themeSent }).catch(function(){ themeSent = ""; });
+      var st0 = ""; try { st0 = localStorage.getItem(SC.THEME_KEY) || ""; } catch (e) {}
+      themeSent = SC.obTheme && SC.obTheme.on && SC.obTheme.prev ? SC.obTheme.prev : obBoot ? (st0 === "light" ? "light" : "dark") : Theme.cur(); if (sid) gateFetch({ action:"adminTheme", sid: sid, theme: themeSent }).catch(function(){ themeSent = ""; });
     }
     if (window.MutationObserver) new MutationObserver(function(){
       var t = Theme.cur(), sid = adminSes ? adminSes.sid : pending ? pending.sid : "";
+      if (SC.obTheme && SC.obTheme.on) return;   /* #379 온보딩북 테마는 계정에 저장하지 않음 */
       if (!sid || !GATE_URL || t === themeSent) return;
       themeSent = t; gateFetch({ action:"adminTheme", sid: sid, theme: t }).catch(function(){ themeSent = ""; });
     }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -2933,15 +2936,15 @@
       if (saved.exp && String(saved.exp).slice(0, 19) <= kstNow()) return false;
       GATE_URL = url; gateInfo = { ok:true, hasSecrets:true };
       var p = saved.p, ready = !!(token && DKEY);
-      adminSes = { sid: saved.sid, sabun: p.sabun, name: p.name, master: !!p.master, exp: saved.exp, keep: !!saved.keep, org: p.org || "", keepRule: p.keepRule };
+      adminSes = { sid: saved.sid, sabun: p.sabun, name: p.name, master: !!p.master, exp: saved.exp, keep: !!saved.keep, org: p.org || "", keepRule: p.keepRule, obOnly: !!p.obOnly };
       /* 11-12 새로고침 바로: 저장된 로그인이 있으면 '확인 중' 화면 없이 바로 들어가고, 확인은 뒤에서.
          새 탭이라 열쇠(토큰 · 데이터 열쇠)가 아직 없으면 화면만 먼저 열고 확인이 끝나는 대로 목록을 불러옴 */
       enterApp(!ready);
       gateFetch({ action:"adminSession", sid: saved.sid }).then(function(r){
         if (r.ok && !r.must && !ready && r.secrets){ keepSession(r.secrets.ghToken, r.secrets.apiKey, false); setDKey(r.secrets.dataKey); ready = true; load(); }
         if (r.ok && !r.must){
-          adminSes.master = !!r.master; adminSes.name = r.name; adminSes.org = r.org || ""; adminSes.exp = r.exp; adminSes.keepRule = r.keepRule;
-          sidSet({ sid: saved.sid, exp: r.exp, keep: !!saved.keep, p: { sabun: r.sabun, name: r.name, master: !!r.master, org: r.org || "", keepRule: r.keepRule } }, !!saved.keep);
+          adminSes.master = !!r.master; adminSes.name = r.name; adminSes.org = r.org || ""; adminSes.exp = r.exp; adminSes.keepRule = r.keepRule; adminSes.obOnly = !!r.obOnly;
+          sidSet({ sid: saved.sid, exp: r.exp, keep: !!saved.keep, p: { sabun: r.sabun, name: r.name, master: !!r.master, org: r.org || "", keepRule: r.keepRule, obOnly: !!r.obOnly } }, !!saved.keep);
           if (r.secrets && r.secrets.ghToken && r.secrets.ghToken !== token) keepSession(r.secrets.ghToken, r.secrets.apiKey, false);
           if (r.secrets && r.secrets.dataKey && r.secrets.dataKey !== DKEY) setDKey(r.secrets.dataKey);
           paintMe(); Route.master();
@@ -3924,11 +3927,11 @@
 
   /* ---------- #303 온보딩북: 화면 코드(onboard.js · ob-admin.js)는 [온보딩북]을 처음 열 때만 받음 ---------- */
   var OBAdm = (function(){
-    var P = null, V = "20261214e";
+    var P = null, V = "20261214g";
     function js(src){ return new Promise(function(ok, no){ var e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = function(){ no(new Error("load")); }; document.head.appendChild(e); }); }
     function css(href){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); return new Promise(function(ok){ l.onload = ok; l.onerror = ok; }); }
     function load(){
-      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261214c")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
+      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261214e")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
     }
     var hooks = {
       esc: esc, toast: toast, modal: Modal, reduce: REDUCE,
@@ -3969,6 +3972,8 @@
     var MENUS = ["me", "notice", "update", "admins", "roster", "sheet", "siteacc", "keys"], MASTER = { roster:1, update:1, admins:1, siteacc:1, sheet:1, keys:1 };   /* #99 '사번 갱신 기록'은 회원 관리 창으로 */
     var cur = "", curView = "", obPass = false;
     function isMaster(){ return adminSes ? !!adminSes.master : !!token; }
+    /* #368 ② 영업개발파트가 아닌 관리자 = [온보딩북]만 — 누가 그런지는 창구(v58)가 정해서 알려 줌(obOnly · 창구에서도 같은 규칙으로 막음) */
+    function onlyOb(){ var s = adminSes; return !!(s && !s.master && s.obOnly); }
     function parse(h){
       var p = String(h || "").replace(/^#\/?/, "").split("/");
       if (p[0] === "analytics") return { view:"analytics", key: p.length > 1 ? decodeURIComponent(p.slice(1).join("/")) : "" };   /* #87 사이트 [분석 보기] */
@@ -3983,7 +3988,9 @@
     }
     function hashOf(r){ return r.view === "settings" ? "#/settings/" + r.menu : "#/" + r.view; }
     function apply(){
-      var r = parse(location.hash), h = hashOf(r);
+      var r = parse(location.hash);
+      if (onlyOb() && r.view !== "onboarding") r = { view:"onboarding" };   /* #368 ② 주소로 들어와도 온보딩북으로 */
+      var h = hashOf(r);
       /* #350 ⑥ 온보딩북 편집 화면에 노란 점(저장 안 된 세부 업무)이 있으면 다른 메뉴로 가기 전에 묻기 */
       if (cur === "#/onboarding" && h !== cur && !obPass && window.OBEdit && window.OBEdit.isOpen() && window.OBEdit.pending && window.OBEdit.pending()){
         history.replaceState(null, "", cur); window.OBEdit.askLeave(function(){ obPass = true; location.hash = h; }); return;
@@ -4007,6 +4014,7 @@
       if (r.view === "analytics") Ana.show();
       if (r.view === "members") Members.show(); else if (Members) Members.leave();
       if (r.view === "onboarding") OBAdm.show();
+      if (SC.obThemeEnter){ if (r.view === "onboarding") SC.obThemeEnter(); else SC.obThemeLeave(); }   /* #379 */
     }
     function menu(m, first){
       var lock = MASTER[m] && !isMaster();
@@ -4020,14 +4028,16 @@
       if (!first) window.scrollTo(0, 0);
     }
     var lastM = null;
-    function master(){ var m = isMaster(); $("navMaster").hidden = !m; $("barUpd").hidden = !m; if (curView && lastM !== null && m !== lastM){ lastM = m; apply(); } lastM = m; }
+    function master(){ var m = isMaster(), ob = onlyOb(); $("navMaster").hidden = !m; $("barUpd").hidden = !m || ob; document.body.classList.toggle("ob-only", ob);
+      if (curView && ((lastM !== null && m !== lastM) || (ob && curView !== "onboarding"))){ lastM = m; apply(); } lastM = m; }
     function go(h){ if (location.hash === h) apply(); else location.hash = h; }
     function count(id, n){ var e = $(id); if (e) e.textContent = n == null ? "" : nf(n); }
     window.addEventListener("hashchange", apply);
     /* #49 맨 위 바 [설정] 칸: 마지막에 본 설정 메뉴로 */
     $("barSet").addEventListener("click", function(e){ e.preventDefault(); go("#/settings/me"); });
+    $("barGd").addEventListener("click", function(){ if (window.OBTour && window.OBTour.again) window.OBTour.again(); });   /* #372 ① 지금 화면 가이드 다시 */
     $("bnavSet").addEventListener("click", function(e){ e.preventDefault(); go("#/settings/me"); });   /* 11-12 사용자 요청: [설정]은 늘 첫 메뉴(내 계정)부터 */
-    return { apply: apply, go: go, master: master, count: count, rel: relAt, org: org2, isMaster: isMaster };
+    return { apply: apply, go: go, master: master, count: count, rel: relAt, org: org2, isMaster: isMaster, onlyOb: onlyOb };
   })();
 
   /* ---------- 회원 관리 (P7) ---------- */

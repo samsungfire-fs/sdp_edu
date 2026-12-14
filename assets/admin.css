@@ -2659,3 +2659,17 @@ body{overflow-x:clip}
 @keyframes aaFlash{0%,40%{background:var(--k-wab)}100%{background:transparent}}
 @media (max-width:760px){ .pv2 .aa-in{width:100%} .pv2 .aa-go{width:100%} }
 @media (prefers-reduced-motion:reduce){ .pv2 .g-adm.aa-new, .pv2 .g-adm.aa-flash{animation:none} }
+
+/* #368 ② 영업개발파트가 아닌 관리자: 맨 위 · 아래 메뉴는 [온보딩북]만, [업데이트] 숨김(사이트 반영 표시는 남김) */
+body.ob-only #barNav [data-view]:not([data-view="onboarding"]),body.ob-only #bnav [data-view]:not([data-view="onboarding"]),body.ob-only #barUpd{display:none!important}
+
+/* #372 ① 맨 위 바 [? 가이드 다시 보기] — '사이트 반영' 왼쪽 · 온보딩북 탭일 때만 */
+.bar-gd{display:none; align-items:center; gap:8px; height:40px; padding:0 14px 0 10px; border:0; border-radius:10px; background:rgba(255,255,255,.14); color:#FFFFFF; font:inherit; font-weight:800; font-size:14px; white-space:nowrap; cursor:pointer; flex:none}
+body.authed[data-view="onboarding"] .bar-gd{display:inline-flex}
+.bar-gd .q{display:flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; background:#FFD84D; color:#10131F; font-size:13px; font-weight:900; line-height:1}
+.bar-gd .bar-gd-t{padding-top:.1em}
+@media (hover:hover) and (pointer:fine){ .bar-gd:hover{background:rgba(255,255,255,.22)} [data-theme="dark"] .bar-gd:hover{background:#262A33} }
+[data-theme="dark"] .bar-gd{background:#1F232C; color:#ECEEF3}
+.bar-gd:focus-visible{outline:2px solid #FFD84D; outline-offset:2px}
+@media (max-width:1280px){ .bar-gd{width:32px; height:32px; padding:0; justify-content:center} .bar-gd .bar-gd-t{display:none} }
+body.ob-only.authed .bnav{grid-template-columns:1fr}

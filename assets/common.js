@@ -424,6 +424,24 @@
      opts.tm: 두 칸 버튼 묶음(radiogroup, [data-theme-set]) · opts.ic: 해/달 아이콘 버튼
      바뀔 때 누른 자리에서 원이 퍼지며 바뀜(startViewTransition, 지원 안 하면 바로) */
   SC.THEME_KEY = "sdp-theme";
+  /* #379 온보딩북은 라이트가 기본 — 들어가면 ob-theme(없으면 라이트), 안에서 바꾸면 ob-theme에만, 나가면 원래 테마로(0.3초 색 전환) */
+  SC.OB_THEME_KEY = "ob-theme";
+  SC.obTheme = { on: false, prev: "" };
+  function thFade(t) {
+    var root = document.documentElement; if (root.getAttribute("data-theme") === t) return;
+    if (!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) { root.classList.add("th-fade"); clearTimeout(thFade._t); thFade._t = setTimeout(function () { root.classList.remove("th-fade"); }, 360); }
+    root.setAttribute("data-theme", t); if (SC.themePaint) SC.themePaint();
+  }
+  SC.obThemeEnter = function () {
+    if (SC.obTheme.on) return;
+    var root = document.documentElement, cur = root.getAttribute("data-theme") === "dark" ? "dark" : "light", p = "", o = "";
+    try { p = localStorage.getItem(SC.THEME_KEY) || ""; o = localStorage.getItem(SC.OB_THEME_KEY) || ""; } catch (e) {}
+    var boot = root.hasAttribute("data-obt"); root.removeAttribute("data-obt");   /* 온보딩북 주소로 바로 열어 첫 화면부터 온보딩북 테마였으면 원래 테마는 저장값에서 */
+    SC.obTheme = { on: true, prev: boot ? (p === "light" ? "light" : "dark") : cur };
+    thFade(o === "dark" ? "dark" : "light");
+  };
+  SC.obThemeLeave = function () { if (!SC.obTheme.on) return; var p = SC.obTheme.prev; SC.obTheme = { on: false, prev: "" }; if (p) thFade(p); };
+  SC.obThemeKeep = function (t) { if (!SC.obTheme.on) return false; SC.obTheme.prev = t; return true; };   /* 온보딩북에 있는 동안 계정 테마가 오면 나갈 때 쓰려고 기억만 */
   SC.themeUI = function (opts) {
     opts = opts || {};
     var root = document.documentElement, KEY = SC.THEME_KEY;
@@ -460,7 +478,7 @@
     }
     function set(t, e, el) {
       if (t === cur()) return;
-      try { localStorage.setItem(KEY, t); } catch (er) {}
+      try { localStorage.setItem(SC.obTheme.on ? SC.OB_THEME_KEY : KEY, t); } catch (er) {}   /* #379 온보딩북 안에서 바꾼 건 온보딩북용으로만 */
       var x = e && e.clientX, y = e && e.clientY;
       if (!x && !y && el) { var b = el.getBoundingClientRect(); x = b.left + b.width / 2; y = b.top + b.height / 2; }
       apply(t, x || innerWidth - 40, y || 40);

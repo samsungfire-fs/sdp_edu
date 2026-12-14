@@ -17,7 +17,7 @@
 <meta name="description" content="교육자료 3개 · [시그니처클래스📖] SPEC 1기 임정환 책임위원">
 <meta name="theme-color" content="#000000">
 <style>/* #256 · #263 인트로를 할 첫 진입: 첫 그림부터 한 가지 색 — 아이폰이 앱을 켤 때 먼저 칠하는 완전 검정 #000과 같게(라이트여도) · CSS 파일보다 먼저. #302 인트로 동안(itr-bk)도 body = #000 — iOS 26은 맨 위 시계 · 배터리 띠 색을 body 바탕에서 가져옴 */html.itr-pre,html.itr-pre body,html.itr-bk,html.itr-bk body{background:#000!important}html.itr-pre body>*{visibility:hidden}</style>
-<script>/* 라이트/다크: 저장된 값(11-17 사용자: 없으면 다크가 기본)을 CSS보다 먼저 붙여 깜빡임 방지 · #256 휴대폰 위 띠 색(theme-color)도 바로 맞춤(전엔 처음에 밝은 색 #F1F3FA였음) */(function(){var t;try{t=localStorage.getItem("sdp-theme")}catch(e){}if(t!=="dark"&&t!=="light")t="dark";document.documentElement.setAttribute("data-theme",t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#07080C":"#F1F3FA")})();</script>
+<script>/* 라이트/다크: 저장된 값(11-17 사용자: 없으면 다크가 기본)을 CSS보다 먼저 붙여 깜빡임 방지 · #256 휴대폰 위 띠 색(theme-color)도 바로 맞춤(전엔 처음에 밝은 색 #F1F3FA였음) */(function(){var t;try{t=localStorage.getItem("sdp-theme")}catch(e){}if(t!=="dark"&&t!=="light")t="dark";if(/\/onboarding(\/|$)/.test(location.pathname)){var o;try{o=localStorage.getItem("ob-theme")}catch(e){}t=o==="dark"?"dark":"light";document.documentElement.setAttribute("data-obt","1")}document.documentElement.setAttribute("data-theme",t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#07080C":"#F1F3FA")})();</script>
 <script>/* #249 · #251 첫 진입 인트로를 할 탭이면(이 탭 처음 · 움직임 줄이기 아님 · 로그인 안 됨, 또는 자동 로그인 + 홈 주소) 인트로가 덮을 때까지 화면을 까맣게 — 배너가 먼저 번쩍 보였다가 사라지지 않게 */(function(){var D=document.documentElement,on=false;try{(function(){if(sessionStorage.getItem("sc-intro")==="1")return;if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;var r=JSON.parse(localStorage.getItem("sdp-site")||"null"),n=new Date(Date.now()+324e5).toISOString().slice(0,19);if(r&&r.t&&r.k&&r.e>n){var R=new URL(".",document.baseURI).pathname,rel=decodeURIComponent(location.pathname).slice(decodeURIComponent(R).length),q=new URLSearchParams(location.search);if(!/^(all\/?)?(index\.html)?$/.test(rel)||q.get("v")||q.get("r")!=null||q.get("q")||(q.get("c")&&q.get("c")!=="all")||+q.get("page")>1)return}on=true;D.classList.add("itr-pre");var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#000000");setTimeout(function(){D.classList.remove("itr-pre");D.style.removeProperty("background")},6000)})()}catch(e){}if(!on)D.style.removeProperty("background")})();</script>
 <link rel="icon" href="assets/favicon-48.png?v=4" type="image/png" sizes="48x48">
 <link rel="icon" href="assets/favicon-32.png?v=4" type="image/png" sizes="32x32">
@@ -45,7 +45,7 @@
 <!-- #268 사번 로그인 배너 SALES DEVELOPMENT DEPARTMENT 그림 — 첫 화면부터 보이게 미리 받음(휴대폰 = 자간 .22em 그림) -->
 <link rel="preload" href="assets/ci-sdp-w.png?v=1" as="image" media="(min-width:641px)">
 <link rel="preload" href="assets/ci-sdp-w-mo.png?v=1" as="image" media="(max-width:640px)">
-<link rel="stylesheet" href="assets/site.css?v=20261214a">
+<link rel="stylesheet" href="assets/site.css?v=20261214b">
 </head>
 <body>
 
@@ -110,7 +110,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/common.js?v=20261209b"></script>
+<script src="assets/common.js?v=20261214a"></script>
 <script>
 (function(){
   var esc = SC.esc, $ = function(id){ return document.getElementById(id); };
@@ -659,10 +659,10 @@
   function obLoad(){
     if (window.OBView) return Promise.resolve();
     return OB_LOAD || (OB_LOAD = new Promise(function(ok, no){
-      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = ROOT + "assets/onboard.css?v=20261214a"; document.head.appendChild(l);
-      var sc = document.createElement("script"); sc.src = ROOT + "assets/onboard.js?v=20261214c"; sc.onload = function(){ ok(); }; sc.onerror = function(){ OB_LOAD = null; no(); }; document.head.appendChild(sc);
+      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = ROOT + "assets/onboard.css?v=20261214c"; document.head.appendChild(l);
+      var sc = document.createElement("script"); sc.src = ROOT + "assets/onboard.js?v=20261214e"; sc.onload = function(){ ok(); }; sc.onerror = function(){ OB_LOAD = null; no(); }; document.head.appendChild(sc);
     }).then(function(){
-      OBView.init({ root: ROOT, isAdm: isAdm, reduce: REDUCE, menuUrl: menuUrl, toast: toast, key: function(){ return PV ? PV.key : (SES && SES.k) || ""; },   /* ④ 사진 열기 */
+      OBView.init({ root: ROOT, isAdm: isAdm, org: function(){ return PV ? (PV.org || "") : (SES && SES.o) || ""; }, reduce: REDUCE, menuUrl: menuUrl, toast: toast, key: function(){ return PV ? PV.key : (SES && SES.k) || ""; },   /* ④ 사진 열기 */
         getJson: PV ? function(u){ return /onboarding\.enc/.test(u) ? Promise.resolve({ pv: 1 }) : getJson(u); } : getJson,
         open: PV ? function(){ return Promise.resolve(PV.model()); } : function(wr){ return SES && SES.k ? SC.box.open(wr, SES.k) : Promise.resolve(null); } });
     }));
@@ -672,7 +672,7 @@
     var want = ROOT + "onboarding/" + (r.id ? encodeURIComponent(r.id) + "/" : "");
     if (window.OBView){ return OBView.render(r) || want; }
     $("app").innerHTML = '<section class="state"><p>불러오는 중…</p></section>';
-    obLoad().then(function(){ if (parse().ob){ var u = OBView.render(parse()); if (u && location.href.split("#")[0] !== u) history.replaceState(null, "", u + location.hash); } }, function(){
+    obLoad().then(function(){ if (parse().ob){ var u = OBView.render(parse()); obIn(); if (u && location.href.split("#")[0] !== u) history.replaceState(null, "", u + location.hash); } }, function(){
       $("app").innerHTML = '<section class="state"><h2>온보딩북을 불러오지 못했어요.</h2><p>새로 고침해 주세요.</p></section>'; });
     return want;
   }
@@ -1293,7 +1293,7 @@
     didRestore = false;
     document.title = TAB_TITLE;
     document.body.classList.toggle("r-page", !r.v && !!r.r);
-    heroGo(r, restoreNext ? "still" : "");   /* #140 · #159 배너 머리 · 메뉴 이동 전환 */
+    heroGo(r, restoreNext || r.ob ? "still" : "");   /* #140 · #159 배너 머리 · 메뉴 이동 전환 · #374 ② 온보딩북은 배너 · 메뉴 줄 · #app 따라 움직임 없음 */
     /* 11-23 사용자: 메뉴를 누르는 순간 '뚝' 끊김 — 배너 · 밑줄 움직임을 먼저 시작하고(이번 프레임), 무거운 목록 그리기는 다음 작업에서.
        목록이 나타나는 시각은 누른 순간 기준 그대로(revealAbs) */
     if (split){
@@ -1315,6 +1315,7 @@
     /* 주소창을 정식 주소로 맞춤 (예: 맨 위 주소 → all/) */
     if (location.href.split("#")[0] !== want) history.replaceState(null, "", want + location.hash);
     restoreNext = false; lastView = view;
+    if (view === "ob") obIn(); else OBIN = 0;
     if (CARDS != null){ var cd = CARDS; CARDS = null; requestAnimationFrame(function(){ cardsIn(cd); }); }
     if (view !== "video") ytWarmSoon();
     if (lecOn && !lecOn.isConnected) lecPlay(false);   /* #269 ㉞ 강의에서 나가면 배너 영상 다시 */
@@ -1331,7 +1332,42 @@
       c.animate([{ transform: "perspective(900px) translateY(26px) rotateX(22deg) scale(.96)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 560, delay: (delay || 0) + i * 50, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
     });
   }
-  var CARDS = null;
+  var CARDS = null, OBIN = 0;
+  /* #375 메뉴를 누른 순간부터 메뉴 줄의 화면 위치는 한 방향 · 한 곡선으로만: 시작 A(누르기 직전) → 끝 B, 520ms (.16,1,.3,1).
+     매 프레임 '보여야 할 자리 − 실제 배치 자리'를 transform으로(배너 높이 · 스크롤 · 온보딩북 들어가고 나옴이 어떻게 바뀌든). 다른 움직임이 줄에 걸리면 끔 */
+  var BARG = 0, EZB5 = bez(.16, 1, .3, 1);
+  function barTop(){ var b = document.querySelector(".bar"); return b ? b.getBoundingClientRect().top : 0; }
+  function barEnd(ob){ if (ob) return 0; var h = $("hero"); if (!h || getComputedStyle(h).display === "none") return 0; return Math.max(0, h.offsetTop + h.offsetHeight); }   /* 끝 = 맨 위로 간 뒤 배너 아래 */
+  var BG = null;
+  function barGlide(A, ob){
+    var bar = document.querySelector(".bar"); if (!bar || REDUCE || !window.requestAnimationFrame) return;
+    var g = BG = { A: A, ob: ob, pos: A, v: 0, lt: performance.now(), t0: performance.now(), hold: !!ob };
+    if (ob) document.body.classList.add("ob-hold");   /* ② 배너는 온보딩북이 덮는 0.24초 동안 그대로 */
+    barFix();
+    requestAnimationFrame(function f(){
+      if (BG !== g) return;
+      /* 프레임이 길게 걸려도 한 번에 건너뛰지 않게: 한 프레임에 시간은 20ms까지만, 자리는 38px까지만 나아감(그 뒤 곡선을 따라잡음) */
+      var now = performance.now(); g.v = Math.min(520, g.v + Math.min(20, now - g.lt)); g.lt = now;
+      var B = barEnd(g.ob), want = g.A + (B - g.A) * EZB5(g.v / 520);
+      g.pos = want > g.pos ? Math.min(want, g.pos + 38) : Math.max(want, g.pos - 38);
+      if (barFix()) requestAnimationFrame(f);
+    });
+  }
+  /* 지금 이 순간의 메뉴 줄 자리를 곡선 위(g.pos)로 — 배치가 바뀌는 곳(메뉴 바꿈 · 맨 위로 미끄러짐)마다 바로 불러서 한 프레임도 튀지 않게 */
+  function barFix(){
+    var g = BG, bar = document.querySelector(".bar"); if (!g || !bar) return false;
+    var now = performance.now();
+    if (g.hold && now - g.t0 >= 240){ g.hold = false; document.body.classList.remove("ob-hold"); }
+    if (bar.getAnimations) bar.getAnimations().forEach(function(a){ if (!(window.CSSTransition && a instanceof CSSTransition) || a.transitionProperty === "transform") a.cancel(); });
+    bar.style.transitionProperty = "background-color, box-shadow, border-color";   /* 줄에 걸린 transform 전환이 매 프레임 값을 늦추지 않게(끝나면 되돌림) */
+    bar.style.transform = "none";
+    var real = bar.getBoundingClientRect().top, B = barEnd(g.ob);
+    if (g.v >= 520 && Math.abs(g.pos - B) < 0.5 && (Math.abs(B - real) < 0.5 || now - g.t0 > 1400)){ bar.style.transform = ""; bar.style.transitionProperty = ""; if (g.hold) document.body.classList.remove("ob-hold"); BG = null; return false; }
+    bar.style.transform = "translateY(" + (g.pos - real).toFixed(2) + "px)";
+    return true;
+  }
+  /* #374 ③ 온보딩북으로 들어갈 때는 #obView 자기 자신만 방향 넘김(옆 칸 · 쪽 차례 등장은 그 위에 그대로) — 처음엔 온보딩북 파일을 받은 뒤 */
+  function obIn(){ var ov = $("obView"); if (!OBIN || !ov) return; var od = OBIN; OBIN = 0; if (ov.animate && !REDUCE) ov.animate([{ transform: "translateX(" + (60 * od * mvK()) + "px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 520, easing: "cubic-bezier(.16,1,.3,1)" }); }
   function appIn(dir, delay, later){
     if (REDUCE || !document.body.animate) return;
     var k = mvK();
@@ -1358,7 +1394,7 @@
     /* #195 · #207 강의 화면 → 들어오기 전 목록(같은 주소)이면 기억해 둔 화면 그대로 + 영상 칸이 원래 카드 자리로 */
     if (lastView === "video" && lstash && lstash.url === a.href.split("#")[0]){ history.pushState(null, "", a.href); lecBack(); return; }
     restoreNext = lastView === "video" && !!a.closest("#barBack, .back-all");
-    var y0 = window.scrollY, from = lastView, mFrom = $("menu").dataset.cur || "all";
+    var y0 = window.scrollY, from = lastView, mFrom = $("menu").dataset.cur || "all", barA = barTop();
     if (a.closest("#menu")) menuRipple(a, e);
     /* #195 · #207 목록에서 강의 카드를 누르면: 그 썸네일이 그대로 커져 영상 칸이 됨 */
     var lcard = from === "list" && !REDUCE && document.body.animate && a.classList.contains("card") && a.querySelector(".thumb img") && $("listBody") && a.closest("#app");
@@ -1367,7 +1403,8 @@
     if (a.href !== location.href) history.pushState(null, "", a.href);
     if (lcard && parse().v){ lecOpen(a, y0, fromUrl); return; }
     /* #177 스크롤을 내린 채 다른 메뉴(목록)로 갈 때: 같은 화면에서 맨 위로 700ms 미끄러지며 보던 목록은 0~250 옅어지며 8px 아래로, 새 목록은 600~ 라인 리빌 */
-    var to = parse(), mDir = menuIdx(menuKey(to)) >= menuIdx(mFrom) ? 1 : -1, mMove = !to.v && from !== "video" && menuKey(to) !== mFrom, glide = !REDUCE && y0 > 2 && !restoreNext && (from === "list" || from === "research") && !to.v;
+    var to = parse(), mDir = menuIdx(menuKey(to)) >= menuIdx(mFrom) ? 1 : -1, mMove = !to.v && from !== "video" && menuKey(to) !== mFrom, glide = !to.ob && !REDUCE && y0 > 2 && !restoreNext && (from === "list" || from === "research") && !to.v;
+    if (!to.v && from !== "video" && !restoreNext) barGlide(barA, !!to.ob);   /* #375 메뉴 줄 = 한 곡선 */
     var oldNodes = glide ? listLeave() : null;
     if (glide) glideAt = Date.now() + 600;
     /* 11-23 맨 위에서 다른 메뉴로: 보던 목록은 같은 자리에서 0~250 옅어지며 8px 아래로(노드째 옮겨서), 배너 · 밑줄은 누른 순간부터 */
@@ -1382,12 +1419,15 @@
       if (mMove) gq.animate([{ opacity: 1, transform: "none", filter: "blur(0)" }, { opacity: 0, transform: "translateX(" + (-40 * mDir * mvK()) + "px) scale(.98)", filter: "blur(4px)" }], { duration: 220, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
       else gq.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(8px)" }], { duration: 250, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
       gone(gq, 270);
-      route(true); if (mMove && !to.ob) appIn(mDir, 120, true); return;
+      if (to.ob){ OBIN = mMove ? mDir : 0; if (y0 > 2) window.scrollTo(0, 0); }   /* #374 ⑤ 스크롤 내린 채여도 바로 맨 위(온보딩북은 고정 화면) */
+      route(true); if (mMove && !to.ob) appIn(mDir, 120, true); barFix(); return;
     }
+    if (to.ob) OBIN = mMove ? mDir : 0;
     route(); glideAt = 0;
     if (mMove && !to.ob && (from === "ob" || glide)) appIn(mDir, glide ? 200 : 60);
     if (glide){ listGhost(oldNodes); glideTop(y0); }
     else if (!didRestore) window.scrollTo(0, 0);
+    barFix();
   });
   /* ===== #195 · #207 강의 열기 · 뒤로가기: 누른 카드 썸네일 ↔ 영상 칸(같은 그림 하나로 FLIP, transform만, 780ms cubic-bezier(.65,0,.35,1)) =====
      열기: 0~300 목록 옅어지며 98.5% · 80~780 썸네일 → 영상 칸(모서리 14 → 22/20/0) · 250~600 위쪽 ‹ · 메뉴 줄 · 350~800 교육자료 칸(오른쪽 24px에서)
@@ -1568,7 +1608,7 @@
     function halt(){ stop = true; end(); }
     ["wheel", "touchstart", "keydown"].forEach(function(ev){ window.addEventListener(ev, halt, { capture: true, passive: true }); });
     requestAnimationFrame(function f(t){ if (stop) return; if (!t0) t0 = t; var k = Math.min(1, (t - t0) / D);
-      window.scrollTo(0, Math.round(y0 * (1 - ez(k)))); if (k < 1) requestAnimationFrame(f); else end(); });
+      window.scrollTo(0, Math.round(y0 * (1 - ez(k)))); barFix(); if (k < 1) requestAnimationFrame(f); else end(); });
   }
   window.addEventListener("popstate", function(){
     if (MM.onPop()) return;
@@ -1644,7 +1684,7 @@
   /* 11-19 사용자: 로그인한 기기를 기억 — 로그인 표는 이 기기(localStorage)에 남아 껐다 켜도 이어짐(브라우저에 '지우지 말아 달라'고도 부탁).
      회원 = 다음 새벽 5시까지, 관리자 · 마스터 = 30일(사이트를 열 때마다 다시 30일 — 사번 목록 코드 v25). 시각이 지나면 열려 있던 화면도 바로 로그인 화면으로 */
   function keepStore(){ try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); } catch (e){} }
-  function sesFrom(r){ return { t: r.t, s: r.sabun, n: r.name, a: r.admin ? 1 : 0, m: r.master ? 1 : 0, e: r.exp, k: r.key, gk: r.gk || "" }; }
+  function sesFrom(r){ return { t: r.t, s: r.sabun, n: r.name, a: r.admin ? 1 : 0, m: r.master ? 1 : 0, e: r.exp, k: r.key, gk: r.gk || "", o: r.org || "" }; }   /* #377 소속(온보딩북 처음 파트) — 창구 v58부터 */
   function renew(){
     if (!live() || !GATE || !SES.a) return;
     var cur = sesRaw(); if (!cur || cur.t !== SES.t) return;   /* 다른 탭에서 로그아웃했으면 늘리지 않음 */
@@ -2841,7 +2881,7 @@
   Promise.all([getJson("data/videos.enc.json"), getJson("data/research.enc.json")]).then(function(enc){
     if (enc[0] && enc[0].ct){
       LOCKED = true; WRAP = enc; GATE = enc[0].gate || "";
-      if (PV && PV.key){ GATE = ""; SES = { t: "", s: PV.sabun, n: PV.name, a: 1, m: PV.master ? 1 : 0, e: "2099-12-31T00:00:00", k: PV.key, gk: "" }; document.body.classList.add("ob-pv"); unPre(); return enter(); }
+      if (PV && PV.key){ GATE = ""; SES = { t: "", s: PV.sabun, n: PV.name, a: 1, m: PV.master ? 1 : 0, e: "2099-12-31T00:00:00", k: PV.key, gk: "", o: PV.org || "" }; document.body.classList.add("ob-pv"); unPre(); return enter(); }
       var raw = sesRaw();
       SES = raw && raw.t && raw.k && raw.e > kstNow() ? raw : null;
       if (!SES){ if (raw) sesSet(null); showLogin(raw && raw.t ? "expired" : ""); return; }

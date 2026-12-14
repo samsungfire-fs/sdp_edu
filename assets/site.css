@@ -2348,3 +2348,6 @@ body .menu a .ob-test{font-weight:800 !important}
 .menu a{position:relative;z-index:1}
 .menu a{transition:color .2s ease}
 @media (prefers-reduced-motion:reduce){ .menu-rip,.menu-shine{display:none} }
+
+/* #379 온보딩북에 들어가고 나올 때 테마가 바뀌면 0.3초 색 전환(background-color · color만) */
+html.th-fade,html.th-fade *,html.th-fade *::before,html.th-fade *::after{transition-property:background-color,color,border-color,fill,stroke !important;transition-duration:.3s !important;transition-timing-function:ease !important}
