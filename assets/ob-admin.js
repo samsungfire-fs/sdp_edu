@@ -203,9 +203,10 @@
   function groupOf(id) { return M.groups.filter(function (g) { return g.id === id; })[0]; }
   function docsIn(gid, skip) { return M.docs.filter(function (x) { return x.gid === gid && x !== skip; }).sort(function (a, b) { return (a.no || 0) - (b.no || 0); }); }
   /* 업무 안 순서: n번째 자리에 넣고 나머지는 1, 2, 3…으로 다시 매김(번호가 바뀐 세부 업무는 '작성 중'으로) */
-  /* 업무는 파트마다 따로(사용자 12-14 15:15 '각 팀마다 고유의 업무, 겹치는 경우 없음') — 업무 주인 파트 = g.team, 없으면(예전 것) 안의 세부 업무 파트, 그것도 없으면 아무 파트나 쓸 수 있는 빈 업무 */
+  /* 업무는 파트마다 따로(사용자 12-14 15:15 ~ 15:22 '각 팀마다 고유의 업무 · 관리자 페이지는 내 소속 파트만') — 업무 주인 파트 = g.team, 없으면(예전 것) 안의 세부 업무 파트 */
   function groupTeam(g) { if (!g) return ""; if (g.team) return g.team; var x = M.docs.filter(function (z) { return z.gid === g.id; })[0]; return x ? x.team : ""; }
-  function groupsFor(team) { return M.groups.filter(function (g) { var t = groupTeam(g); return !t || t === team; }); }
+  /* 주인 파트가 남아 있지 않은 예전 빈 업무는 소희수 프로에게만(지우거나 세부 업무를 넣으면 그 파트 것) — 새 업무는 만든 파트를 늘 기억 */
+  function groupsFor(team) { var boss = master(); return M.groups.filter(function (g) { var t = groupTeam(g); return t ? t === team : boss; }); }
   function place(doc, gid, n) {
     var gg = groupOf(gid); if (gg && !gg.team && doc.team) gg.team = doc.team;
     var oldG = doc.gid, list = docsIn(gid, doc), moved = [];
