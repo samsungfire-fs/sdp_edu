@@ -126,7 +126,7 @@
     M.teams.forEach(function (t) { var o = r.teams.filter(function (z) { return z.id === t.id; })[0]; if (o) { o.name = t.name; o.order = t.order; } else r.teams.push(clone(t)); });
     var mine = {}; M.groups.forEach(function (g) { mine[g.id] = g; });
     r.groups = r.groups.filter(function (g) { return mine[g.id] || !GONE["g:" + g.id]; });
-    M.groups.forEach(function (g) { var o = r.groups.filter(function (z) { return z.id === g.id; })[0]; if (o) { o.name = g.name; o.order = g.order; o.icon = g.icon || ""; } else r.groups.push(clone(g)); });
+    M.groups.forEach(function (g) { var o = r.groups.filter(function (z) { return z.id === g.id; })[0]; if (o) { o.name = g.name; o.order = g.order; o.icon = g.icon || ""; if (g.team) o.team = g.team; } else r.groups.push(clone(g)); });
     r.docs = r.docs.filter(function (x) { return !GONE[x.id]; });
     r.docs.forEach(function (x) { var m = M.docs.filter(function (z) { return z.id === x.id; })[0]; if (m) { x.gid = m.gid; x.no = m.no; x.off = !!m.off; } });
   }
@@ -203,7 +203,11 @@
   function groupOf(id) { return M.groups.filter(function (g) { return g.id === id; })[0]; }
   function docsIn(gid, skip) { return M.docs.filter(function (x) { return x.gid === gid && x !== skip; }).sort(function (a, b) { return (a.no || 0) - (b.no || 0); }); }
   /* 업무 안 순서: n번째 자리에 넣고 나머지는 1, 2, 3…으로 다시 매김(번호가 바뀐 세부 업무는 '작성 중'으로) */
+  /* 업무는 파트마다 따로(사용자 12-14 15:15 '각 팀마다 고유의 업무, 겹치는 경우 없음') — 업무 주인 파트 = g.team, 없으면(예전 것) 안의 세부 업무 파트, 그것도 없으면 아무 파트나 쓸 수 있는 빈 업무 */
+  function groupTeam(g) { if (!g) return ""; if (g.team) return g.team; var x = M.docs.filter(function (z) { return z.gid === g.id; })[0]; return x ? x.team : ""; }
+  function groupsFor(team) { return M.groups.filter(function (g) { var t = groupTeam(g); return !t || t === team; }); }
   function place(doc, gid, n) {
+    var gg = groupOf(gid); if (gg && !gg.team && doc.team) gg.team = doc.team;
     var oldG = doc.gid, list = docsIn(gid, doc), moved = [];
     n = Math.max(1, Math.min(list.length + 1, n || list.length + 1));
     list.splice(n - 1, 0, doc); doc.gid = gid;
@@ -521,7 +525,7 @@
     }));
   }
   function edApi() {
-    return { get M() { return M; }, H: H, save: save, touch: touch, status: status, isDirty: isDirty, isLive: isLive, publishDoc: publishDoc, publishDocs: publishDocs, pushShape: pushShape, pushTitle: pushTitle, setOff: setOff, forget: forget, forgetGroup: function (id) { GONE["g:" + id] = 1; }, revert: revert, visBtn: visBtn, ro: function () { return !!ST.ro; }, teamOf: teamOf, groupOf: groupOf, docsIn: docsIn, place: place, sorted: sorted, master: master, when: when,
+    return { get M() { return M; }, H: H, save: save, touch: touch, status: status, isDirty: isDirty, isLive: isLive, publishDoc: publishDoc, publishDocs: publishDocs, pushShape: pushShape, pushTitle: pushTitle, setOff: setOff, forget: forget, forgetGroup: function (id) { GONE["g:" + id] = 1; }, revert: revert, visBtn: visBtn, ro: function () { return !!ST.ro; }, teamOf: teamOf, groupOf: groupOf, docsIn: docsIn, place: place, sorted: sorted, groupsFor: groupsFor, groupTeam: groupTeam, master: master, when: when,
       ownerField: ownerField, ownerWire: ownerWire, telFix: telFix, myTeam: function () { return ensureMyTeam() && myTeam(); }, uid: uid, now: now, me: me, partOf: partOf,
       keepOrig: keepOrig, imgFetch: function (path) { return H.repoRead ? H.repoRead(path).then(function (f) { if (!f) throw new Error("noimg"); return JSON.parse(f.text); }) : Promise.reject(new Error("norepo")); }, people: people, peopleNow: function () { return PEOPLE; }, roster: roster, partHtml: partHtml, isShut: isShut, setShut: setShut, RANKS: RANKS,
       back: function (flash) { ST.flash = flash || ""; draw(); if (!flash) w.scrollTo(0, 0); } };
@@ -533,7 +537,8 @@
 
   /* 업무 관리(#328 '큰 업무' → '업무'): 이름 · 아이콘 · 순서 · 지우기(세부 업무가 없을 때만) — 사본에서 고치고 [저장하기] */
   function groupsDlg() {
-    var list = sorted(M.groups).map(function (g) { return { id: g.id, name: g.name, icon: g.icon || "", src: g }; }), pick = null;   /* #334 아이콘 고르기 없음(예전 값은 그대로 둠) */
+    var boss = master(), myT = boss ? null : (ensureMyTeam() || {}).id, src0 = boss ? M.groups : groupsFor(myT);
+    var list = sorted(src0).map(function (g) { return { id: g.id, name: g.name, icon: g.icon || "", src: g }; }), pick = null;   /* #334 아이콘 고르기 없음(예전 값은 그대로 둠) */
     function count(id) { return M.docs.filter(function (x) { return x.gid === id; }).length; }
     function rows() {
       return list.map(function (g, i) {
@@ -564,13 +569,14 @@
         var nm = list[i].name.trim(); if (!nm) return err((i + 1) + "번째 업무 이름을 적어 주세요.");
         for (var j = 0; j < i; j++) if (list[j].name.trim() === nm) return err("'" + nm + "' 이름이 두 번 있어요.");
       }
-      var old = {}; M.groups.forEach(function (g) { old[g.id] = g; if (!list.some(function (z) { return z.id === g.id; })) GONE["g:" + g.id] = 1; });
+      var old = {}; src0.forEach(function (g) { old[g.id] = g; if (!list.some(function (z) { return z.id === g.id; })) GONE["g:" + g.id] = 1; });
+      var others = M.groups.filter(function (g) { return !old[g.id]; }), slots = sorted(src0).map(function (g) { return g.order || 0; }), top = M.groups.reduce(function (a, g) { return Math.max(a, g.order || 0); }, 0);
       var next = list.map(function (g, i) {
-        var o = old[g.id], ng = { id: g.id, name: g.name.trim(), icon: g.icon || "", order: i + 1 };
+        var o = old[g.id], ng = { id: g.id, name: g.name.trim(), icon: g.icon || "", order: boss ? i + 1 : (i < slots.length ? slots[i] : top + (i - slots.length) + 1) }, gt = o ? o.team || groupTeam(o) : myT; if (gt) ng.team = gt;
         if (o && (o.name !== ng.name || o.icon !== ng.icon || (o.order || 0) !== ng.order)) touch(M.docs.filter(function (x) { return x.gid === g.id; }));
         return ng;
       });
-      M.groups = next;
+      M.groups = boss ? next : others.concat(next);
       done("업무를 저장했어요");
     });
   }
