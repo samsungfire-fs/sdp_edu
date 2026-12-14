@@ -2461,7 +2461,7 @@
         }).then(function(t){
           return gh("/git/commits", { method:"POST", body: JSON.stringify({ message: "사이트 업데이트 (" + changed.length + "개 파일)", tree: t.sha, parents:[head] }) });
         }).then(function(c){
-          showLast(c.committer && c.committer.date); Deploy.expect(c.sha);
+          showLast(c.committer && c.committer.date); Deploy.expect(c.sha, true);   /* 12-11 사용자: 사이트 업데이트가 반영되면 저절로 새로고침 */
           return gh("/git/refs/heads/" + encodeURIComponent(branch), { method:"PATCH", body: JSON.stringify({ sha: c.sha }) });
         }).then(function(){
           var names = changed.map(function(x){ return x.path.replace(/^assets\//, ""); });
@@ -2559,7 +2559,14 @@
   /* ================= 사이트 반영 상태 원 (깃헙 액션의 주황/초록) =================
      주황: 반영 중 · 초록: 반영 완료 · 빨강: 실패. 누르면 깃헙 액션 화면. */
   var Deploy = (function(){
-    var el = $("svs"), timer = null, want = "", wantAt = 0, started = false, noAuth = false;
+    var el = $("svs"), timer = null, want = "", wantAt = 0, started = false, noAuth = false, reloadOn = false;
+    /* 사이트 업데이트(새 화면 코드)가 반영되면 새 버전으로 저절로 새로고침 — 온보딩북 쓰던 내용은 이 브라우저에 보관된 채로 */
+    function reloadNow(){
+      reloadOn = false;
+      try { if (window.OBEdit && window.OBEdit.isOpen()) window.OBEdit.quiet(); } catch (e) {}
+      toast("새 버전이 사이트에 반영됐어요 · 새로고침할게요");
+      setTimeout(function(){ location.reload(); }, 1500);
+    }
     function runs(){
       var url = "https://api.github.com/repos/" + owner + "/" + repo + "/actions/runs?per_page=1";
       var h = { "Accept":"application/vnd.github+json" };
@@ -2621,9 +2628,9 @@
         else if (!r){ set("none", ""); busy = false; }
         else if (r.status !== "completed"){ set("run", "사이트에 반영하는 중"); busy = true; }
         else {
-          want = ""; busy = false;
+          var hit = want && r.head_sha === want; want = ""; busy = false;
           lastAt = r.updated_at || "";
-          if (r.conclusion === "success") set("ok", "반영 완료 · " + hm(r.updated_at));
+          if (r.conclusion === "success"){ set("ok", "반영 완료 · " + hm(r.updated_at)); if (hit && reloadOn) reloadNow(); }
           else set("bad", "반영 실패 · 눌러서 깃헙 액션 확인");
         }
         timer = setTimeout(tick, busy ? 5000 : 90000);
@@ -2635,7 +2642,7 @@
         if (!started){ started = true; document.addEventListener("visibilitychange", function(){ if (!document.hidden) tick(); }); }
         tick();
       },
-      expect: function(commitSha){ want = commitSha || ""; wantAt = Date.now(); set("run", "사이트에 반영하는 중"); clearTimeout(timer); timer = setTimeout(tick, 4000); }
+      expect: function(commitSha, reload){ want = commitSha || ""; wantAt = Date.now(); if (reload) reloadOn = true; set("run", "사이트에 반영하는 중"); clearTimeout(timer); timer = setTimeout(tick, 4000); }
     };
   })();
 
@@ -3917,11 +3924,11 @@
 
   /* ---------- #303 온보딩북: 화면 코드(onboard.js · ob-admin.js)는 [온보딩북]을 처음 열 때만 받음 ---------- */
   var OBAdm = (function(){
-    var P = null, V = "20261211k";
+    var P = null, V = "20261214a";
     function js(src){ return new Promise(function(ok, no){ var e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = function(){ no(new Error("load")); }; document.head.appendChild(e); }); }
     function css(href){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); return new Promise(function(ok){ l.onload = ok; l.onerror = ok; }); }
     function load(){
-      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261211k")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
+      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261214a")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
     }
     var hooks = {
       esc: esc, toast: toast, modal: Modal, reduce: REDUCE,
@@ -3960,7 +3967,7 @@
   var Route = (function(){
     /* #48: 회원 관리는 맨 위 바 칸으로, 설정 = 계정 · 사이트 · 🔒 마스터 설정(사번 명단 · 사이트 업데이트 포함) */
     var MENUS = ["me", "notice", "update", "admins", "roster", "sheet", "siteacc", "keys"], MASTER = { roster:1, update:1, admins:1, siteacc:1, sheet:1, keys:1 };   /* #99 '사번 갱신 기록'은 회원 관리 창으로 */
-    var cur = "", curView = "";
+    var cur = "", curView = "", obPass = false;
     function isMaster(){ return adminSes ? !!adminSes.master : !!token; }
     function parse(h){
       var p = String(h || "").replace(/^#\/?/, "").split("/");
@@ -3977,6 +3984,11 @@
     function hashOf(r){ return r.view === "settings" ? "#/settings/" + r.menu : "#/" + r.view; }
     function apply(){
       var r = parse(location.hash), h = hashOf(r);
+      /* #350 ⑥ 온보딩북 편집 화면에 노란 점(저장 안 된 세부 업무)이 있으면 다른 메뉴로 가기 전에 묻기 */
+      if (cur === "#/onboarding" && h !== cur && !obPass && window.OBEdit && window.OBEdit.isOpen() && window.OBEdit.pending && window.OBEdit.pending()){
+        history.replaceState(null, "", cur); window.OBEdit.askLeave(function(){ obPass = true; location.hash = h; }); return;
+      }
+      obPass = false;
       /* #51 저장 안 한 변경(편집 칸 · 사이트 문구)이 있으면 묻고, 나가면 저장한 상태로 되돌림 */
       if (cur && h !== cur && touched()){
         if (saving || !confirm("저장하지 않은 변경이 있어요. 저장하지 않고 나갈까요?")){ history.replaceState(null, "", cur); return; }

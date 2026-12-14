@@ -325,3 +325,12 @@ body .ob-nomatch b{font-weight:800}
   [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-img{background:#1F2540;box-shadow:0 0 0 1px #2C3350}
   [data-theme="dark"] body > :not(#obPrint) .ob-page img[alt="삼성화재금융서비스"]{filter:brightness(0) invert(1) opacity(.9)}
 }
+
+/* #352 담당자 여러 명 — 1쪽 표: 한 사람에 한 줄(사이 3px, 다른 칸은 위쪽 정렬) · PC 정보 카드: 사람마다 이름+전화 두 줄 묶음(사이 8px) · 휴대폰: 한 줄(사이 3px) */
+.ob-dinfo .v .ob-ow{display:block;padding:0;border:0}
+.ob-dinfo .v .ob-ow + .ob-ow{margin-top:3px}
+.ob-dinfo .v .ob-ext{padding:0;border:0}
+.ob-kv dt.top{align-self:start}
+.ob-kv dd.ob-ows .ob-ow{display:block}
+.ob-kv dd.ob-ows .ob-ow + .ob-ow{margin-top:8px}
+.ob-mcard .ob-kv dd.ob-ows .ob-ow + .ob-ow{margin-top:3px}

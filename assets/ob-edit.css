@@ -1,6 +1,6 @@
 /* 온보딩북 — 관리자 편집 화면(#303 ③ · 캔버스 OB-Editor · OB-Editor-States · OB-Editor-Preview) — 색은 관리자 k- 토큰, 쪽은 onboard.css */
 .oe,.oe-pv{--s1:var(--k-s1);--s2:var(--k-s2);--ln:var(--k-ln);--ln2:var(--k-ln2);--t1:var(--k-t1);--t2:var(--k-t2);--t3:var(--k-t3);--ac:var(--k-ac);--acp:var(--k-acp);--act:var(--k-act);--acs:var(--k-acs);--ok:var(--k-ok);--okb:var(--k-okb);--wa:var(--k-wa);--wab:var(--k-wab);--er:var(--k-er);--erb:var(--k-erb);--ez:cubic-bezier(.23,1,.32,1)}
-.oe{padding:20px 32px 40px;display:flex;flex-direction:column;gap:14px;max-width:1920px;margin:0 auto;box-sizing:border-box;word-break:keep-all;overflow-wrap:break-word}
+.oe{padding:16px 32px 40px;display:flex;flex-direction:column;gap:14px;max-width:1920px;margin:0 auto;box-sizing:border-box;word-break:keep-all;overflow-wrap:break-word}
 .oe *{box-sizing:border-box}
 .oe .ob-ic{flex:none;display:block}
 .oe kbd,.oe-pv kbd{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:6px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--ln2),0 1px 0 var(--ln2);font:inherit;font-size:12px;color:var(--t1)}
@@ -21,7 +21,7 @@
 @media (hover:hover) and (pointer:fine){ .oe-back:hover{background:var(--s2)} }
 .oe-crumb{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
 .oe-crumb .pa{font-size:14.5px;color:var(--t3);white-space:nowrap}
-.oe-tt{margin:0;font-family:'Jua',sans-serif;font-weight:400;font-size:22px;line-height:1.3;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.oe-tt{margin:0;font-size:19px;line-height:1.3;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .oe-who{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:12.5px;color:var(--t3);white-space:nowrap;font-variant-numeric:tabular-nums}
 .oe-who b{color:var(--t2);font-weight:400}
 .oe-sep{width:1px;height:28px;background:var(--ln2);flex:none}
@@ -47,7 +47,15 @@
 @keyframes oeSpin{to{transform:rotate(360deg)}}
 
 /* 몸통: 업무 목록 · 쪽 목록 · 쪽 · 오른쪽 쓰기 도구(#342 ③ · #343 — 296 · 196 · 쪽 · 272) — 쪽 위를 덮는 고정 줄 없음 */
-.oe-body{display:grid;grid-template-columns:296px 196px minmax(0,1fr) 272px;gap:20px;align-items:start}
+.oe-body{display:grid;grid-template-columns:296px 52px 196px minmax(0,1fr) 272px;grid-template-rows:auto 1fr;column-gap:16px;row-gap:12px;align-items:start}
+/* #350 ② 1줄 = 왼쪽 세 칸에 걸친 [‹ 온보딩북 목록] · 파트 · 업무 › · 세부 업무 이름 / 가운데 쪽 · 오른쪽 카드는 맨 위부터 */
+.oe-top{grid-column:1 / 4;grid-row:1;display:flex;align-items:center;gap:10px;min-width:0;min-height:42px}
+.oe-top .pa{font-size:14.5px;color:var(--t3);white-space:nowrap;flex:none}
+.oe-dl{grid-column:1;grid-row:2}
+.oe-mini{grid-column:2;grid-row:2}
+.oe-pl{grid-column:3;grid-row:2}
+.oe-cv{grid-column:4;grid-row:1 / 3}
+.oe-rp{grid-column:5;grid-row:1 / 3}
 /* 왼쪽 업무 목록 */
 .oe-dl{position:sticky;top:calc(var(--oeTop,0px) + 16px);background:var(--s1);border-radius:18px;box-shadow:0 0 0 1px var(--ln2);padding:14px 12px 12px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - var(--oeTop,0px) - 32px);min-width:0}
 .oe-dlh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px}
@@ -83,11 +91,11 @@ body .oe-dg .nm{font-weight:800 !important}
 .oe-ds{position:relative;display:flex;flex-direction:column;gap:2px;margin:4px 0 2px 14px;padding-left:8px;box-shadow:inset 1.5px 0 0 var(--ln2)}
 .oe-ds.shut:empty{display:none}
 .oe-ds.oe-open > *{animation:oeDrop .28s cubic-bezier(.16,1,.3,1) both}
-.oe-di{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;min-height:32px;padding:0 10px 0 0;border-radius:9px;background:transparent;font-size:13.5px;color:var(--t2);transition:background-color .16s ease,color .16s ease;flex:none}
+.oe-di{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:column;grid-auto-columns:auto;align-items:center;column-gap:8px;min-height:32px;padding:0 10px 0 0;border-radius:9px;background:transparent;font-size:13.5px;color:var(--t2);transition:background-color .16s ease,color .16s ease;flex:none}
 .oe-dib{display:flex;align-items:center;min-width:0;height:32px;padding:0 0 0 12px;border:0;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:9px}
 .oe-di span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .oe-di em{font-style:normal;color:var(--t3)}
-.oe-di.cur{grid-template-columns:minmax(0,1fr) auto;padding:0 4px 0 12px;background:var(--acs);color:var(--act);box-shadow:inset 3px 0 0 var(--ac)}
+.oe-di.cur{grid-template-columns:minmax(0,1fr);padding:0 4px 0 12px;background:var(--acs);color:var(--act);box-shadow:inset 3px 0 0 var(--ac)}
 .oe-di.cur .nm{cursor:text;min-width:0}
 body .oe-di.cur .nm{font-weight:800 !important}
 .oe-di.ed{display:flex;flex-direction:column;align-items:stretch;padding:3px 6px 3px 8px}
@@ -191,7 +199,7 @@ body .oe-isv{font-weight:800 !important}
 .oe-ps .oe-own{cursor:pointer;position:relative;transition:box-shadow .14s ease;outline:none}
 .oe-ps .oe-own:hover,.oe-ps .oe-own:focus-visible{box-shadow:inset 0 0 0 1.5px #003CDC}
 .oe-ps .oe-own.oe-err{box-shadow:inset 0 0 0 2px #D92D20;background:rgba(217,45,32,.06)}
-.oe-ps .oe-own:has(.oe-pin2){padding:4px 6px;box-shadow:none}
+.oe-ps .oe-own:has(.oe-chips){padding:4px 6px;box-shadow:none}
 body .oe-pin2{display:block;width:100%;height:26px;padding:0 8px;border:0;border-radius:5px;background:#fff;box-shadow:inset 0 0 0 2px #003CDC;font-family:"Freesentation",sans-serif !important;font-weight:700 !important;font-size:13px;color:#1A1D29;outline:none}
 .oe-pin2::placeholder{color:#9AA0B2;font-weight:400}
 @media screen{
@@ -337,29 +345,41 @@ body.oe-pvon{overflow:hidden}
 
 @media (prefers-reduced-motion:reduce){ .oe *,.oe-pv,.oe-pv *{animation:none !important;transition:none !important} }
 
-/* 좁은 화면(#337 ④ · #343 ④) */
+/* 좁은 화면(#337 ④ · #343 ④ · #350) — 저장 카드는 늘 보임, 쓰기 도구는 ✎로 떠 있는 창 */
 @media (max-width:1500px){
-  .oe-body{grid-template-columns:276px 180px minmax(0,1fr)}
-  .oe-rp{display:none}
+  .oe-body{grid-template-columns:268px 52px 176px minmax(0,1fr) 208px}
+  .oe-rp > .oe-tools:not(.fl),.oe-rp > .oe-newc,.oe-rp > .oe-imgc{display:none}
   .oe-twbw{display:flex}
-  .oe-rp.fl{display:flex;position:fixed;right:16px;top:calc(var(--oeTop,0px) + 72px);width:272px;z-index:30;max-height:calc(100vh - var(--oeTop,0px) - 88px);border-radius:18px;box-shadow:0 24px 60px -20px rgba(11,16,48,.5);animation:oeUp .2s cubic-bezier(.16,1,.3,1) both}
-  .oe-rp.fl > :not(.oe-tools){display:none}
-  .oe-rp.fl .oe-twx{display:flex}
+  .oe-tools.fl{display:flex;position:fixed;right:16px;top:calc(var(--oeTop,0px) + 72px);width:272px;z-index:30;max-height:calc(100vh - var(--oeTop,0px) - 88px);overflow-y:auto;border-radius:18px;box-shadow:0 24px 60px -20px rgba(11,16,48,.5);animation:oeUp .2s cubic-bezier(.16,1,.3,1) both}
+  .oe-tools.fl .oe-twx{display:flex}
 }
 @media (max-width:1180px){
-  .oe-body{grid-template-columns:260px minmax(0,1fr)}
+  .oe-body{grid-template-columns:248px 52px minmax(0,1fr) 196px}
   .oe-pl{display:none}
+  .oe-cv{grid-column:3}
+  .oe-rp{grid-column:4}
 }
 @media (max-width:900px){
   .oe{padding:14px 12px 32px}
-  .oe-hd{flex-wrap:wrap;position:static;margin:0;padding:0}
-  .oe-crumb{flex-basis:100%;order:2;flex-wrap:wrap}
-  .oe-who{display:none}
-  .oe-sep{display:none}
-  .oe-hd .oe-back{order:1}
-  .oe-save,.oe-hb,#oeVis{order:3}
-  .oe-hb span{display:none}
-  .oe-body{grid-template-columns:minmax(0,1fr)}
+  .oe-body{display:flex;flex-direction:column;gap:12px}
+  .oe-top{order:0;flex-wrap:wrap;gap:6px 10px}
+  .oe-top .oe-tt{flex-basis:100%}
+  .oe-rp{order:1;position:static;max-height:none;overflow:visible}
+  .oe-dl{order:2}
+  .oe-mini{order:3}
+  .oe-pl{order:4}
+  .oe-cv{order:5}
+  .oe-svc{display:grid;grid-template-columns:1fr auto;gap:8px;padding:10px}
+  .oe-svc #oeChip:empty,.oe-svc .oe-who{display:none}
+  .oe-svc #oeChip{grid-column:1 / -1}
+  .oe-svc .oe-hb span{display:none}
+  .oe-svc .oe-hb{width:48px;padding:0}
+  .oe-mini{position:static;flex-direction:row;justify-content:center}
+  .oe-mini .oe-mb{width:64px}
+  .oe-msep{width:1px !important;height:auto !important;margin:6px 4px !important}
+  .oe-mini .oe-bub{left:auto;right:-4px;top:auto;bottom:calc(100% + 8px);transform:translateY(4px)}
+  .oe-mini .oe-mb.arm .oe-bub{transform:none}
+  .oe-mini .oe-bub::after{left:auto;right:12px;top:100%;border-color:transparent;border-top-color:#10142C}
   .oe-dl{position:static;max-height:none}
   .oe-dl:not(.open) > :not(.oe-dlh){display:none}
   .oe-dlh{justify-content:flex-start} .oe-dlh b{order:0} .oe-dlf{order:1} .oe-dlh .oe-dlt{order:2}
@@ -369,7 +389,7 @@ body.oe-pvon{overflow:hidden}
   .oe-pl{display:flex;position:static;max-height:none}
   .oe-th{flex-direction:row;overflow-x:auto}
   .oe-tw{width:auto}
-  .oe-rp.fl{left:12px;right:12px;width:auto;top:auto;bottom:12px;max-height:70vh}
+  .oe-tools.fl{left:12px;right:12px;width:auto;top:auto !important;bottom:12px;max-height:70vh}
   .oe-pvh{grid-template-columns:1fr auto;height:auto;padding:10px 12px;gap:10px}
   .oe-pvt{display:none}
   .oe-pvb{grid-column:1 / -1;justify-self:stretch}
@@ -397,5 +417,180 @@ body.oe-thdrag,body.oe-thdrag *{cursor:grabbing !important;user-select:none}
   .oe-back:hover{box-shadow:inset 0 0 0 1.5px var(--ln2),0 8px 18px -10px rgba(11,16,48,.35)}
   .oe .ob-btn:not(:disabled):active,.oe-save:not(:disabled):active,.oe-back:active,.oe-padd:active,.oe-dnewg:active{transform:scale(.97);transition-duration:.12s}
 }
-@media (prefers-reduced-motion:reduce){ .oe-tw,.oe-save .dot,.oe-dib span,.oe-dg .cv,.oe-ds.oe-open > *,.oe-isv,.oe-bub,.oe-acl,.oe-rp.fl{transition:none !important;animation:none !important} .oe-save.st-saved.just .dot{opacity:0} }
+@media (prefers-reduced-motion:reduce){ .oe-tw,.oe-save .dot,.oe-dib span,.oe-dg .cv,.oe-ds.oe-open > *,.oe-isv,.oe-bub,.oe-acl,.oe-tools.fl{transition:none !important;animation:none !important} .oe-save.st-saved.just .dot{opacity:0} }
 @media screen{ [data-theme="dark"] .oe-pvwin,[data-theme="dark"] .oe-pvwin iframe{background:#05060A} }
+/* #349 ② 아직 한 번도 저장 안 한 세부 업무 — 이름 오른쪽 흐린 '저장 전' */
+.oe-pre{flex:none;margin-left:6px;font-size:11px;color:var(--t3);white-space:nowrap}
+.oe-dib{gap:0}
+.oe-dib > span:first-child{min-width:0}
+.oe-di.cur .oe-pre{margin-right:6px}
+.oe-di.cur{grid-template-columns:minmax(0,1fr)}
+/* #349 ① 목록에 없는 담당자: 직급 · 02- 뒤 칸 · [넣기] */
+.oe-man .g{grid-template-columns:88px minmax(0,1fr) auto !important;align-items:center}
+.oe-man .tw{display:flex;align-items:center;height:40px;border-radius:10px;box-shadow:inset 0 0 0 1.5px var(--k-ln2);background:var(--k-s1);padding-left:10px;min-width:0}
+.oe-man .tw span{font-size:14.5px;color:var(--k-t2);flex:none}
+.oe-man .tw .k-in{height:38px;border:0;box-shadow:none !important;background:transparent;padding-left:2px;min-width:0}
+.oe-man .tw.bad{box-shadow:inset 0 0 0 2px var(--k-er)}
+.oe-man .tw:focus-within{box-shadow:inset 0 0 0 2px var(--k-ac)}
+.oe-man .g .ob-btn{height:40px}
+
+/* ===== ④ 사진 ===== */
+.oe-ps .ob-img{cursor:move;touch-action:none}
+.oe-ps .ob-img img{pointer-events:none;user-select:none}
+.oe-ps .ob-img:hover{box-shadow:0 0 0 calc(1.5px * var(--ik,1)) rgba(0,60,220,.45)}
+.oe-ps .ob-img.oe-on{overflow:visible;box-shadow:0 0 0 calc(2px * var(--ik,1)) #003CDC}
+.oe-ps .ob-img.oe-on img{border-radius:2px}
+.oe-ps .ob-img.oe-drag{opacity:.92}
+.oe-ih{position:absolute;width:calc(14px * var(--ik,1));height:calc(14px * var(--ik,1));margin:calc(-7px * var(--ik,1));border-radius:50%;background:#fff;box-shadow:0 0 0 calc(2px * var(--ik,1)) #003CDC,0 2px 6px rgba(0,0,0,.25);z-index:2;animation:oeSv .16s cubic-bezier(.23,1,.32,1) both}
+.oe-ih.nw{left:0;top:0;cursor:nwse-resize}.oe-ih.ne{left:100%;top:0;cursor:nesw-resize}.oe-ih.sw{left:0;top:100%;cursor:nesw-resize}.oe-ih.se{left:100%;top:100%;cursor:nwse-resize}
+/* 맞춤선(1px 점선 #003CDC) + 이름표 */
+.oe-gd.v{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed #003CDC;z-index:40;pointer-events:none}
+.oe-gd.h{position:absolute;left:0;right:0;height:0;border-top:1px dashed #003CDC;z-index:40;pointer-events:none}
+.oe-gd.lb{position:absolute;z-index:41;padding:3px 8px;border-radius:6px;background:#fff;box-shadow:inset 0 0 0 1px #003CDC;color:#003CDC;font-size:13px;white-space:nowrap;pointer-events:none}
+body .ob-page .oe-gd.lb{font-family:inherit !important}
+/* 끌어다 놓을 자리 */
+.oe-drop{position:absolute;width:260px;height:150px;z-index:30;border:2px dashed #003CDC;background:rgba(0,60,220,.07);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#003CDC;font-size:14.5px;pointer-events:none;animation:oeFade .18s ease both}
+body .oe-drop span{font-weight:800 !important}
+/* 작은 메뉴 */
+.oe-imt{z-index:25}
+/* 사진 서식 카드 */
+.oe-imgc{gap:14px}
+.oe-prow{display:flex;flex-direction:column;gap:7px}
+.oe-prow label{font-size:13px;color:var(--t2)}
+body .oe-prow label{font-weight:800 !important}
+.oe-wh{display:flex;align-items:center;gap:8px}
+.oe-wh .k-in{width:72px;height:38px;padding:0 10px;font-size:14px;border-radius:10px;text-align:left}
+.oe-wh span{color:var(--t3)}
+.oe-lockb{width:34px;height:34px;border:0;border-radius:9px;background:transparent;color:var(--t3);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.oe-lockb[aria-pressed="true"]{color:var(--act)}
+.oe-lockb:hover{background:var(--s2)}
+.oe-seg2{display:flex;padding:3px;border-radius:11px;background:var(--s2)}
+.oe-seg2 button{flex:1;height:34px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:13.5px;color:var(--t2);cursor:pointer;white-space:nowrap}
+body .oe-seg2 button{font-weight:800 !important}
+.oe-seg2 button[aria-pressed="true"]{background:var(--s1);color:var(--act);box-shadow:0 1px 3px rgba(11,16,48,.12)}
+.oe-two{display:flex;gap:6px}
+.oe-pt{display:inline-flex;flex:1;align-items:center;justify-content:center;gap:5px;height:34px;padding:0 10px;border-radius:9px;border:0;background:var(--s1);box-shadow:inset 0 0 0 1px var(--ln2);color:var(--t2);font:inherit;font-size:13.5px;cursor:pointer}
+body .oe-pt{font-weight:800 !important}
+.oe-pt:hover{background:var(--s2)}
+.oe-pt.dg{color:var(--er)}
+.oe-pt.full{width:100%;height:40px}
+@media (prefers-reduced-motion:reduce){ .oe-ih,.oe-drop{animation:none} }
+.oe-gd.lb{font-size:calc(13px * var(--ik,1));padding:calc(3px * var(--ik,1)) calc(8px * var(--ik,1))}
+.oe-gd.v{border-left-width:calc(1px * var(--ik,1))}.oe-gd.h{border-top-width:calc(1px * var(--ik,1))}
+.oe-kn{margin:12px 0 0;font-size:13.5px;color:var(--k-t2);line-height:1.5}
+.oe-kn b{color:var(--k-t1);font-weight:400}
+
+/* ===== #350 편집 화면: 위 머리 줄 없음 · 작은 카드 · 저장 카드 · 노란 점 ===== */
+body .oe-tt{font-weight:800 !important}
+.oe-top .oe-back{height:40px}
+/* ③ 고른 세부 업무 작은 카드: 흰 카드 반지름 16 · 안쪽 6 · 버튼 40×52 세로 */
+.oe-mini{position:sticky;top:calc(var(--oeTop,0px) + 16px);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;border-radius:16px;background:var(--s1);box-shadow:0 0 0 1px var(--ln2)}
+.oe-mb{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:40px;height:52px;padding:0;border:0;border-radius:10px;background:transparent;color:var(--t2);font:inherit;cursor:pointer;transition:background-color .16s ease,color .16s ease}
+.oe-mb > span:not(.oe-bub){font-size:10.5px;line-height:1;white-space:nowrap}
+.oe-mb:disabled{opacity:.35;cursor:default}
+.oe-mb.on{color:var(--ok)}
+.oe-mb.off{color:var(--t3)}
+.oe-mb.dg{color:var(--er)}
+.oe-mb.arm,.oe-mb.arm:hover{background:#D92D20 !important;color:#fff}
+@media (hover:hover) and (pointer:fine){ .oe-mb:not(:disabled):hover{background:var(--s2)} .oe-mb.dg:not(:disabled):hover{background:var(--erb)} }
+.oe-mb:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.oe-msep{display:block;width:24px;height:1px;margin:4px 0;background:var(--ln2)}
+.oe-mini .oe-bub{left:calc(100% + 12px);right:auto;bottom:auto;top:50%;transform:translate(-4px,-50%)}
+.oe-mini .oe-mb.arm .oe-bub{opacity:1;transform:translate(0,-50%)}
+.oe-mini .oe-bub::after{left:auto;right:100%;top:50%;margin-top:-5px;border:5px solid transparent;border-right-color:#10142C;border-top-color:transparent}
+/* ④ 저장 카드: [✓ 저장 Ctrl+S] 48 · [👁 미리 보기] 42 · 비공개 칩 · 기록 2줄 */
+.oe-svc{gap:8px;padding:14px}
+.oe-svc .oe-save{width:100%;height:48px;justify-content:center;padding:0 12px;font-size:15.5px}
+body .oe-svc .oe-save .l{font-weight:800 !important}
+.oe-svc .oe-save kbd{margin-left:2px}
+.oe-svc .oe-hb{width:100%;height:42px;font-size:14.5px}
+.oe-svc #oeChip:empty{display:none}
+.oe-svc .oe-offt{width:100%;justify-content:center;height:30px}
+.oe-svc .oe-who{align-items:flex-start;white-space:normal;margin-top:2px;padding:0 2px;line-height:1.45}
+.oe-empty .oe-svc .oe-who:empty{display:none}
+/* ⑤ 노란 점(7px #F5A524 — 저장 버튼 점과 같은 색) */
+.oe-ydot{display:block;width:7px;height:7px;border-radius:50%;background:#F5A524;flex:none;margin-right:2px}
+.oe-dlg .oe-ydot{display:inline-block;margin:0 1px 0 3px}
+.oe-dlg{flex-wrap:wrap;row-gap:4px}
+.oe-di.cur .oe-ydot{margin-right:6px}
+@media (prefers-reduced-motion:reduce){ .oe-mb{transition:none} }
+
+/* ===== #352 담당자 여러 명 — 1쪽 표 담당자 칸: 칩(#EDF2FF · #0B2A99 13px 700 · 높이 26 · 반지름 5 · 오른쪽 ×) 줄줄이 + 뒤에 입력 칸 ===== */
+.oe-chips{display:flex;flex-wrap:wrap;align-items:center;gap:4px;outline:none}
+.ob-dinfo .oe-chips .oe-chip{display:inline-flex;align-items:center;gap:2px;height:26px;padding:0 2px 0 8px;border:0;border-radius:5px;background:#EDF2FF;color:#0B2A99;font-size:13px;line-height:1;white-space:nowrap;cursor:grab;user-select:none;touch-action:none;transition:box-shadow .14s ease,transform .14s ease}
+body .oe-chip b{font-weight:700 !important}
+.oe-chip button{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:4px;background:transparent;color:#0B2A99;cursor:pointer;opacity:.7}
+.oe-chip button:hover{opacity:1;background:rgba(11,42,153,.12)}
+.oe-chip.lift{box-shadow:0 0 0 1.5px #003CDC,0 8px 16px -8px rgba(11,16,48,.45);transform:scale(1.04);z-index:2;cursor:grabbing}
+.oe-chip.dropb{box-shadow:-3px 0 0 -1px #003CDC}
+.oe-chips .oe-pin2{flex:1 1 90px;min-width:90px;width:auto}
+.ob-dinfo .oe-chips .oe-cfull{padding:0 4px;border:0;font-size:12.5px;color:#9AA0B2;font-weight:400;white-space:nowrap}
+body .ob-dinfo .oe-cfull{font-weight:400 !important}
+@media screen{
+  [data-theme="dark"] .ob-dinfo .oe-chips .oe-chip{background:#1E2A5A;color:#C9D6FF}
+  [data-theme="dark"] .oe-chip button{color:#C9D6FF}
+  [data-theme="dark"] .oe-chip button:hover{background:rgba(201,214,255,.14)}
+  [data-theme="dark"] .oe-chip.dropb{box-shadow:-3px 0 0 -1px #8FAEFF}
+}
+@media (max-width:900px){
+  .oe-body{align-items:stretch}
+  .oe-body > *{min-width:0;max-width:100%}
+  .oe-mini{position:static;flex-direction:row;justify-content:center;align-self:stretch}
+  .oe-mini .oe-mb{width:64px}
+  .oe-msep{width:1px;height:auto;margin:6px 4px;align-self:stretch}
+  .oe-mini .oe-bub{left:auto;right:-4px;top:auto;bottom:calc(100% + 8px);transform:translateY(4px)}
+  .oe-mini .oe-mb.arm .oe-bub{transform:none}
+  .oe-mini .oe-bub::after{left:auto;right:12px;top:100%;margin-top:0;border:5px solid transparent;border-top-color:#10142C}
+  .oe-svc .oe-save{width:auto}
+  .oe-svc .oe-hb{width:48px;padding:0}
+  .oe-svc{padding:10px}
+}
+
+/* ===== #353 연필 표시 · #354 비공개 글자 칩 · #356 업무 고르기 · #357 줄 안 순서 · 정렬 ===== */
+/* 연필 칩: 바탕 #EDF2FF + 파란 연필 #003CDC (다크 #1E2A5A + #8FAEFF) · 반지름 6 */
+.oe-pc{display:inline-flex;align-items:center;justify-content:center;flex:none;width:18px;height:18px;margin-left:8px;border-radius:6px;background:#EDF2FF;color:#003CDC;vertical-align:middle;position:relative;top:-1px;font-style:normal;pointer-events:none}
+.oe-pc.t{width:20px;height:20px;top:-2px}
+.oe-pc svg{display:block}
+.oe-ps .oe-own{position:relative;padding-right:34px !important}
+.oe-pc.o{position:absolute;right:8px;top:50%;margin:-9px 0 0}
+.oe-ps .ob-dt.oe-ped,.oe-ps .ob-dd.oe-ped{cursor:text;border-radius:6px;transition:background-color .14s ease}
+@media (hover:hover) and (pointer:fine){ .oe-ps .ob-dt.oe-ped:hover,.oe-ps .ob-dd.oe-ped:hover{background:rgba(0,60,220,.05)} }
+.oe-ps .ob-dt.oe-on{outline:2px solid var(--ac);outline-offset:3px;background:transparent}
+.oe-pnh{margin-left:auto;display:inline-flex;align-items:center;gap:0;font-style:normal;font-size:12.5px;color:var(--t3);white-space:nowrap}
+.oe-pnh .oe-pc{margin:0 4px 0 0;top:0}
+.oe-pn{display:flex;align-items:baseline;gap:0}
+.oe-pn .oe-pnh{align-self:center}
+/* #354 비공개 = 회색 글자 칩(11px · 높이 18 · 좌우 6 · 반지름 5) */
+.oe-offc{display:inline-flex;align-items:center;flex:none;height:18px;padding:0 6px;border-radius:5px;background:var(--s2);color:var(--t3);font-size:11px;line-height:1;white-space:nowrap}
+body .oe-offc{font-weight:400 !important}
+.oe-dlg .oe-offc{margin-right:2px}
+/* #357 세부 업무 줄: [번호. 이름][●] …… [비공개][✎] (높이 32 · 오른쪽 끝 10px = 업무 줄 화살표 끝) */
+.oe-dll .oe-di:not(.ed){display:flex;align-items:center;gap:0;height:32px;min-height:32px;padding:0 10px 0 0}
+.oe-dll .oe-di.cur:not(.ed){padding:0 10px 0 0}
+.oe-dll .oe-di .oe-dib{flex:1 1 auto;display:flex;align-items:center;gap:6px;min-width:0;height:32px;padding:0 6px 0 12px}
+.oe-dll .oe-di .oe-dib .tx{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:relative;top:1px}
+.oe-dll .oe-di .oe-dib .oe-ydot{margin:0;flex:none}
+.oe-dll .oe-di.cur .oe-dib{cursor:text}
+body .oe-dll .oe-di.cur .oe-dib .tx{font-weight:800 !important}
+.oe-dll .oe-di.off .oe-dib .tx{color:var(--t3)}
+.oe-dll .oe-di .oe-offc{margin-right:6px}
+.oe-pen{display:inline-flex;align-items:center;justify-content:flex-end;flex:none;width:20px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--t3);opacity:.4;cursor:pointer;transition:opacity .14s ease,color .14s ease}
+.oe-di.cur .oe-pen{opacity:1;color:var(--ac)}
+@media (hover:hover) and (pointer:fine){ .oe-di:hover .oe-pen{opacity:1;color:var(--ac)} .oe-di:not(.cur):hover .oe-dib .tx{transform:none} }
+.oe-pen:focus-visible{outline:2px solid var(--ac);outline-offset:1px;opacity:1}
+/* 업무 줄: [이름][✎] …… [▾] (높이 40) · 고르면 안쪽 흰 테두리 2px */
+.oe-dll .oe-dg:not(.ed):not(.new){display:flex;align-items:center;gap:6px;height:40px;padding:0 10px 0 14px}
+.oe-dg .nm{flex:0 1 auto;min-width:0;margin-left:-3px;padding:1px 0 1px 3px}
+.oe-dg .nm .tx{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:relative;top:1px}
+.oe-dg .oe-pen{width:16px;color:#fff;opacity:.6;justify-content:flex-start}
+@media (hover:hover) and (pointer:fine){ .oe-dg .oe-pen:hover{opacity:1;background:rgba(255,255,255,.14)} }
+.oe-dg .sp{flex:1 1 auto;align-self:stretch}
+.oe-dg .cv{flex:none;width:16px;height:24px;padding:0;border:0;background:transparent;align-items:center;justify-content:flex-end;cursor:pointer;border-radius:5px}
+.oe-dg .cv svg{display:block}
+.oe-dg.sel{box-shadow:inset 0 0 0 2px #fff,0 4px 12px -6px rgba(0,60,220,.45)}
+[data-theme="dark"] .oe-dg.sel{box-shadow:inset 0 0 0 2px #fff}
+.oe-dg:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){ .oe-pen,.oe-ps .ob-dt.oe-ped{transition:none} }
+@media screen{
+  [data-theme="dark"] .oe-pc{background:#1E2A5A;color:#8FAEFF}
+}

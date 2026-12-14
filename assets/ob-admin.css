@@ -297,3 +297,13 @@ body .ob-vis .lb{font-weight:800 !important}
 [data-theme="dark"] .oa-vt{color:#A3AAC2}
 .oa-fold[hidden]{display:none}
 .oa-none{padding:64px 24px}
+
+/* #358 관리자 목록 표: 담당자 · 페이지 · 수정/등록 세 칸만 가운데(머리 · 내용 · 두 줄 모두) · 공개 스위치 같은 크기(작은 것 94 · 큰 것 104, 안은 왼쪽부터) */
+.ob-trow > .c{text-align:center;justify-self:stretch}
+.ob-trow > .ob-whop.c{display:flex;flex-direction:column;align-items:center}
+.ob-trow > .ob-who{align-items:center;text-align:center}
+.ob-vis{width:104px;justify-content:flex-start}
+.ob-vis.sm{width:94px}
+/* #355 비공개 세부 업무: 번호 없이 이름만 흐리게 */
+.ob-trow .w.oa-offn{color:var(--t3)}
+@media (max-width:900px){ .ob-trow > .c,.ob-trow > .ob-who{text-align:left;align-items:flex-start} .ob-trow > .ob-whop.c{flex-direction:row;align-items:baseline} }
