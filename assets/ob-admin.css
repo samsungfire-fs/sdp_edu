@@ -307,3 +307,53 @@ body .ob-vis .lb{font-weight:800 !important}
 /* #355 비공개 세부 업무: 번호 없이 이름만 흐리게 */
 .ob-trow .w.oa-offn{color:var(--t3)}
 @media (max-width:900px){ .ob-trow > .c,.ob-trow > .ob-who{text-align:left;align-items:flex-start} .ob-trow > .ob-whop.c{flex-direction:row;align-items:baseline} }
+
+/* ===== #363 게임식 가이드 ===== */
+.obt{position:fixed;inset:0;z-index:3000;pointer-events:none}
+.obt-block{position:fixed;inset:0;pointer-events:auto;background:transparent}
+.obt-hole{position:fixed;border-radius:12px;box-shadow:0 0 0 2px #fff,0 0 28px 6px rgba(120,160,255,.6),0 0 0 200vmax rgba(6,9,24,.74);transition:left .55s cubic-bezier(.16,1,.3,1),top .55s cubic-bezier(.16,1,.3,1),width .55s cubic-bezier(.16,1,.3,1),height .55s cubic-bezier(.16,1,.3,1);pointer-events:none}
+.obt-ring{position:absolute;inset:-2px;border-radius:14px;border:2px solid rgba(255,255,255,.85);animation:obtRing 1.6s cubic-bezier(.16,1,.3,1) infinite}
+@keyframes obtRing{from{transform:scale(1);opacity:.9}to{transform:scale(1.18);opacity:0}}
+.obt-arr{position:fixed;width:60px;height:60px;transition:left .55s cubic-bezier(.16,1,.3,1),top .55s cubic-bezier(.16,1,.3,1),opacity .2s ease;pointer-events:none;transform:rotate(var(--rot,0deg))}
+.obt-arr svg{display:block;animation:obtBob 1s ease-in-out infinite}
+@keyframes obtBob{0%,100%{transform:translateX(0)}50%{transform:translateX(8px)}}
+.obt-bub{position:fixed;width:340px;padding:20px 20px 16px;border-radius:18px;background:#fff;color:#1A1D29;box-shadow:0 24px 60px -16px rgba(0,0,0,.55);pointer-events:auto;transition:left .55s cubic-bezier(.16,1,.3,1),top .55s cubic-bezier(.16,1,.3,1)}
+.obt-in{display:flex;flex-direction:column;gap:6px}
+.obt-in.up{animation:obtUp .45s cubic-bezier(.16,1,.3,1) both}
+@keyframes obtUp{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.obt-n{font-size:12px;color:#003CDC}
+body .obt-n,body .obt-t,body .obt-nx{font-weight:800 !important}
+.obt-t{font-size:18px;line-height:1.35}
+.obt-p{margin:0;font-size:14px;line-height:1.55;color:#4B5168}
+.obt-ft{display:flex;align-items:center;gap:8px;margin-top:10px}
+.obt-dots{display:flex;align-items:center;gap:5px;margin-right:auto}
+.obt-dots i{display:block;width:6px;height:6px;border-radius:999px;background:#D3D9E8;transition:width .3s cubic-bezier(.16,1,.3,1),background-color .3s ease}
+.obt-dots i.on{width:18px;background:#003CDC}
+.obt-sk,.obt-nx{height:38px;padding:0 14px;border:0;border-radius:11px;font:inherit;font-size:14px;cursor:pointer}
+.obt-sk{background:transparent;color:#5A6075}
+.obt-sk:hover{background:#F1F3F8}
+.obt-nx{background:#003CDC;color:#fff;padding:0 18px}
+.obt-nx:hover{filter:brightness(1.08)}
+.obt-sk:focus-visible,.obt-nx:focus-visible{outline:2px solid #003CDC;outline-offset:2px}
+[data-theme="dark"] .obt-bub{background:#171C30;color:#EEF1FA;box-shadow:0 24px 60px -16px rgba(0,0,0,.8),0 0 0 1px #2A3150}
+[data-theme="dark"] .obt-p{color:#A9B2D6}
+[data-theme="dark"] .obt-n{color:#8FAEFF}
+[data-theme="dark"] .obt-dots i{background:#3A4466}
+[data-theme="dark"] .obt-dots i.on{background:#5B82FF}
+[data-theme="dark"] .obt-sk{color:#A9B2D6}
+[data-theme="dark"] .obt-sk:hover{background:#232B4D}
+.obt.in .obt-hole{animation:obtFade .3s ease both}
+.obt.in .obt-bub{animation:obtUp .45s cubic-bezier(.16,1,.3,1) .1s both}
+@keyframes obtFade{from{opacity:0}to{opacity:1}}
+.obt.out{opacity:0;transition:opacity .24s ease}
+.obt.rm *,.obt.rm{transition:none !important;animation:none !important}
+.obt-pill{position:fixed;right:24px;bottom:24px;z-index:2900;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px;border:0;border-radius:999px;background:#10142C;color:#fff;font:inherit;font-size:14px;box-shadow:0 12px 30px -10px rgba(11,16,48,.6);cursor:pointer;animation:obtUp .4s cubic-bezier(.16,1,.3,1) both}
+body .obt-pill{font-weight:800 !important}
+.obt-pill span{color:#FFD84D;font-size:12px}
+.obt-pill.bye{opacity:0;transform:translateY(8px);transition:opacity .28s ease,transform .28s ease}
+@media (max-width:900px){
+  .obt-bub{left:12px !important;right:12px;top:auto !important;bottom:12px;width:auto !important;border-radius:18px}
+  .obt-bub.top{top:12px !important;bottom:auto}
+  .obt-pill{right:12px;bottom:12px}
+}
+@media (prefers-reduced-motion:reduce){ .obt *,.obt,.obt-pill{transition:none !important;animation:none !important} }

@@ -47,7 +47,7 @@
 <!-- #268 사번 로그인 배너 SALES DEVELOPMENT DEPARTMENT 그림 — 첫 화면부터 보이게 미리 받음(휴대폰 = 자간 .22em 그림) -->
 <link rel="preload" href="assets/ci-sdp-w.png?v=1" as="image" media="(min-width:641px)">
 <link rel="preload" href="assets/ci-sdp-w-mo.png?v=1" as="image" media="(max-width:640px)">
-<link rel="stylesheet" href="assets/site.css?v=20261211c">
+<link rel="stylesheet" href="assets/site.css?v=20261214a">
 </head>
 <body>
 
@@ -262,13 +262,20 @@
     if (from && old && old.style.getPropertyValue("--mcu")) ul.style.setProperty("--mcu", old.style.getPropertyValue("--mcu"));   /* 앞 메뉴 색에서 시작해 미끄러지며 바뀜 */
     var mcu = cur === "all" ? "var(--mc-all)" : SC.menuVar(cur);   /* #110 고른 메뉴 밑줄 = 메뉴 색 */
     SC.menuLr(document.body, cur || "all");   /* #114 이 화면 라인 리빌 빛 줄 = 메뉴 색 */
+    var band = null;
     if (act && act.offsetWidth && !REDUCE){
-      if (from && from.x !== act.offsetLeft){
-        ul.hidden = false; ul.style.transform = "translateX(" + from.x + "px)"; ul.style.width = from.w + "px";
-        void ul.offsetWidth; ul.classList.add("go");
-      } else if (!from) ul.classList.add("grow");
+      if (from && from.x !== act.offsetLeft) band = from;
+      else if (!from) ul.classList.add("grow");
     }
     placeUl(true);
+    /* #359 ② 밑줄은 고무줄처럼: 앞쪽 끝이 먼저 새 메뉴까지(0.2초) → 뒤쪽 끝이 따라 붙음(0.3초, 살짝 튕김) · ③ 붙은 뒤 흰 빛 한 줄 · 새 메뉴 글자 톡 */
+    if (band && ul.animate){
+      var tx = +ul.dataset.x, tw = +ul.dataset.w, R = tx > band.x, mid = R ? { x: band.x, w: tx + tw - band.x } : { x: tx, w: band.x + band.w - tx };
+      ul.animate([{ transform: "translateX(" + band.x + "px)", width: band.w + "px", easing: "cubic-bezier(.4,0,.2,1)" }, { transform: "translateX(" + mid.x + "px)", width: mid.w + "px", offset: .4, easing: "cubic-bezier(.34,1.2,.64,1)" }, { transform: "translateX(" + tx + "px)", width: tw + "px" }], { duration: 500 });
+      var sh = document.createElement("i"); sh.className = "menu-shine"; ul.appendChild(sh);
+      sh.animate([{ transform: "translateX(-100%)", opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 1, offset: .8 }, { transform: "translateX(" + tw + "px)", opacity: 0 }], { duration: 500, delay: 500, easing: "ease-in-out", fill: "both" }).onfinish = function(){ sh.remove(); };
+      act.animate([{ transform: "scale(.95)" }, { transform: "scale(1.04)", offset: .55 }, { transform: "none" }], { duration: 360, easing: "cubic-bezier(.16,1,.3,1)" });
+    }
     if (ul.style.getPropertyValue("--mcu") && !REDUCE){ void ul.offsetWidth; } ul.style.setProperty("--mcu", mcu);
     menuShow();
   }
@@ -654,8 +661,8 @@
   function obLoad(){
     if (window.OBView) return Promise.resolve();
     return OB_LOAD || (OB_LOAD = new Promise(function(ok, no){
-      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = ROOT + "assets/onboard.css?v=20261211k"; document.head.appendChild(l);
-      var sc = document.createElement("script"); sc.src = ROOT + "assets/onboard.js?v=20261214b"; sc.onload = function(){ ok(); }; sc.onerror = function(){ OB_LOAD = null; no(); }; document.head.appendChild(sc);
+      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = ROOT + "assets/onboard.css?v=20261214a"; document.head.appendChild(l);
+      var sc = document.createElement("script"); sc.src = ROOT + "assets/onboard.js?v=20261214c"; sc.onload = function(){ ok(); }; sc.onerror = function(){ OB_LOAD = null; no(); }; document.head.appendChild(sc);
     }).then(function(){
       OBView.init({ root: ROOT, isAdm: isAdm, reduce: REDUCE, menuUrl: menuUrl, toast: toast, key: function(){ return PV ? PV.key : (SES && SES.k) || ""; },   /* ④ 사진 열기 */
         getJson: PV ? function(u){ return /onboarding\.enc/.test(u) ? Promise.resolve({ pv: 1 }) : getJson(u); } : getJson,
@@ -1310,10 +1317,38 @@
     /* 주소창을 정식 주소로 맞춤 (예: 맨 위 주소 → all/) */
     if (location.href.split("#")[0] !== want) history.replaceState(null, "", want + location.hash);
     restoreNext = false; lastView = view;
+    if (CARDS != null){ var cd = CARDS; CARDS = null; requestAnimationFrame(function(){ cardsIn(cd); }); }
     if (view !== "video") ytWarmSoon();
     if (lecOn && !lecOn.isConnected) lecPlay(false);   /* #269 ㉞ 강의에서 나가면 배너 영상 다시 */
   }
 
+  /* #359 ② 메뉴 순서로 넘김 방향(오른쪽 메뉴로 = 1, 왼쪽 = -1) · 휴대폰은 거리 절반 */
+  function menuIdx(id){ var ids = SC.MENUS.map(function(c){ return c.id; }).concat(["onboarding"]); var i = ids.indexOf(id || "all"); return i < 0 ? 0 : i; }
+  function menuKey(r){ return r.r ? "research" : r.ob ? "onboarding" : (r.m || "all"); }
+  function mvK(){ return innerWidth <= 900 ? .5 : 1; }
+  /* #359 ⑳ 새 메뉴 화면 카드: 왼쪽 위부터 50ms씩 · 아래 26px · rotateX 22° · 0.96배 → 제자리(0.56초) · 처음 12장만 */
+  function cardsIn(delay){
+    if (REDUCE || !document.body.animate) return;
+    [].slice.call($("app").querySelectorAll(".card")).filter(function(c){ var b = c.getBoundingClientRect(); return b.width && b.top < innerHeight; }).slice(0, 12).forEach(function(c, i){
+      c.animate([{ transform: "perspective(900px) translateY(26px) rotateX(22deg) scale(.96)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 560, delay: (delay || 0) + i * 50, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
+    });
+  }
+  var CARDS = null;
+  function appIn(dir, delay, later){
+    if (REDUCE || !document.body.animate) return;
+    var k = mvK();
+    $("app").animate([{ transform: "translateX(" + (60 * dir * k) + "px) scale(.98)", filter: "blur(4px)", opacity: 0 }, { transform: "none", filter: "blur(0)", opacity: 1 }], { duration: 520, delay: delay || 0, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
+    if (later) CARDS = (delay || 0) + 60; else cardsIn((delay || 0) + 60);
+  }
+  /* #359 ⑲ 메뉴 누를 때: 누른 자리 물결(지름 = 메뉴 칸 폭 1.2배, 0.5초) */
+  function menuRipple(a, e){
+    if (REDUCE || !document.body.animate) return;
+    var box = $("menuBox"), br = box.getBoundingClientRect(), ar = a.getBoundingClientRect(), dm = ar.width * 1.2;
+    var rp = document.createElement("span"); rp.className = "menu-rip"; rp.setAttribute("aria-hidden", "true");
+    rp.style.cssText = "width:" + dm + "px;height:" + dm + "px;left:" + ((e.clientX || ar.left + ar.width / 2) - br.left - dm / 2) + "px;top:" + ((e.clientY || ar.top + ar.height / 2) - br.top - dm / 2) + "px";
+    box.appendChild(rp);
+    rp.animate([{ transform: "scale(.2)", opacity: 1 }, { transform: "scale(1)", opacity: 0 }], { duration: 500, easing: "cubic-bezier(.16,1,.3,1)" }).onfinish = function(){ rp.remove(); };
+  }
   /* 같은 사이트 안 이동은 새로 불러오지 않고 바로 바꿈 */
   document.addEventListener("click", function(e){
     var a = e.target.closest("a[data-go]");
@@ -1325,7 +1360,8 @@
     /* #195 · #207 강의 화면 → 들어오기 전 목록(같은 주소)이면 기억해 둔 화면 그대로 + 영상 칸이 원래 카드 자리로 */
     if (lastView === "video" && lstash && lstash.url === a.href.split("#")[0]){ history.pushState(null, "", a.href); lecBack(); return; }
     restoreNext = lastView === "video" && !!a.closest("#barBack, .back-all");
-    var y0 = window.scrollY, from = lastView;
+    var y0 = window.scrollY, from = lastView, mFrom = $("menu").dataset.cur || "all";
+    if (a.closest("#menu")) menuRipple(a, e);
     /* #195 · #207 목록에서 강의 카드를 누르면: 그 썸네일이 그대로 커져 영상 칸이 됨 */
     var lcard = from === "list" && !REDUCE && document.body.animate && a.classList.contains("card") && a.querySelector(".thumb img") && $("listBody") && a.closest("#app");
     var fromUrl = location.href.split("#")[0];
@@ -1333,7 +1369,7 @@
     if (a.href !== location.href) history.pushState(null, "", a.href);
     if (lcard && parse().v){ lecOpen(a, y0, fromUrl); return; }
     /* #177 스크롤을 내린 채 다른 메뉴(목록)로 갈 때: 같은 화면에서 맨 위로 700ms 미끄러지며 보던 목록은 0~250 옅어지며 8px 아래로, 새 목록은 600~ 라인 리빌 */
-    var to = parse(), glide = !REDUCE && y0 > 2 && !restoreNext && (from === "list" || from === "research") && !to.v;
+    var to = parse(), mDir = menuIdx(menuKey(to)) >= menuIdx(mFrom) ? 1 : -1, mMove = !to.v && from !== "video" && menuKey(to) !== mFrom, glide = !REDUCE && y0 > 2 && !restoreNext && (from === "list" || from === "research") && !to.v;
     var oldNodes = glide ? listLeave() : null;
     if (glide) glideAt = Date.now() + 600;
     /* 11-23 맨 위에서 다른 메뉴로: 보던 목록은 같은 자리에서 0~250 옅어지며 8px 아래로(노드째 옮겨서), 배너 · 밑줄은 누른 순간부터 */
@@ -1344,10 +1380,14 @@
       var apq = $("app"); apq.style.minHeight = apq.offsetHeight + "px";
       setTimeout(function(){ apq.style.minHeight = ""; }, 1400);
       var gq = ghostMove($("app")); gq.style.zIndex = "5";
-      gq.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(8px)" }], { duration: 250, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }); gone(gq, 270);
-      route(true); return;
+      /* #359 ② 보던 화면은 넘김 반대쪽으로 40px · 흐림 4px · 0.98배 · 투명(0.22초) → 새 화면은 반대편 60px에서 제자리(0.52초) */
+      if (mMove) gq.animate([{ opacity: 1, transform: "none", filter: "blur(0)" }, { opacity: 0, transform: "translateX(" + (-40 * mDir * mvK()) + "px) scale(.98)", filter: "blur(4px)" }], { duration: 220, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
+      else gq.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(8px)" }], { duration: 250, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
+      gone(gq, 270);
+      route(true); if (mMove && !to.ob) appIn(mDir, 120, true); return;
     }
     route(); glideAt = 0;
+    if (mMove && !to.ob && (from === "ob" || glide)) appIn(mDir, glide ? 200 : 60);
     if (glide){ listGhost(oldNodes); glideTop(y0); }
     else if (!didRestore) window.scrollTo(0, 0);
   });

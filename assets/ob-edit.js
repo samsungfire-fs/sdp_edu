@@ -115,11 +115,11 @@
   function miniHtml() {
     var gsel = E.selG && grpById(E.selG);
     if (gsel) {   /* #356 업무를 골랐을 때: [↑ 위로] [↓ 아래로] — 선 — [🗑 지우기](공개 없음) */
-      var gs = A.sorted(myGroups()), gi = gs.indexOf(gsel), gb = function (oe, ic, lb, on, cls, t) { return '<button type="button" class="oe-mb' + (cls || '') + '" data-oe="' + oe + '"' + (on ? '' : ' disabled') + ' title="' + t + '">' + svg(ic, 19, 2.3) + '<span>' + lb + '</span>' + (oe === 'gdel' ? '<span class="oe-bub" role="status"></span>' : '') + '</button>'; };
+      var gs = A.sorted(myGroups()), gi = gs.indexOf(gsel), gb = function (oe, ic, lb, on, cls, t) { return '<button type="button" class="oe-mb' + (cls || '') + '" data-oe="' + oe + '"' + (on ? '' : ' disabled') + ' title="' + t + '">' + svg(ic, 19, 2.3) + '<span>' + lb + '</span>' + '' + '</button>'; };
       return gb("gup", IC.au, "위로", gi > 0, "", "업무를 위로") + gb("gdn", IC.ad, "아래로", gi < gs.length - 1, "", "업무를 아래로") + '<i class="oe-msep"></i>' + gb("gdel", IC.bin, "지우기", !gOther(gsel), " dg", gOther(gsel) ? "다른 파트 세부 업무가 있어 지울 수 없어요" : "업무 지우기");
     }
     var x = E.doc, list = x ? A.docsIn(x.gid).filter(function (z) { return z.team === x.team; }) : [], i = x ? list.indexOf(x) : -1;
-    var mb = function (oe, ic, lb, on, cls, extra) { return '<button type="button" class="oe-mb' + (cls || '') + '" data-oe="' + oe + '"' + (on ? '' : ' disabled') + (extra || '') + '>' + svg(ic, 19, 2.3) + '<span>' + lb + '</span>' + (oe === 'ddel' ? '<span class="oe-bub" role="status"></span>' : '') + '</button>'; };
+    var mb = function (oe, ic, lb, on, cls, extra) { return '<button type="button" class="oe-mb' + (cls || '') + '" data-oe="' + oe + '"' + (on ? '' : ' disabled') + (extra || '') + '>' + svg(ic, 19, 2.3) + '<span>' + lb + '</span>' + '' + '</button>'; };
     return mb("dvis", x && x.off ? IC.eyex : IC.eye, x && x.off ? "비공개" : "공개", !!x, x && x.off ? " off" : " on", x ? ' aria-pressed="' + !x.off + '" title="' + (x.off ? '눌러서 공개 — RC에게 보여요' : '눌러서 비공개 — RC에게 안 보여요') + '"' : '') +
       mb("dup", IC.au, "위로", i > 0, "", ' title="위로"') + mb("ddn", IC.ad, "아래로", i > -1 && i < list.length - 1, "", ' title="아래로"') + '<i class="oe-msep"></i>' +
       mb("ddel", IC.bin, "지우기", !!x, " dg", ' title="세부 업무 지우기"');
@@ -135,7 +135,7 @@
       '<button type="button" class="oe-padd" data-oe="padd"' + (empty ? ' disabled' : '') + '>' + svg(IC.plus, 17, 2.6) + '쪽 추가</button></aside>' +
       '<div class="oe-cv" id="oeCv"><div class="oe-twbw"><button type="button" class="oe-twb" data-oe="tools" aria-label="쓰기 도구" aria-expanded="false" title="쓰기 도구">' + svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', 19, 2.3) + '</button></div>' +
       (empty ? '<div class="oe-nodoc">' + svg(IC.info, 20, 2.3) + '<span>왼쪽에서 <b>[+ 새 업무]</b>를 눌러 시작해요</span></div>' : '') + '<div class="oe-pgs" id="oePgs"></div></div>' +
-      '<aside class="oe-rp" id="oeRp">' + saveCard(empty) + toolsCard() + (x && E.fresh === x.id ? newCard() : '') + '</aside></div>' +
+      '<aside class="oe-rp" id="oeRp">' + saveCard(empty) + toolsCard() + '</aside></div>' +   /* #363 ① 새 세부 업무 설명 카드 없앰 → 가이드 */
       '<div class="oe-pop" id="oePop" hidden></div><div class="oe-ttools" id="oeTT" hidden></div><div class="oe-ttools oe-imt" id="oeIT" hidden></div></div>';
   }
   function keysDlg() {
@@ -262,7 +262,7 @@
   }
   function badOf(x) { return !(x.title || "").trim() || !ownersOf(x).length; }
   /* #346 · #350 ⑤ [저장] = 노란 점 세부 업무를 모두 자료실에 바로(빈 이름 · 담당자는 빨갛게 — #339 ⑨) */
-  function doSave() {
+  function doSave(force) {
     if (!E) return Promise.resolve(true);
     flush();
     var list = pendingDocs();
@@ -271,15 +271,26 @@
     var bad = list.filter(function (x) { return x !== E.doc && badOf(x); })[0];
     if (bad) { E.fresh = null; mount(bad, "swap"); need(); A.H.toast("'" + (bad.title || "이름 없는 세부 업무") + "'의 빨간 칸을 채워야 저장할 수 있어요"); return Promise.resolve(false); }
     saveBtn("saving");
-    return A.publishDocs(list).then(function () {
+    return A.publishDocs(list, { force: force === true }).then(function () {
       if (!E) return true;
       E.fresh = null; saveBtn("saved"); head(); markOff(); dotsSync(); if (E.doc) rowRefresh("d", E.doc.id); var nc = d.querySelector("#oeRp .oe-newc"); if (nc) nc.remove();
       A.H.toast(list.length > 1 ? "세부 업무 " + list.length + "개를 저장했어요 · 자료실에 바로 반영돼요" : "저장했어요 · 자료실에 바로 반영돼요"); return true;
     }, function (er) {
+      if (er && er.conflict && E) { saveBtn("dirty"); return conflictDlg(er.conflict[0]); }
       try { console.error("온보딩북 저장 실패", er && (er.stack || er.message || er)); } catch (e) {}
       if (E) saveBtn("fail");
       A.H.toast(er && er.message === "notoken" ? "저장소에 연결되지 않아 저장하지 못했어요. 설정에서 연결을 확인해 주세요" : "저장하지 못했어요. 인터넷 연결을 확인하고 [다시 저장]을 눌러 주세요");
       return false;
+    });
+  }
+  /* #362 ③ 같은 세부 업무를 다른 관리자가 먼저 저장했을 때 */
+  function conflictDlg(c) {
+    var nm = (c.by || "다른 관리자"), who = c.by ? nm + " " + (A.rankOf ? A.rankOf(nm) : "프로") : nm;
+    return new Promise(function (res) {
+      A.H.modal.show('<div class="oa-mw oe-cf"><span class="mi">' + svg(IC.info, 22, 2.3) + '</span><h3 id="modalT">' + esc(who) + '가 방금 이 세부 업무를 먼저 저장했어요.</h3><p>' + esc((c.x.title ? '‘' + c.x.title + '’ — ' : '') + '그대로 저장하면 ' + who + '가 고친 내용 위에 내 것이 덮어써져요.') + '</p><div class="bt"><button type="button" class="bb g rp" data-oecf="v">' + svg(IC.eye, 16, 2.2) + esc(who) + ' 것 보기</button><button type="button" class="bb p rp" data-oecf="s">' + svg(IC.ok, 16, 2.6) + '내 것으로 저장</button></div></div>', "");
+      var mb = d.getElementById("modalBox");
+      mb.querySelector('[data-oecf="v"]').addEventListener("click", function () { A.H.modal.close(); if (A.pvOver) A.pvOver(c.o); preview({ doc: c.o, other: true }); res(false); });
+      mb.querySelector('[data-oecf="s"]').addEventListener("click", function () { A.H.modal.close(); doSave(true).then(res); });
     });
   }
   /* 저장 안 한 내용은 이 브라우저에만 몰래(#346 ⑤ · #350 ⑥ — 다음에 열면 노란 점과 함께 이어서) */
@@ -1048,6 +1059,15 @@
     rowRefresh(k, id, true);
   }
   /* 리모컨 지우기: 한 번 누르면 빨간 바탕 + 말풍선 → 3초 안에 한 번 더 */
+  /* #361 지우기 = '삭제할까요?' 창(#350 ⑥ 창 모양 · [취소] 먼저 초점 · Esc/바깥 = 취소 · [삭제] 빨강) */
+  function josa(t) { var c = String(t).charCodeAt(String(t).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? "을" : "를"; }
+  function confirmDel(title, text, ok) {
+    A.H.modal.show('<div class="oa-mw oe-del"><span class="mi dg">' + svg(IC.bin, 22, 2.3) + '</span><h3 id="modalT">' + esc(title) + '</h3><p>' + esc(text) + '</p><div class="bt"><button type="button" class="bb g rp" data-oedx>취소</button><button type="button" class="bb p er rp" data-oedok>' + svg(IC.bin, 16, 2.4) + '삭제</button></div></div>', "");
+    var mb = d.getElementById("modalBox"), cx = mb.querySelector("[data-oedx]");
+    cx.addEventListener("click", function () { A.H.modal.close(); });
+    mb.querySelector("[data-oedok]").addEventListener("click", function () { A.H.modal.close(); ok(); });
+    setTimeout(function () { cx.focus(); }, 30);
+  }
   function armDel(btn, key, msg) {
     if (E.arm && E.arm.key === key && Date.now() - E.arm.t < 3000) { E.arm = null; return true; }
     E.arm = { key: key, t: Date.now() }; btn.classList.add("arm"); var bub = btn.querySelector(".oe-bub"); if (bub) bub.textContent = msg || "한 번 더 누르면 지워져요";
@@ -1389,7 +1409,7 @@
       var shut = false;
       function close() {
         if (shut) return; shut = true; w.removeEventListener("resize", fit); d.removeEventListener("keydown", key, true);
-        var end = function () { ov.remove(); d.body.classList.remove("oe-pvon"); PEEK = ""; if (peek) { if (btn && btn.isConnected) btn.focus({ preventScroll: true }); return; } var f = flows()[E.cur || 0]; if (f) f.focus({ preventScroll: true }); };
+        var end = function () { ov.remove(); d.body.classList.remove("oe-pvon"); PEEK = ""; if (A && A.pvOver) A.pvOver(null); if (peek) { if (btn && btn.isConnected) btn.focus({ preventScroll: true }); return; } var f = flows()[E.cur || 0]; if (f) f.focus({ preventScroll: true }); };
         var t1 = fromBtn(); if (!t1 || A.H.reduce || !ov.animate) return end();
         ov.style.pointerEvents = "none"; ov.animate([{ transform: "none", opacity: 1 }, { transform: t1, opacity: 0, borderRadius: "40px" }], { duration: 320, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }).onfinish = end;
       }
@@ -1456,6 +1476,7 @@
     if ((doc.title || "").trim()) { var f0 = flows()[0]; if (f0 && !(f0.textContent || "").trim()) { var first = f0.querySelector(".ob-h,.ob-p,li,td,th") || f0; caretIn(first, false); } }
     else { var din = d.querySelector('#oeDl .oe-din[data-ed="d"]'); if (din) setTimeout(function () { din.focus(); }, 30); }
     if (anim !== "swap") w.scrollTo(0, 0);
+    edTourSoon();
   }
   /* 좁은 화면(1500 아래): 쪽 오른쪽 위 ✎ → 쓰기 도구가 떠 있는 창으로(#343 ④) */
   function toolsFloat(on) {
@@ -1516,13 +1537,13 @@
       if (a === "gfold") { var gid0 = b.dataset.gid, sh = !A.isShut(E.team, gid0); A.setShut(E.team, gid0, sh); if (!sh) E.dropG = gid0; drawDocs(); var nb0 = d.querySelector('#oeDl .oe-dg[data-gid="' + gid0 + '"]'); if (nb0) nb0.focus({ preventScroll: true }); return; }
       if (a === "foldall" || a === "openall") { A.setShut(E.team, A.M.groups.map(function (g) { return g.id; }), a === "foldall"); drawDocs(); return; }
       if (a === "gup" || a === "gdn") { var g1 = grpById(E.selG); if (g1) moveGroup(g1, a === "gup" ? -1 : 1); return; }
-      if (a === "gdel") { var g2 = grpById(E.selG); if (g2 && armDel(b, "g" + g2.id, gdelMsg(g2))) delGroup(g2); return; }
+      if (a === "gdel") { var g2 = grpById(E.selG); if (!g2) return; var gn = gdocs(g2).length; confirmDel("‘" + (g2.name || "업무") + "’ 업무를 삭제할까요?", (gn ? "안에 있는 세부 업무 " + gn + "개도 같이 지워져요. " : "") + "되돌릴 수 없어요.", function () { delGroup(g2); }); return; }
       if (a === "dpen") { var xp = docById(b.dataset.di); if (!xp) return; E.selG = null; if (xp !== E.doc) switchTo(xp); return startEd("d", xp.id); }
       if (!E.doc && !/^(dnew|gnew|dlt)$/.test(a)) return;
       if (a === "dren") { if (E.selG) { E.selG = null; drawDocs(); } return startEd("d", E.doc.id); }
       if (a === "dvis") return toggleVis();
       if (a === "dup" || a === "ddn") return moveDoc(E.doc, a === "dup" ? -1 : 1);
-      if (a === "ddel") { if (armDel(b, "d" + E.doc.id)) delDoc(E.doc); return; }
+      if (a === "ddel") { var xd = E.doc; confirmDel("‘" + (xd.title || "이름 없는 세부 업무") + "’" + josa(xd.title || "업무") + " 삭제할까요?", "지우면 자료실에서도 바로 사라지고 되돌릴 수 없어요.", function () { if (E && A.M.docs.indexOf(xd) > -1) delDoc(xd); }); return; }
       if (a === "desc") return descEdit(b);
       if (a === "title") return titleEdit(b);
       if (a === "own") return ownEdit(b);
@@ -1541,8 +1562,9 @@
       }
       if (a === "pdel") {
         flush(); var has = (E.doc.pages[i].blocks || []).length || (E.doc.pages[i].imgs || []).length;
-        if (has && !(E.pdel === i && Date.now() - E.pdelAt < 3000)) { E.pdel = i; E.pdelAt = Date.now(); b.classList.add("arm"); b.setAttribute("aria-label", "한 번 더 누르면 지워져요"); A.H.toast("한 번 더 누르면 " + (i + 1) + "쪽이 지워져요"); return; }
-        E.pdel = null; E.doc.pages.splice(i, 1); drawPages(); E.cur = Math.max(0, i - 1); changed(true); return;
+        var dodel = function () { if (!E || !E.doc || !E.doc.pages[i]) return; flush(); E.doc.pages.splice(i, 1); drawPages(); E.cur = Math.max(0, i - 1); changed(true); };
+        if (has) { confirmDel((i + 1) + "쪽을 삭제할까요?", "이 쪽의 글 · 사진이 모두 지워져요.", dodel); return; }
+        dodel(); return;
       }
     });
     ed.addEventListener("keydown", function (e) {   /* 업무 줄 · 담당자 칸: Enter · 스페이스로 누르기 */
@@ -1579,12 +1601,31 @@
       var mt = A.myTeam(), team = A.master() ? ((opt && opt.team) || (mt && mt.id) || (A.sorted(A.M.teams)[0] || {}).id) : (mt && mt.id);
       if (!team) { E = null; A.H.toast("소속 파트가 비어 있어요. 소희수 프로에게 확인을 부탁해 주세요."); A.back(); return; }
       E.team = team;
-      if (A.M.groups.length) { doc = newDoc(team, opt && opt.gid); E.fresh = doc.id; anim = doc.id; }   /* 업무가 하나도 없으면 빈 화면에서 [+ 새 업무]부터 */
+      if ((A.groupsFor ? A.groupsFor(team) : A.M.groups).length) { doc = newDoc(team, opt && opt.gid); E.fresh = doc.id; anim = doc.id; }   /* 업무가 하나도 없으면 빈 화면에서 [+ 새 업무]부터 */
     }
     mount(doc, anim);
     d.addEventListener("keydown", onKey, true); d.addEventListener("selectionchange", onSelChange);
     w.addEventListener("beforeunload", onBefore); w.addEventListener("hashchange", onHash); w.addEventListener("resize", onResize);
     /* #346 ⑤ 자동 저장(자료실 반영)은 없음 — 쓰는 내용은 keepSoon()으로 이 브라우저에만 */
+  }
+  /* #363 ⑤ 새 세부 업무 화면 가이드 5단계 — 그 관리자가 처음 열었을 때 한 번 */
+  var etT = 0;
+  function edTourSoon() {
+    clearTimeout(etT); if (!w.OBTour || !E || !E.doc || E.fresh !== E.doc.id || w.OBTour.isOn()) return;
+    var sab = ((A.H.who && A.H.who()) || {}).sabun || ""; if (w.OBTour.seen("editor", sab)) return;
+    etT = setTimeout(function () { edTour(sab); }, 900);
+  }
+  function edTour(sab) {
+    if (!w.OBTour || !E || !E.doc) return;
+    var q = function (sel) { return function () { return d.querySelector(sel); }; };
+    var tools = function () { var t = d.getElementById("oeTb"); return t && t.offsetWidth ? t : d.querySelector(".oe-twb"); };
+    w.OBTour.start("editor", [
+      { el: q("#oeDl .oe-di.cur .oe-din"), side: "right", title: "이름부터 써요", text: "세부 업무 이름을 쓰고 Enter를 누르면 돼요." },
+      { el: q("#oePgs .oe-own"), side: "bottom", title: "담당자 고르기", text: "이름 두 글자만 쳐도 찾아 줘요. 여러 명이면 계속 넣으면 돼요(10명까지)." },
+      { el: q("#oePgs .oe-flow > :first-child"), side: "bottom", title: "여기부터 내용", text: "워드처럼 쓰면 돼요. ‘-’ 띄우고 쓰면 목록, ‘1.’ 띄우고 쓰면 번호 목록." },
+      { el: tools, side: "left", title: "표 · 사진 넣기", text: "쓰기 도구에서 골라 넣어요. 사진은 끌어다 놓아도 돼요." },
+      { el: q("#oeSave"), side: "left", title: "다 썼으면 저장", text: "누르면 자료실에 바로 보여요. 숨기려면 왼쪽 작은 카드의 👁를 꺼요." }
+    ].filter(function (s) { return s.el(); }), { sabun: sab, again: function () { edTour(sab); }, onEnd: function () { var n = d.querySelector("#oeDl .oe-di.cur .oe-din"); if (n && E && E.doc && !E.doc.title) n.focus(); } });
   }
   function quiet() { if (!E) return; keep(); w.removeEventListener("beforeunload", onBefore); }
   w.OBEdit = { quiet: quiet, curId: function () { return PEEK || (E && E.doc ? E.doc.id : ""); }, peek: peek, open: open, close: close, flush: function () { return E ? flush() : false; }, isOpen: function () { return !!E; }, save: doSave, pending: pending, askLeave: function (go) { if (!E) return go(); askLeave(go); } };

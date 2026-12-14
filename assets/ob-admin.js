@@ -60,14 +60,42 @@
   function stamp(iso) { if (!iso) return "—"; var t = new Date(iso); if (isNaN(t)) return "—"; var p = function (n) { return ("0" + n).slice(-2); }; return p(t.getMonth() + 1) + "." + p(t.getDate()) + " " + p(t.getHours()) + ":" + p(t.getMinutes()); }
 
   /* ---------- 자료실(저장소) · 이 브라우저 보관 ---------- */
-  var PATH = "data/onboarding.enc.json", R = null, SAVED = {}, GONE = {};
+  var PATH = "data/onboarding.enc.json", R = null, SAVED = {}, GONE = {}, BASE = {};   /* BASE = 내가 고치기 시작한 저장본(#362 먼저 저장 알아채기) */
   function blank() { var o = { v: 2, groups: [], teams: [], docs: [] }; fillParts(o); return o; }
   function norm(o) { o = o || blank(); o.v = 2; o.groups = o.groups || []; o.teams = o.teams || []; o.docs = (o.docs || []).filter(Boolean); delete o.removed; o.docs.forEach(function (x) { delete x.pub; delete x.pubSig; }); return o; }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function owns(x) { return w.OBP && w.OBP.owners ? w.OBP.owners(x) : (x.owner ? [{ name: x.owner, rank: x.rank || "", tel: x.tel || "" }] : []); }
   function body(x) { return JSON.stringify([x.title || "", x.desc || "", owns(x).map(function (o) { return [o.name, o.rank || "", o.tel || ""]; }), x.pages || []]); }   /* 저장해야 자료실에 가는 것(이름 · 설명 · 담당자 · 쪽) */
   function remember(r) { R = r; SAVED = {}; r.docs.forEach(function (x) { SAVED[x.id] = body(x); }); }
-  function isDirty(x) { return !x || SAVED[x.id] !== body(x); }
+  function isDirty(x) { if (!x) return true; var b = body(x); return SAVED[x.id] !== b && BASE[x.id] !== b; }   /* 안 고쳤는데 남이 저장한 것은 '저장 안 됨'이 아님 */
+  /* #362 같은 파트 관리자끼리 같이 씀: 저장소 최신본을 받아 → 내가 안 고친 세부 업무는 최신본으로(열려 있는 것은 그대로) · 내가 고친 것은 내 것 위에 */
+  var CONTENT = ["title", "desc", "owner", "rank", "tel", "owners", "pages", "edited", "editedBy", "updated", "created", "createdBy"];
+  function absorb(r) {
+    var open = w.OBEdit && w.OBEdit.isOpen() ? w.OBEdit.curId() : "";
+    M.docs.forEach(function (x) {
+      var o = r.docs.filter(function (z) { return z.id === x.id; })[0]; if (!o) return;
+      var bx = body(x), bo = body(o), untouched = !(x.id in BASE) ? bx === bo : bx === BASE[x.id];
+      if (untouched && bx !== bo && x.id !== open) { CONTENT.forEach(function (k) { if (o[k] === undefined) delete x[k]; else x[k] = clone(o[k]); }); }
+      if (untouched && x.id !== open) BASE[x.id] = bo;
+    });
+  }
+  function refresh() {
+    if (!M || LOADING) return load();
+    if (w.OBEdit && w.OBEdit.isOpen()) return Promise.resolve(M);
+    return readRemote().then(function (f) {
+      var r = f.m, oldR = R, keep = {};
+      M.docs.forEach(function (x) { if (!isLive(x) || isDirty(x)) keep[x.id] = x; });
+      var nx = clone(r); fillParts(nx);
+      var had = function (list, id) { return !!(oldR && oldR[list].some(function (z) { return z.id === id; })); };
+      M.teams.forEach(function (t) { if (!had("teams", t.id) && !nx.teams.some(function (z) { return z.id === t.id; })) nx.teams.push(t); });
+      M.groups.forEach(function (g) { if (!had("groups", g.id) && !GONE["g:" + g.id] && !nx.groups.some(function (z) { return z.id === g.id; })) nx.groups.push(g); });
+      nx.docs = nx.docs.map(function (o) { var x = keep[o.id]; if (!x) { BASE[o.id] = body(o); return o; } x.gid = o.gid; x.no = o.no; x.off = !!o.off; return x; });
+      Object.keys(keep).forEach(function (id) { var x = keep[id]; if (!nx.docs.some(function (z) { return z.id === id; }) && !(id in SAVED) && nx.groups.some(function (g) { return g.id === x.gid; })) nx.docs.push(x); });
+      nx.docs = nx.docs.filter(function (x) { return !GONE[x.id]; });
+      remember(clone(r)); ST.ro = !!f.ro; M = nx;
+      return M;
+    }).catch(function () { return M; });
+  }
   function isLive(x) { return !!x && x.id in SAVED; }   /* 자료실에 한 번이라도 저장된 세부 업무 */
   function readRemote() {   /* 저장소에서 바로(사이트 캐시 없이) · 토큰이 없으면 사이트 파일로 */
     var key = H.key();
@@ -90,7 +118,8 @@
     var local = raw ? Promise.resolve().then(function () { return SC.box.open(JSON.parse(raw), key); }).catch(function () { return null; }) : Promise.resolve(null);
     return (LOADING = Promise.all([readRemote(), local]).then(function (a) {
       var r = a[0].m, st = a[1]; remember(clone(r)); ST.ro = !!a[0].ro;
-      M = clone(r); fillParts(M);
+      M = clone(r); fillParts(M); BASE = {}; M.docs.forEach(function (x) { BASE[x.id] = SAVED[x.id]; });
+      if (st && st.base) Object.keys(st.base).forEach(function (id) { BASE[id] = st.base[id]; });
       if (st) {
         /* 예전(올리기 전) 초안: 모양이 {groups, teams, docs} — 자료실과 다른 세부 업무 · 없는 업무 · 팀을 그대로 이어 씀(처음 한 번) */
         var docs = st.stash === 2 ? (st.docs || []) : (st.docs || []), gs = st.groups || [], ts = st.teams || [];
@@ -116,7 +145,8 @@
   function stash() {
     if (!M) return Promise.resolve(true);
     var keep = M.docs.filter(function (x) { return isDirty(x) || !isLive(x); }), live = R ? R.groups.map(function (g) { return g.id; }) : [];
-    var snap = clone({ stash: 2, docs: keep, groups: M.groups.filter(function (g) { return live.indexOf(g.id) < 0; }), teams: M.teams, gone: Object.keys(GONE) });
+    var bmap = {}; keep.forEach(function (x) { if (x.id in BASE) bmap[x.id] = BASE[x.id]; });
+    var snap = clone({ stash: 2, base: bmap, docs: keep, groups: M.groups.filter(function (g) { return live.indexOf(g.id) < 0; }), teams: M.teams, gone: Object.keys(GONE) });
     if (!keep.length && !snap.groups.length && !snap.gone.length) { LSset(DKEY, ""); return Promise.resolve(true); }
     return SC.box.lock(snap, H.key(), "").then(function (s) { LSset(DKEY, s); return true; }).catch(function () { return false; });
   }
@@ -137,7 +167,7 @@
       return readRemote().then(function (f) {
         var r = f.m; shape(r); if (put) put(r);
         r.docs.forEach(function (x) { if (!r.groups.some(function (g) { return g.id === x.gid; })) x.gid = (sorted(r.groups)[0] || {}).id || x.gid; });
-        return SC.box.lock(r, key, "").then(function (txt) { return H.repoWrite(PATH, txt, f.sha, msg); }).then(function () { remember(clone(r)); GONE = {}; return stash(); });
+        return SC.box.lock(r, key, "").then(function (txt) { return H.repoWrite(PATH, txt, f.sha, msg); }).then(function () { remember(clone(r)); absorb(r); GONE = {}; return stash(); });
       }).catch(function (e) { if (e && (e.status === 409 || e.status === 422) && tries++ < 2) return go(); throw e; });
     }
     return go();
@@ -173,16 +203,21 @@
   }
   /* [저장] — 이 세부 업무 내용을 자료실에 */
   /* [저장] — #350 ⑤ 노란 점(저장 안 됨) 세부 업무를 한 번에 자료실에(사진 먼저 · 글은 커밋 하나) */
-  function publishDocs(xs) {
+  function publishDocs(xs, opt) {
     if (ST.ro || !H.repoWrite) return Promise.reject(new Error("notoken"));
-    xs = [].concat(xs).filter(Boolean); var sent = xs.map(function () { return []; });
+    xs = [].concat(xs).filter(Boolean); opt = opt || {}; var sent = xs.map(function () { return []; });
     return xs.reduce(function (p, x, i) { return p.then(function () { return upImgs(x, sent[i]); }); }, Promise.resolve()).then(function () { return push(function (r) {
+      /* #362 ③ 내가 연 뒤에 다른 사람이 같은 세부 업무를 먼저 저장했으면 묻기(다른 세부 업무만이면 그냥 합침) */
+      if (!opt.force) {
+        var cf = xs.map(function (x) { var o = r.docs.filter(function (z) { return z.id === x.id; })[0]; return o && (x.id in BASE) && body(o) !== BASE[x.id] && body(o) !== body(x) ? { x: x, o: clone(o), by: o.editedBy || "" } : null; }).filter(Boolean);
+        if (cf.length) { var er = new Error("conflict"); er.conflict = cf; throw er; }
+      }
       xs.forEach(function (x) {
         var c = clone(x); c.off = !!x.off;
         var i = -1; r.docs.forEach(function (z, k) { if (z.id === x.id) i = k; });
         if (i > -1) r.docs[i] = c; else r.docs.push(c);
       });
-    }, "온보딩북 저장: " + xs.map(function (x) { return x.title || "세부 업무"; }).join(", ")); }).then(function (res) { xs.forEach(function (x, i) { sent[i].forEach(function (id) { sendOrig(x, id); }); }); return res; });
+    }, "온보딩북 저장: " + xs.map(function (x) { return x.title || "세부 업무"; }).join(", ")); }).then(function (res) { xs.forEach(function (x, i) { BASE[x.id] = body(x); sent[i].forEach(function (id) { sendOrig(x, id); }); }); return res; });
   }
   function publishDoc(x) { return publishDocs([x]); }
   /* 목록 바꿈(업무 이름 · 순서 · 세부 업무 옮기기 · 지우기 · 공개 스위치) — 그때그때 */
@@ -356,6 +391,19 @@
     return '<span class="ob-who"><span>' + (x.editedBy ? '<b>' + esc(x.editedBy) + '</b> ' : '') + '수정 · ' + (e || "—") + '</span>' +
       (c ? '<span class="rg">' + (x.createdBy ? esc(x.createdBy) + ' ' : '') + '등록 · ' + c + '</span>' : '') + '</span>';
   }
+  /* #363 ④ 관리자 목록 가이드 4단계(세부 업무 0개면 2 · 3 건너뜀) — 처음 열었을 때 한 번 · ⓘ = 다시 보기 */
+  var tourT = 0;
+  function tourSoon() { clearTimeout(tourT); if (!w.OBTour || isCeo() || ST.noOrg || w.OBTour.isOn()) return; if (w.OBTour.seen("list", (H.who() || {}).sabun || "")) return; tourT = setTimeout(function () { if (V && !V.hidden && V.querySelector("#obAdm") && !d.querySelector("#modalBox .oa-mw") && !(w.OBEdit && w.OBEdit.isOpen())) listTour(false); }, 700); }
+  function listTour(again) {
+    if (!w.OBTour || !V) return;
+    var q = function (sel) { return function () { return V.querySelector(sel); }; }, none = function () { return !V.querySelector('[data-oa="edit"]'); };
+    w.OBTour.start("list", [
+      { el: q('[data-oa="add"]'), side: "top", title: "새 세부 업무는 여기서", text: "업무 아래 ‘+ 세부 업무 추가’를 누르면 바로 쓰는 화면으로 가요." },
+      { el: q('.ob-trow.sub [data-oa="edit"]'), side: "left", skip: none, title: "있는 건 [편집]으로 고쳐요", text: "누르면 워드처럼 쓰는 화면이 열려요." },
+      { el: q('.ob-trow.sub [data-oa="vis"]'), side: "bottom", skip: none, title: "공개 스위치", text: "끄면 RC에게 안 보여요. 다 쓰기 전엔 꺼 둬도 돼요." },
+      { el: q('[data-oa="groups"]'), side: "bottom", title: "업무 묶음 정리", text: "업무 이름 · 순서는 여기서 바꿔요." }
+    ].filter(function (s) { return s.el(); }), { sabun: (H.who() || {}).sabun || "", again: function () { listTour(true); } });
+  }
   function guideKey() { return GKEY + ((H.who() || {}).sabun || ""); }
   /* #325 ⑤ 처음 안내 상자 4칸 + 상태 보는 법 — 닫으면 그 관리자에게는 계속 닫힘, 제목 옆 ⓘ로 다시 */
   function guideHtml() {
@@ -437,7 +485,7 @@
     } else {
       /* 일반 관리자: 내 파트 표만(파트 접기 줄 없이) · 검색도 그 안에서 · 0개면 #347 ② 가운데 카드 */
       var allM = M.docs.filter(function (x) { return x.team === mine.id; }), dm = allM.filter(function (x) { return hit(x, q); });
-      scope = '<span class="ob-me">' + svg(IC.team, 15, 2.3) + esc(mine.name) + '</span><span class="ob-me-sub">내 파트 업무만 보여요.</span>';
+      scope = '<span class="ob-me">' + svg(IC.team, 15, 2.3) + esc(mine.name) + '</span><span class="ob-me-sub">내 파트 업무만 보여요 · 같은 파트 관리자끼리 같이 보고 고쳐요.</span>';
       ST.none = !allM.length;
       btns = '<button type="button" class="ob-btn ob-b2" data-oa="groups">' + svg(IC.grip, 18, 2.2) + '업무 관리</button>';
       cntTxt = counts(allM);
@@ -448,16 +496,17 @@
     }
     var focusQ = d.activeElement && d.activeElement.id === "oaQ", selS = focusQ ? d.activeElement.selectionStart : 0;
     V.innerHTML = '<div class="oa" id="obAdm"><div class="oa-hd"><div class="oa-ht"><div class="oa-tt"><h1 class="k-h1">온보딩북</h1><span class="ob-chip ob-test">테스트 중 · 관리자만</span>' +
-      '<button type="button" class="ob-btn oa-ib" data-oa="guide" aria-label="처음 안내 다시 보기" title="처음 안내 다시 보기">' + svg(IC.info, 18, 2.3) + '</button></div>' +
+      '<button type="button" class="ob-btn oa-ib" data-oa="guide" aria-label="가이드 다시 보기" title="가이드 다시 보기">' + svg(IC.info, 18, 2.3) + '</button></div>' +
       '<div class="oa-scope">' + scope + '</div></div>' +
       (btns ? '<div class="oa-hb">' + btns + '</div>' : '') + '</div>' +
-      (boss === "ceo" || ST.noOrg ? '' : guideHtml()) +
+      '' +   /* #363 ① 처음 안내 카드 없앰 → 게임식 가이드 */
       (srch ? '<div class="oa-tools">' + srch + '<span class="oa-cnt">' + cntTxt + '</span><span class="oa-fold"' + (ST.none ? ' hidden' : '') + '><button type="button" class="oa-fb" data-oa="foldall">' + svg('<path d="M6 15l6-6 6 6"/>', 15, 2.6) + '모두 접기</button><button type="button" class="oa-fb" data-oa="openall">' + svg('<path d="M6 9l6 6 6-6"/>', 15, 2.6) + '모두 펴기</button></span></div>' : '') +
       '<div class="oa-teams">' + body + '</div>' +
       (ST.ro ? '<p class="oa-note">' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', 16, 2.3) + '<span>저장소에 연결되지 않아 보기만 할 수 있어요. 설정에서 연결을 확인해 주세요.</span></p>' : '') + '</div>';
     if (focusQ) { var qi = d.getElementById("oaQ"); if (qi) { qi.focus(); try { qi.setSelectionRange(selS, selS); } catch (e) {} } }
     ST.drop = "";
     if (ST.flash) { var nr = V.querySelector(".oa-new"); if (nr && nr.scrollIntoView) nr.scrollIntoView({ block: "center", behavior: H.reduce ? "auto" : "smooth" }); ST.flash = ""; }
+    tourSoon();
   }
 
   /* ---------- 창(모달) ---------- */
@@ -521,7 +570,7 @@
   function edLoad() {
     if (w.OBEdit) return Promise.resolve();
     return EDL || (EDL = new Promise(function (ok, no) {
-      ["assets/onboard.css?v=20261211k", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
+      ["assets/onboard.css?v=20261214a", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
       var sc = d.createElement("script"); sc.src = "assets/ob-edit.js?v=" + SELF_V; sc.onload = ok; sc.onerror = function () { EDL = null; no(new Error("load")); }; d.head.appendChild(sc);
     }));
   }
@@ -529,11 +578,14 @@
     return { get M() { return M; }, H: H, save: save, touch: touch, status: status, isDirty: isDirty, isLive: isLive, publishDoc: publishDoc, publishDocs: publishDocs, pushShape: pushShape, pushTitle: pushTitle, setOff: setOff, forget: forget, forgetGroup: function (id) { GONE["g:" + id] = 1; }, revert: revert, visBtn: visBtn, ro: function () { return !!ST.ro; }, teamOf: teamOf, groupOf: groupOf, docsIn: docsIn, place: place, sorted: sorted, groupsFor: groupsFor, groupTeam: groupTeam, master: master, when: when,
       ownerField: ownerField, ownerWire: ownerWire, telFix: telFix, myTeam: function () { return ensureMyTeam() && myTeam(); }, uid: uid, now: now, me: me, partOf: partOf,
       keepOrig: keepOrig, imgFetch: function (path) { return H.repoRead ? H.repoRead(path).then(function (f) { if (!f) throw new Error("noimg"); return JSON.parse(f.text); }) : Promise.reject(new Error("norepo")); }, people: people, peopleNow: function () { return PEOPLE; }, roster: roster, partHtml: partHtml, isShut: isShut, setShut: setShut, RANKS: RANKS,
-      back: function (flash) { ST.flash = flash || ""; draw(); if (!flash) w.scrollTo(0, 0); } };
+      back: function (flash) { ST.flash = flash || ""; draw(); if (!flash) w.scrollTo(0, 0); refresh().then(function () { if (V && !V.hidden && !(w.OBEdit && w.OBEdit.isOpen()) && !d.querySelector("#modalBox .oa-mw")) draw(); }); },
+      pvOver: function (o) { PVOVER = o || null; },
+      rankOf: function (nm) { var p = (PEOPLE || []).filter(function (z) { return z.name === nm; })[0]; return p ? p.rank : "프로"; } };
   }
   function openEditor(x, teamId) {
     V.innerHTML = '<div class="oa-wait">편집 화면 불러오는 중…</div>';
-    edLoad().then(function () { w.OBEdit.open(x, edApi(), V, x ? null : { team: teamId }); }, function () { draw(); H.toast("편집 화면을 불러오지 못했어요. 새로고침해 주세요"); });
+    var id = x && x.id;
+    Promise.all([edLoad(), refresh()]).then(function () { if (id) x = M.docs.filter(function (z) { return z.id === id; })[0] || null; if (id && !x) { draw(); return H.toast("그사이 다른 관리자가 지운 세부 업무예요"); } w.OBEdit.open(x, edApi(), V, x ? null : { team: teamId }); }, function () { draw(); H.toast("편집 화면을 불러오지 못했어요. 새로고침해 주세요"); });
   }
 
   /* 업무 관리(#328 '큰 업무' → '업무'): 이름 · 아이콘 · 순서 · 지우기(세부 업무가 없을 때만) — 사본에서 고치고 [저장하기] */
@@ -599,7 +651,7 @@
       var fy = b.getBoundingClientRect().top; draw(); var fb = V.querySelector('[data-oa="' + a + '"]'); if (fb) { w.scrollBy(0, fb.getBoundingClientRect().top - fy); fb.focus({ preventScroll: true }); } return;
     }
     if (a === "guidex") { LSset(guideKey(), "1"); var g = d.getElementById("oaGuide"); if (g) g.remove(); return; }
-    if (a === "guide") { LSset(guideKey(), ""); draw(); var g2 = d.getElementById("oaGuide"); if (g2) { if (!H.reduce) g2.classList.add("oa-gin"); g2.scrollIntoView({ block: "nearest", behavior: H.reduce ? "auto" : "smooth" }); } return; }
+    if (a === "guide") return listTour(true);
     if (a === "tadd") return teamAdd();
     if (a === "groups") return groupsDlg();
     if (a === "add") { if (!M.teams.length) return master() ? teamAdd() : H.toast("소속 파트가 비어 있어요. 소희수 프로에게 확인을 부탁해 주세요."); return openEditor(null, b.dataset.team); }
@@ -614,14 +666,14 @@
     if (a === "qclr") { ST.q = ""; draw(); var q = d.getElementById("oaQ"); if (q) q.focus(); return; }
   }
   function onInput(e) { if (e.target && e.target.id === "oaQ") { ST.q = e.target.value; draw(); } }
-  var bound = false;
+  var bound = false, PVOVER = null;   /* #362 [박유진 프로 것 보기] — 미리 보기에서 그 사람 최신본으로 */
   w.OBAdmin = {
     show: function (view, hooks) {
       H = hooks; V = view;
       if (!bound) { bound = true; d.addEventListener("click", onClick); d.addEventListener("input", onInput); }
       if (w.OBEdit && w.OBEdit.isOpen() && V.querySelector("#obEd")) return;   /* 편집 중에 다른 메뉴에 갔다 오면 편집 화면 그대로 */
       if (!M) V.innerHTML = '<div class="oa-wait">온보딩북 불러오는 중…</div>';
-      load().then(function () { draw(); Promise.all([people().catch(function () {}), roster()]).then(function () { PART = {}; if (V && !V.hidden && !d.querySelector("#modalBox .oa-mw")) draw(); }); }, function (e) {
+      (M ? refresh() : load()).then(function () { draw(); Promise.all([people().catch(function () {}), roster()]).then(function () { PART = {}; if (V && !V.hidden && !d.querySelector("#modalBox .oa-mw")) draw(); }); }, function (e) {
         V.innerHTML = '<div class="oa-wait">' + (e && e.message === "nokey" ? "사이트 열쇠가 없어서 온보딩북을 열 수 없어요. 사번으로 다시 로그인해 주세요." : "온보딩북을 불러오지 못했어요. 새로고침해 주세요.") + '</div>';
       });
     },
@@ -632,7 +684,111 @@
       if (w.OBEdit && w.OBEdit.isOpen()) w.OBEdit.flush();
       var who = H.who() || {};
       var curId = w.OBEdit && w.OBEdit.curId ? w.OBEdit.curId() : "";
-      return { key: H.key(), sabun: who.sabun || "", name: who.name || "", master: master(), model: function () { var c = JSON.parse(JSON.stringify(M)); c.docs.forEach(function (x) { if (x.id === curId) delete x.off; }); return c; } };
+      return { key: H.key(), sabun: who.sabun || "", name: who.name || "", master: master(), model: function () { var c = JSON.parse(JSON.stringify(M)), ov = PVOVER; c.docs = c.docs.map(function (x) { if (ov && x.id === ov.id) { x = JSON.parse(JSON.stringify(ov)); } if (x.id === curId) delete x.off; return x; }); return c; } };
     }
   };
+})(window);
+
+/* #363 게임식 가이드 — 화면 어둡게(rgba(6,9,24,.74)) · 누를 곳만 둥근 구멍(대상 + 8px · 반지름 12 · 흰 테두리 2 · 파란 빛 · 퍼지는 고리)
+   · 노란 화살표(말풍선 쪽 → 대상, 8px 까딱) · 흰 말풍선 340(단계 · 제목 · 설명 · 점 · [건너뛰기] [다음]/[시작하기]).
+   단계 사이 0.55초(.16,1,.3,1)로 미끄러짐 · Enter/→ = 다음 · Esc = 건너뛰기 · 뒤 화면은 못 누름(구멍 안도) · 휴대폰(900 아래)은 아래 시트.
+   사번별로 '봤음'을 이 브라우저에 기억(한 번만) — 끝나면 오른쪽 아래 '▶ 가이드 다시 보기' 5초 */
+(function (w) {
+  "use strict";
+  var d = document, CUR = null;
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function rm() { return w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches; }
+  function mob() { return innerWidth <= 900; }
+  function key(name, sabun) { return "sc-ob-tour:" + name + ":" + (sabun || ""); }
+  function seen(name, sabun) { try { return !!localStorage.getItem(key(name, sabun)); } catch (e) { return false; } }
+  function mark(name, sabun) { try { localStorage.setItem(key(name, sabun), "1"); } catch (e) {} }
+  var ARROW = '<svg viewBox="0 0 60 60" width="60" height="60" aria-hidden="true"><path d="M8 30h34M30 14l16 16-16 16" fill="none" stroke="#10131F" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 30h34M30 14l16 16-16 16" fill="none" stroke="#FFD84D" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function start(name, steps, opt) {
+    opt = opt || {}; stop(true); var op = d.getElementById("obtPill"); if (op) op.remove();
+    steps = steps.filter(function (s) { if (s.skip && s.skip()) return false; var e = s.el && s.el(); return !!(e && e.getClientRects().length && (e.offsetWidth || e.offsetHeight)); });   /* 안 보이는 대상(접힌 목록 등)은 건너뜀 */
+    if (!steps.length) return;
+    var root = d.createElement("div"); root.className = "obt" + (rm() ? " rm" : ""); root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "가이드");
+    root.innerHTML = '<div class="obt-block"></div><div class="obt-hole"><i class="obt-ring"></i></div><div class="obt-arr">' + ARROW + '</div><div class="obt-bub"><div class="obt-in"></div></div>';
+    d.body.appendChild(root);
+    var T = { name: name, steps: steps, i: 0, root: root, opt: opt };
+    CUR = T;
+    root.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-obt]"); if (!b) return;
+      if (b.dataset.obt === "skip") return end(false);
+      if (b.dataset.obt === "next") return next();
+    });
+    w.addEventListener("keydown", onKey, true); w.addEventListener("resize", place); w.addEventListener("scroll", place, true);
+    if (!rm()) root.classList.add("in");
+    show(0, true);
+    return T;
+  }
+  function onKey(e) {
+    if (!CUR) return;
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); end(false); }
+    else if ((e.key === "Enter" && !e.isComposing) || e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); next(); }
+    else if (e.key === "Tab") { e.preventDefault(); var bs = CUR.root.querySelectorAll(".obt-bub button"); var i = Array.prototype.indexOf.call(bs, d.activeElement); bs[(i + (e.shiftKey ? bs.length - 1 : 1)) % bs.length].focus(); }
+  }
+  function next() { if (!CUR) return; if (CUR.i >= CUR.steps.length - 1) return end(true); show(CUR.i + 1); }
+  function show(i, first) {
+    var T = CUR, s = T.steps[i], n = T.steps.length; T.i = i;
+    var el = s.el && s.el();
+    if (el && el.scrollIntoView) {
+      var r0 = el.getBoundingClientRect();
+      if (mob()) { if (r0.top < 70 || r0.bottom > innerHeight - 260) w.scrollBy(0, r0.top - 110); }   /* 휴대폰: 대상은 위쪽, 말풍선은 아래 시트 */
+      else if (r0.top < 70 || r0.bottom > innerHeight - 40) el.scrollIntoView({ block: "center" });
+    }
+    var inn = T.root.querySelector(".obt-in");
+    inn.innerHTML = '<span class="obt-n">' + (i + 1) + ' / ' + n + '</span><b class="obt-t">' + esc(s.title) + '</b><p class="obt-p">' + esc(s.text) + '</p>' +
+      '<div class="obt-ft"><span class="obt-dots">' + T.steps.map(function (z, k) { return '<i class="' + (k === i ? 'on' : '') + '"></i>'; }).join("") + '</span>' +
+      '<button type="button" class="obt-sk" data-obt="skip">건너뛰기</button><button type="button" class="obt-nx" data-obt="next">' + (i === n - 1 ? '시작하기' : '다음') + '</button></div>';
+    if (!rm() && !first) { inn.classList.remove("up"); void inn.offsetWidth; inn.classList.add("up"); }
+    if (first && !rm()) inn.classList.add("up");
+    place();
+    setTimeout(function () { var nx = T.root.querySelector(".obt-nx"); if (nx && CUR === T) nx.focus({ preventScroll: true }); }, 30);
+  }
+  function place() {
+    if (!CUR) return;
+    var T = CUR, s = T.steps[T.i], el = s.el && s.el(), root = T.root, hole = root.querySelector(".obt-hole"), bub = root.querySelector(".obt-bub"), arr = root.querySelector(".obt-arr");
+    var r = el && el.getBoundingClientRect && el.getBoundingClientRect();
+    if (!r || (!r.width && !r.height)) { hole.style.cssText = "left:50%;top:50%;width:0;height:0"; arr.style.opacity = "0"; }
+    else {
+      var P = 8; hole.style.left = (r.left - P) + "px"; hole.style.top = (r.top - P) + "px"; hole.style.width = (r.width + P * 2) + "px"; hole.style.height = (r.height + P * 2) + "px"; arr.style.opacity = "1";
+    }
+    var H = { l: r ? r.left - 8 : innerWidth / 2, t: r ? r.top - 8 : innerHeight / 2, w: r ? r.width + 16 : 0, h: r ? r.height + 16 : 0 };
+    var side = s.side || "bottom", BW = Math.min(340, innerWidth - 32), bh = bub.offsetHeight || 190, G = 72, x, y, ax, ay, rot;
+    if (mob()) {   /* 휴대폰: 말풍선은 아래 시트 · 화살표는 구멍 위/아래 */
+      bub.style.width = ""; bub.style.left = ""; bub.style.top = "";
+      var topSheet = H.t + H.h > innerHeight - bh - 40; bub.classList.toggle("top", topSheet);   /* 대상이 아래쪽이면 시트를 위로 */
+      if (!topSheet) { ax = H.l + H.w / 2 - 30; ay = H.t + H.h + 4; rot = -90; } else { ax = H.l + H.w / 2 - 30; ay = H.t - 64; rot = 90; }
+    } else {
+      if (side === "top") { x = H.l + H.w / 2 - BW / 2; y = H.t - G - bh; ax = H.l + H.w / 2 - 30; ay = H.t - 64; rot = 90; }
+      else if (side === "left") { x = H.l - G - BW; y = H.t + H.h / 2 - bh / 2; ax = H.l - 64; ay = H.t + H.h / 2 - 30; rot = 0; }
+      else if (side === "right") { x = H.l + H.w + G; y = H.t + H.h / 2 - bh / 2; ax = H.l + H.w + 4; ay = H.t + H.h / 2 - 30; rot = 180; }
+      else { x = H.l + H.w / 2 - BW / 2; y = H.t + H.h + G; ax = H.l + H.w / 2 - 30; ay = H.t + H.h + 4; rot = -90; }
+      x = Math.max(16, Math.min(innerWidth - BW - 16, x)); y = Math.max(16, Math.min(innerHeight - bh - 16, y));
+      bub.style.width = BW + "px"; bub.style.left = x + "px"; bub.style.top = y + "px";
+    }
+    arr.style.left = Math.max(4, Math.min(innerWidth - 64, ax)) + "px"; arr.style.top = Math.max(4, Math.min(innerHeight - 64, ay)) + "px"; arr.style.setProperty("--rot", rot + "deg");
+  }
+  function end(done) {
+    var T = CUR; if (!T) return; stop(false);
+    if (T.opt.sabun != null) mark(T.name, T.opt.sabun);
+    if (T.opt.onEnd) T.opt.onEnd(done);
+    pill(T);
+  }
+  function stop(silent) {
+    var T = CUR; CUR = null;
+    w.removeEventListener("keydown", onKey, true); w.removeEventListener("resize", place); w.removeEventListener("scroll", place, true);
+    if (!T) return;
+    var root = T.root;
+    if (silent || rm()) { root.remove(); return; }
+    root.classList.add("out"); setTimeout(function () { root.remove(); }, 260);
+  }
+  function pill(T) {
+    var old = d.getElementById("obtPill"); if (old) old.remove();
+    var b = d.createElement("button"); b.type = "button"; b.id = "obtPill"; b.className = "obt-pill"; b.innerHTML = '<span aria-hidden="true">▶</span>가이드 다시 보기';
+    b.addEventListener("click", function () { b.remove(); if (T.opt.again) T.opt.again(); });
+    d.body.appendChild(b); setTimeout(function () { if (b.isConnected) { b.classList.add("bye"); setTimeout(function () { b.remove(); }, 300); } }, 5000);
+  }
+  w.OBTour = { start: start, seen: seen, stop: function () { stop(true); }, isOn: function () { return !!CUR; } };
 })(window);

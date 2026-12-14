@@ -192,11 +192,12 @@
     var P = page();
     function fits() { return P.pin.scrollHeight <= P.pin.clientHeight + 0.5; }
     groups.forEach(function (x) {
-      var tg = el("div", "ob-tg", '<b>' + esc(x.g.name) + '</b>'), ol = el("ol", "ob-tl");
+      var hasMe = x.docs.some(function (dd) { return dd.id === curId; });
+      var tg = el("div", "ob-tg" + (hasMe ? " cur" : ""), '<b>' + esc(x.g.name) + '</b>' + (hasMe ? '<span class="tgme">이 문서가 있는 업무</span>' : '')), ol = el("ol", "ob-tl");
       P.flow.appendChild(tg); P.flow.appendChild(ol);
       x.docs.forEach(function (dd, j) {
         var me = dd.id === curId;
-        var li = el("li", me ? "cur" : "", '<span class="tno">' + (j + 1) + '.</span><span class="tnm">' + (me ? '<b>' + esc(dd.title) + '</b><span class="tme">이 문서</span>' : esc(dd.title)) + '</span>' +
+        var li = el("li", me ? "cur" : "", '<span class="tno">' + (j + 1) + '.</span><span class="tnm">' + (me ? '<b>' + esc(dd.title) + '</b><span class="tme">◀ 이 문서</span>' : esc(dd.title)) + '</span>' +
           '<span class="tdots"></span><span class="tteam">' + esc(teamName(dd) || "—") + '</span><span class="tdn">' + docNo(x.g, dd) + '</span>');
         ol.appendChild(li);
         if (fits()) return;
@@ -207,6 +208,10 @@
         ol.appendChild(li);
       });
     });
+    /* #360 ① 지금 줄 칩 '◀ 이 문서 · 2~4쪽' — 목차 쪽 수 다음부터 그 문서 쪽 수만큼 */
+    var me = box.querySelector(".ob-tl li.cur .tme"), cd = null;
+    groups.forEach(function (x) { x.docs.forEach(function (dd) { if (dd.id === curId) cd = dd; }); });
+    if (me && cd) { var a = pages.length + 1, b = a + Math.max(1, (cd.pages || []).length) - 1; me.textContent = "◀ 이 문서 · " + (b > a ? a + "~" + b + "쪽" : a + "쪽"); }
     return pages;
   }
 
@@ -527,7 +532,7 @@
       return;
     }
     var g = geo();
-    info.innerHTML = infoHtml(f); info.style.left = g.cardL + "px"; info.style.top = (d.body.classList.contains("ob-barup") ? 24 : 86) + "px";
+    info.innerHTML = infoHtml(f); info.style.left = g.cardL + "px"; info.style.top = "86px";
     var ps = pagesHtml(f, g.k, ST.big ? "margin-left:" + (g.left - 320) + "px" : "left:" + (g.left - 320) + "px");
     vp.classList.toggle("ob-big", ST.big);
     vp.innerHTML = ps.map(function (p) { return '<div class="ob-slot"' + (ST.big ? '' : ' style="height:' + g.H + 'px"') + '>' + p + '</div>'; }).join("");
@@ -575,7 +580,7 @@
   function go(i, instant) {
     var vp = d.getElementById("obVp"), n = curDocPages(); if (!vp || ST.big) return;
     i = Math.max(0, Math.min(n - 1, i)); if (i === ST.cur && !instant) return;
-    var dir = i > ST.cur ? 1 : -1; ST.cur = i;
+    var dir = i > ST.cur ? 1 : -1; ST.cur = i; barShade();
     if (instant) { GLIDE++; vp.scrollTop = i * VP_H; markAway(true); } else { glide(vp, i * VP_H); markAway(false); }
     drawRail(n, geo(), instant ? 0 : dir);
   }
@@ -610,27 +615,22 @@
     if (Math.abs(e.deltaY) < 4) return;
     var now = Date.now(); if (now < ST.lock) return;
     ST.lock = now + 650;   /* 한 번 넘긴 뒤 650ms 잠금(트랙패드 연속 휠) */
-    if (e.deltaY < 0 && ST.cur === 0) { barShow(); return; }
-    if (e.deltaY > 0) barHide();
+    if (e.deltaY < 0 && ST.cur === 0) return;
     go(ST.cur + (e.deltaY > 0 ? 1 : -1));
   }
   function onKey(e) {
     if (!ON || ST.big || mobile() || e.altKey || e.ctrlKey || e.metaKey) return;
     var t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
     var k = e.key, dir = k === "ArrowDown" || k === "PageDown" || (k === " " && !e.shiftKey) ? 1 : k === "ArrowUp" || k === "PageUp" || (k === " " && e.shiftKey) ? -1 : 0;
-    if (!dir) return; e.preventDefault(); if (dir > 0) barHide(); go(ST.cur + dir);
+    if (!dir) return; e.preventDefault(); go(ST.cur + dir);
   }
   function onScroll(e) {
     var vp = d.getElementById("obVp"); if (!vp || e.target !== vp || ST.big || !VP_H || vp.classList.contains("moving")) return;
-    var i = Math.round(vp.scrollTop / VP_H); if (i !== ST.cur && Math.abs(vp.scrollTop - i * VP_H) < 4) { var dir = i > ST.cur ? 1 : -1; ST.cur = i; markAway(false); drawRail(curDocPages(), geo(), dir); }
+    var i = Math.round(vp.scrollTop / VP_H); if (i !== ST.cur && Math.abs(vp.scrollTop - i * VP_H) < 4) { var dir = i > ST.cur ? 1 : -1; ST.cur = i; barShade(); markAway(false); drawRail(curDocPages(), geo(), dir); }
   }
-  function barHide() { if (mobile()) return; d.body.classList.add("ob-barup"); var info = d.getElementById("obInfo"); if (info) info.style.top = "24px"; }
-  function barShow() { clearTimeout(barT); d.body.classList.remove("ob-barup"); var info = d.getElementById("obInfo"); if (info) info.style.top = "86px"; }
-  function onMove(e) {
-    if (!ON || mobile()) return;
-    if (e.clientY < 12) { barShow(); clearTimeout(mvT); return; }
-    if (!d.body.classList.contains("ob-barup") && e.clientY > 110) { clearTimeout(mvT); mvT = setTimeout(barHide, 1500); }
-  }
+  /* #359 ① 메뉴 줄은 늘 제자리 — 쪽이 메뉴 줄 밑으로 지나가기 시작하면(첫 쪽이 아니면) 아래 옅은 그림자 */
+  function barShade() { d.body.classList.toggle("ob-sh", ON && ST.cur > 0); }
+  function onMove() {}
   function onClick(e) {
     if (!ON) return;
     var t = e.target, a;
@@ -768,7 +768,7 @@
     w.addEventListener("wheel", onWheel, { passive: false }); w.addEventListener("keydown", onKey); w.addEventListener("mousemove", onMove);
     d.addEventListener("click", onClick); d.addEventListener("input", onInput); w.addEventListener("resize", onResize);
     d.addEventListener("pointerover", onOver); d.addEventListener("scroll", onScroll, true);
-    clearTimeout(barT); barT = setTimeout(barHide, 1500);   /* 메뉴 줄은 들어온 뒤 1.5초에 위로 숨음 */
+    barShade();   /* #359 ① 메뉴 줄 숨김 없앰(#303-① 취소) */
   }
   function leaveView() {
     if (!ON) return; ON = false;
@@ -779,7 +779,7 @@
   }
   function leave() {
     leaveView();
-    d.body.classList.remove("ob-on", "ob-barup");
+    d.body.classList.remove("ob-on", "ob-barup", "ob-sh");
     var b = d.getElementById("obView"); if (!b) return;
     /* #324 ② 나올 때: 다음 화면이 그려지는 동안 0.28초 흐려지며 빠짐(#app 밖으로 옮겨 두고 지움) */
     if (rm() || b.classList.contains("leave")) { b.remove(); return; }

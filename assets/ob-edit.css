@@ -594,3 +594,7 @@ body .oe-dll .oe-di.cur .oe-dib .tx{font-weight:800 !important}
 @media screen{
   [data-theme="dark"] .oe-pc{background:#1E2A5A;color:#8FAEFF}
 }
+
+/* #361 '삭제할까요?' 창 */
+.oa-mw.oe-del .mi.dg{background:var(--k-erb);color:var(--k-er)}
+.oa-mw.oe-del .bb.p.er{background:var(--k-erd)}

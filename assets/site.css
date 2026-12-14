@@ -2338,3 +2338,13 @@ body .ath .b.t1.lns, body .ath .b.t1.lns .ln{font-weight:700 !important}
 [data-theme="dark"] .menu a .ob-test{color:#8FD8F2}
 body .menu a .ob-test{font-weight:800 !important}
 @media (max-width:720px){ .menu a .ob-test{height:20px;font-size:11px;padding:0 7px} }
+
+/* #359 ② 밑줄 = 가로 그라데이션 #3D6BFF → #003CDC · ③ 흰 빛 한 줄 · ⑲ 메뉴 물결 */
+.menu .menu-ul{background:linear-gradient(90deg,#3D6BFF,#003CDC);overflow:hidden}
+.menu .menu-ul.go{transition:none}
+.menu-shine{position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent);pointer-events:none}
+.menu-box{position:relative;overflow:hidden}
+.menu-rip{position:absolute;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--ac,#003CDC) 35%,transparent) 0%,color-mix(in srgb,var(--ac,#003CDC) 35%,transparent) 55%,transparent 72%);pointer-events:none;z-index:0}
+.menu a{position:relative;z-index:1}
+.menu a{transition:color .2s ease}
+@media (prefers-reduced-motion:reduce){ .menu-rip,.menu-shine{display:none} }
