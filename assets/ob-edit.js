@@ -95,6 +95,7 @@
     (function zw(n) { Array.prototype.slice.call(n.childNodes).forEach(function (x) { if (x.nodeType === 3) { if (x.data.indexOf("\u200B") > -1) { x.data = x.data.replace(/\u200B/g, ""); if (!x.data) x.remove(); } } else if (x.nodeType === 1) zw(x); }); })(c);
     Array.prototype.slice.call(c.querySelectorAll("span:not([class]):not([style])")).forEach(function (n) { if (!n.firstChild) n.remove(); });
     Array.prototype.slice.call(c.querySelectorAll("[style], font")).reverse().forEach(function (n) {
+      if (n.tagName === "COL") { var cs = n.style.width || "", cw = parseFloat(cs); n.removeAttribute("style"); if (cw > 0 && /%$/.test(cs)) n.setAttribute("style", "width:" + (+cw.toFixed(2)) + "%"); return; }   /* #393 표 열 너비(%)는 저장 */
       var col = hexOf(n.tagName === "FONT" ? n.getAttribute("color") : n.style.color), bg = hexOf(n.style.backgroundColor), k = [];
       if (col === FC.b) k.push("tc-b"); else if (col === FC.r) k.push("tc-r");
       if (bg === HLC) k.push("hl");
@@ -2208,7 +2209,7 @@
       }
     });
     ed.addEventListener("keydown", function (e) {   /* 업무 줄 · 담당자 칸: Enter · 스페이스로 누르기 */
-      var t = e.target; if ((e.key === "Enter" || e.key === " ") && !e.isComposing && t.matches && t.matches('.oe-dg[data-oe="gsel"], .oe-own, .ob-dt.oe-ped')) { e.preventDefault(); t.click(); }
+      var t = e.target; if ((e.key === "Enter" || e.key === " ") && !e.isComposing && t.matches && !t.isContentEditable && t.matches('.oe-dg[data-oe="gsel"], .oe-own, .ob-dt.oe-ped')) { e.preventDefault(); t.click(); }
     });
     ed.addEventListener("input", function (e) { if (e.target.closest(".oe-flow")) onInput(e); });
     ed.addEventListener("beforeinput", function (e) { if (/^format(Bold|Underline|Italic|FontColor|BackColor|Strike)/.test(e.inputType || "") && e.target.closest && e.target.closest(".oe-flow")) { e.preventDefault(); if (e.inputType === "formatBold") fmtToggle("b"); else if (e.inputType === "formatUnderline") fmtToggle("u"); } });   /* #389 브라우저 자체 서식은 안 씀 */
