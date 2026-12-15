@@ -862,3 +862,29 @@ body .oe-av{font-weight:800 !important}
 .oe-lv.on .av::after{content:"";position:absolute;right:-1px;bottom:-1px;width:6px;height:6px;border-radius:50%;background:#18A058;box-shadow:0 0 0 1.5px var(--s1,#fff)}
 [data-theme="dark"] .oe-lv{background:#222A45;color:#C9D1E8}[data-theme="dark"] .oe-lv .av{background:#2A3A6E;color:#8FAEFF}
 @media (prefers-reduced-motion:reduce){.oe-lv{animation:none}}
+/* #402 ① · #403 ④ · #404 묻는 창 한 모양 — 폭 360 · 모서리 20 · 안쪽 24/22/20 · 제목 18 굵게 · 설명 14 · 버튼 아래 꽉 1 : 1.7 · 높이 46 */
+.modal:has(> .oe-q){width:360px;border-radius:20px;padding:24px 22px 20px}
+.oa-mw.oe-q{gap:0}
+.oe-q .mi{margin-bottom:14px}
+.oe-q h3{font-family:inherit;font-size:18px;line-height:1.4;color:var(--k-t1)}
+body .oe-q h3{font-weight:800 !important}
+.oe-q > p{margin:6px 0 0;font-size:14px;line-height:1.55;color:var(--k-t2)}
+.oe-q .bt{display:flex;gap:8px;margin-top:20px}
+.oe-q .bt .bb{height:46px;border-radius:12px;font-size:15px;min-width:0;padding:0 12px}
+.oe-q .bt .bb:first-child{flex:1}
+.oe-q .bt .bb:last-child{flex:1.7}
+.oe-q .bt .bb.p:disabled{background:var(--k-s2);color:var(--k-t3);cursor:default}
+.oe-q .bt .ql{display:inline-block}
+/* #404 나갈 때 — 업로드할 것만 고르기 */
+.oe-q .oe-qh{margin:16px 0 8px;font-size:12.5px;color:var(--k-t3)}
+.oe-q .oe-ql{display:flex;flex-direction:column;gap:2px;padding:6px;border-radius:12px;background:var(--k-s2);max-height:calc(5 * 40px + 12px);overflow:auto}
+.oe-qr{display:flex;align-items:center;gap:9px;width:100%;height:40px;padding:0 10px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:13.5px;color:var(--k-t3);text-align:left;cursor:pointer;flex:none}
+.oe-qr.on{color:var(--k-t1)}
+@media (hover:hover) and (pointer:fine){ .oe-qr:hover{background:var(--k-s1)} }
+.oe-qr .ck{flex:none;width:18px;height:18px;border-radius:5px;box-shadow:inset 0 0 0 1.5px #B8BFD3;display:flex;align-items:center;justify-content:center;color:#FFFFFF}
+.oe-qr .ck svg{opacity:0}
+.oe-qr.on .ck{background:var(--k-ac);box-shadow:none}
+.oe-qr.on .ck svg{opacity:1}
+.oe-qr .oe-ydot{flex:none;margin:0}
+.oe-qr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oe-qr .at{flex:none;font-size:12px;color:var(--k-t3)}

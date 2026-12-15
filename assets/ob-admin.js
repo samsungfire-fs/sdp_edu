@@ -337,6 +337,7 @@
     w.addEventListener("hashchange", function () { clearTimeout(RT.t); RT.t = setTimeout(rtTick, 300); });
     var wake = function () { var was = Date.now() - RT.act > 300000; RT.act = Date.now(); if (was && !RT.busy) { clearTimeout(RT.t); RT.t = setTimeout(rtTick, 50); } };
     ["pointerdown", "keydown", "wheel", "touchstart"].forEach(function (k) { d.addEventListener(k, wake, true); });
+    d.addEventListener("pointerdown", function () { RT.ptr = true; }, true); ["pointerup", "pointercancel"].forEach(function (k) { w.addEventListener(k, function () { RT.ptr = false; }, true); });
     var mmT = 0; d.addEventListener("mousemove", function () { var t = Date.now(); if (t - mmT > 2000) { mmT = t; wake(); } }, true);
     rtTick();
   }
@@ -377,6 +378,8 @@
       else if (e.k === "u") { up.push(e); if (e.id) delete RT.locks[e.id]; }
       else if (e.k === "s") shape = true;
     });
+    var foreign = ev.filter(function (e) { return !(e.c && e.c === RT.cid); });
+    if (!foreign.length && !(pre && pre.length)) return;   /* 12-15 내 화면이 보낸 것뿐이면 아무것도 다시 그리지 않음(쓰던 글 · 끌어 고르기가 풀리던 문제) */
     var ids = Object.keys(pulls), open = w.OBEdit && w.OBEdit.isOpen(), cur = open && w.OBEdit.curId ? w.OBEdit.curId() : "";
     var p = Promise.resolve();
     if (up.length || shape) p = p.then(rtRemote);
@@ -416,6 +419,8 @@
   function rtRepaint(o) {
     if (w.OBEdit && w.OBEdit.isOpen()) { if (w.OBEdit.rtSync) w.OBEdit.rtSync(o); return; }
     if (!V || V.hidden || d.querySelector("#modalBox .oa-mw")) return;
+    if ((ST.edLoading && Date.now() - ST.edLoading < 20000) || V.querySelector(".oa-wait")) return;   /* 편집 화면을 여는 중 */
+    if (RT.ptr) { clearTimeout(RT.rpT); RT.rpT = setTimeout(function () { rtRepaint(o); }, 800); return; }   /* 누르고 끄는 중이면 뗀 뒤에 */
     var ae = d.activeElement; if (ae && V.contains(ae) && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && ae.id !== "oaQ") return;   /* 고치는 칸이 있으면 다음에 */
     var y = w.scrollY; draw(); if (Math.abs(w.scrollY - y) > 2) w.scrollTo(0, y);
   }
@@ -513,7 +518,7 @@
   function ownerField(x) {
     return '<div class="oa-f ob-ac" id="oaOwn"><span class="oa-fl" id="oaOwnL">담당자</span>' +
       '<div class="oa-pk" id="oaPk" hidden><span class="nm" id="oaPkN"></span><span class="ob-auto" id="oaAuto"></span><button type="button" class="oa-clr" id="oaClr" aria-label="담당자 지우고 다시 고르기">' + svg(IC.x, 14, 2.6) + '</button></div>' +
-      '<div class="oa-acw" id="oaAcw"><input class="k-in oa-in" id="oaDo" value="' + esc(x.owner || "") + '" placeholder="이름을 치면 찾아 줘요" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="oaAcl" aria-labelledby="oaOwnL"></div>' +
+      '<div class="oa-acw" id="oaAcw"><input class="k-in oa-in" id="oaDo" value="' + esc(x.owner || "") + '" placeholder="이름을 입력하면 찾아 줘요" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="oaAcl" aria-labelledby="oaOwnL"></div>' +
       '<div class="ob-acl" id="oaAcl" role="listbox" hidden></div>' +
       '<p class="ob-emsg" id="oaDoE" hidden></p>' +
       '<div class="oa-man" id="oaMan" hidden><p class="oa-warn" id="oaWarn">목록에 없는 이름이에요. 직급과 전화번호를 입력해 주세요.</p><div class="oa-mang">' +
@@ -782,7 +787,7 @@
   function edLoad() {
     if (w.OBEdit) return Promise.resolve();
     return EDL || (EDL = new Promise(function (ok, no) {
-      ["assets/onboard.css?v=20261215g", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
+      ["assets/onboard.css?v=20261215h", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
       var sc = d.createElement("script"); sc.src = "assets/ob-edit.js?v=" + SELF_V; sc.onload = ok; sc.onerror = function () { EDL = null; no(new Error("load")); }; d.head.appendChild(sc);
     }));
   }
@@ -795,10 +800,10 @@
       rankOf: function (nm, rk) { if (rk) return rk; var ps = (PEOPLE || []).filter(function (z) { return z.name === nm; }); return ps.length === 1 ? ps[0].rank : "프로"; } };   /* #387 ② 새 기록 = 저장할 때 남긴 직급(사번 · 소속으로 찾은 것) · 예전 기록 = 이름으로(동명이인은 '프로') */
   }
   function openEditor(x, teamId) {
-    V.innerHTML = '<div class="oa-wait">편집 화면 불러오는 중…</div>';
+    V.innerHTML = '<div class="oa-wait">편집 화면 불러오는 중…</div>'; ST.edLoading = Date.now();   /* 12-15 사용자 '편집을 누르면 목록으로 되돌아감' — 불러오는 동안 실시간 목록 다시 그리기 멈춤 */
     var id = x && x.id;
     if (x && x.team && drOk() && !isCeo()) lockOp(x, "hold");   /* #398 같은 파트에 '고치는 중'을 화면이 뜨기 전에 먼저 알림(남이 잡고 있으면 편집 화면이 다시 확인해 보기만으로) */
-    Promise.all([edLoad(), refresh()]).then(function () { return draftPull(); }).then(function () { if (id) x = M.docs.filter(function (z) { return z.id === id; })[0] || null; if (id && !x) { draw(); return H.toast("그사이 다른 관리자가 지운 세부 업무예요"); } w.OBEdit.open(x, edApi(), V, x ? null : { team: teamId }); }, function () { draw(); H.toast("편집 화면을 불러오지 못했어요. 새로고침해 주세요"); });
+    Promise.all([edLoad(), refresh()]).then(function () { return draftPull(); }).then(function () { if (id) x = M.docs.filter(function (z) { return z.id === id; })[0] || null; if (id && !x) { ST.edLoading = 0; draw(); return H.toast("그사이 다른 관리자가 지운 세부 업무예요"); } ST.edLoading = 0; w.OBEdit.open(x, edApi(), V, x ? null : { team: teamId }); }, function () { ST.edLoading = 0; draw(); H.toast("편집 화면을 불러오지 못했어요. 새로고침해 주세요"); });
   }
 
 
@@ -908,7 +913,7 @@
     var inn = T.root.querySelector(".obt-in");
     var solo = s.solo || n === 1, LG = { y: "노랑", g: "초록", r: "빨강" };
     inn.innerHTML = (solo ? '' : '<span class="obt-n">' + (i + 1) + ' / ' + n + '</span>') + '<b class="obt-t">' + esc(s.title) + '</b><p class="obt-p">' + esc(s.text).replace(/\n/g, '<br>') + '</p>' +
-      (s.lg ? '<ul class="obt-lg">' + s.lg.map(function (l) { return '<li><i class="' + l[0] + '"></i><span><b>' + LG[l[0]] + '</b> · ' + esc(l[1]) + '</span></li>'; }).join("") + '</ul>' : '') +
+      (s.lg ? '<ul class="obt-lg">' + s.lg.map(function (l) { return '<li><i class="' + l[0] + '"></i><span><b>' + LG[l[0]] + '</b> · ' + esc(l[1]).replace(/\n/g, "<br>") + '</span></li>'; }).join("") + '</ul>' : '') +
       '<div class="obt-ft' + (solo ? ' solo' : '') + '">' + (solo ? '' : '<span class="obt-dots">' + T.steps.map(function (z, k) { return '<i class="' + (k === i ? 'on' : '') + '"></i>'; }).join("") + '</span>' +
       '<button type="button" class="obt-sk" data-obt="skip">건너뛰기</button>') + '<button type="button" class="obt-nx" data-obt="next">' + esc(s.btn || (i === n - 1 ? '시작하기' : '다음')) + '</button></div>';
     if (!rm() && !first) { inn.classList.remove("up"); void inn.offsetWidth; inn.classList.add("up"); }
@@ -964,7 +969,7 @@
   /* #371 저장 상태(맨 위 '사이트 반영') 설명 한 단계 */
   function saveStep() {
     return { el: function () { return vis(d.getElementById("svs")); }, side: "bottom", title: "업로드 상태 확인", text: "업로드하면 교육 자료실에 올라갔는지\n여기서 알려 줘요.",
-      lg: [["y", "올라가는 중이에요. 1~2분 걸려요."], ["g", "올라갔어요. 이제 RC도 볼 수 있어요."], ["r", "실패했어요. 눌러서 이유를 확인해 주세요. 쓴 내용은 그대로 있어요."]] };
+      lg: [["y", "올라가는 중이에요. 1~2분 걸려요."], ["g", "올라갔어요. 이제 RC도 볼 수 있어요."], ["r", "실패했어요. 쓴 내용은 그대로 있어요.\n소희수 프로에게 알려 주세요."]] };
   }
   var AGAIN = null;
   w.OBTour = { remote: function (m, saver) { REMOTE = m || {}; SAVER = saver || null; }, start: start, seen: seen, stop: function () { stop(true); }, isOn: function () { return !!CUR; },

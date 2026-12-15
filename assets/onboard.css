@@ -494,3 +494,33 @@ body .ob-tth{font-weight:800 !important}
 body.ob-wait #obView{visibility:hidden}
 body.ob-skipban .hero{display:none}
 body.ob-navout #app,body.ob-navout .foot{visibility:hidden}
+/* ===== #405 자료실 이어 읽기 · 메뉴 가나다순 · 마지막 페이지 ===== */
+.ob-gh.cur{color:var(--act);background:var(--acs)}
+.ob-ptop{display:flex}
+.ob-tm.big{height:32px;padding:0 12px;gap:7px;font-size:15px;border-radius:9px}
+body .ob-tm.big{font-weight:800 !important}
+body .ob-kv dd .ob-none{color:var(--t3);font-weight:400 !important}
+.ob-vp.xgo .ob-slot:not(.away) .ob-sw{animation:obOut .18s ease both}
+.ob-vp.xback .ob-slot:not(.away) .ob-sw{animation:obOutD .18s ease both}
+.ob-vp.xup .ob-slot:not(.away) .ob-sw{animation:obXUp .46s var(--ez) both}
+.ob-vp.xdn .ob-slot:not(.away) .ob-sw{animation:obXDn .46s var(--ez) both}
+@keyframes obXUp{from{opacity:0;transform:translateY(48px)}to{opacity:1;transform:none}}
+@keyframes obXDn{from{opacity:0;transform:translateY(-48px)}to{opacity:1;transform:none}}
+#obInfo.xout{animation:obFadeX .18s ease both}
+#obInfo.xin{animation:obInR .5s var(--ez) both}
+@keyframes obFadeX{to{opacity:0}}
+.ob-pill{position:absolute;z-index:8;transform:translateX(-50%);display:flex;align-items:center;gap:6px;height:36px;padding:0 16px 0 12px;border-radius:999px;background:#0B1A4A;color:#FFFFFF;font-size:14px;white-space:nowrap;box-shadow:0 10px 24px -10px rgba(11,16,48,.5);pointer-events:none;animation:obPillIn .32s var(--ez) both}
+body .ob-pill{font-weight:800 !important}
+.ob-pill.off{animation:obPillOut .26s ease both}
+@keyframes obPillIn{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes obPillOut{to{opacity:0;transform:translate(-50%,-6px)}}
+.ob-end{position:absolute;z-index:8;transform:translateX(-50%);width:300px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 20px 18px;border-radius:20px;background:var(--s1);box-shadow:0 0 0 1px var(--ln2),0 18px 40px -16px rgba(11,16,48,.35);text-align:center;animation:obEndIn .4s var(--ez) both}
+.ob-end .ck{width:40px;height:40px;border-radius:999px;background:var(--okb);color:var(--ok);display:flex;align-items:center;justify-content:center;margin-bottom:4px}
+.ob-end b{font-size:17px;color:var(--t1)}
+body .ob-end b{font-weight:800 !important}
+.ob-end .tx{font-size:14px;color:var(--t2)}
+.ob-end .ob-btn{margin-top:10px}
+.ob-end.off{animation:obEndOut .26s ease both}
+@keyframes obEndIn{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes obEndOut{to{opacity:0;transform:translate(-50%,10px)}}
+@media (prefers-reduced-motion:reduce){.ob-pill,.ob-end,.ob-vp.xup .ob-sw,.ob-vp.xdn .ob-sw{animation:none}}

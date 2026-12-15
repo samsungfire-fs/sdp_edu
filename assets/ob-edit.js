@@ -141,11 +141,11 @@
   function ro(n) { return /[360]$/.test(String(n)) ? "으로" : "로"; }
   function whoHtml() {
     var x = E.doc, o = A.remoteDoc ? A.remoteDoc(x.id) : null;
-    var hd = '<div class="oe-vh"><b>이전 버전</b><span>최근 2개까지 되돌릴 수 있어요</span></div>';
+    var hd = '<div class="oe-vh"><b>이전 버전</b><span>이 세부 업무 · 최근 2개까지</span></div>';
     if (!o) return hd + '<p class="oe-vnone">아직 업로드한 적이 없어요. 업로드하면 v1부터 남아요.</p>';
     return hd + '<div class="oe-vl">' + verList(o).map(function (r, i) {
       return '<button type="button" class="oe-vr" data-oe="ver" data-vi="' + i + '" title="' + (i ? '눌러서 이 버전 보기' : '눌러서 버전 비교') + '"><span class="oe-vc' + (i ? '' : ' now') + '">' + r.lb + '</span><span class="oe-vw"><b' + vtip(r.v) + '>' + esc(vname(r.v)) + '</b><span>' + vday(r.v.edited || r.v.updated || r.v.at) + '</span></span>' +
-        (r.v.revFrom ? '<span class="oe-vrv">v' + r.v.revFrom + '에서 되돌림</span>' : '') + (i ? '<span class="oe-vgo">보기 ›</span>' : '<span class="oe-vgo now">지금</span>') + '</button>';
+        (r.v.revFrom ? '<span class="oe-vrv">v' + r.v.revFrom + ' 내용</span>' : '') + (i ? '<span class="oe-vgo">보기 ›</span>' : '<span class="oe-vgo now">지금</span>') + '</button>';
     }).join("") + '</div><p class="oe-vf">처음 등록 · ' + esc(o.createdBy || "—") + ' ' + vday(o.created, true) + '</p>';
   }
   /* #373 ③ '이전 버전 보기' 창(1120×880) — 왼쪽 버전 카드 3개 · 오른쪽 그 버전 쪽(지금과 달라진 글 = 노랑 #FFE58A) · [이 버전으로 되돌리기] */
@@ -166,12 +166,12 @@
     var ov = d.createElement("div"); ov.className = "oe-vwo ob" + (A.H.reduce ? " rm" : "");   /* .ob = 색 변수 */ ov.id = "oeVw";
     ov.innerHTML = '<div class="oe-vw2" role="dialog" aria-modal="true" aria-labelledby="oeVwT"><div class="oe-vwh"><b id="oeVwT">이전 버전 보기</b><span class="t">' + esc(o.title || "") + '</span><button type="button" class="oe-vwx" data-vw="x" aria-label="닫기">' + svg(IC.x, 20, 2.4) + '</button></div>' +
       '<div class="oe-vwb"><aside class="oe-vwl" id="oeVwL"></aside><div class="oe-vwp" id="oeVwP"></div></div>' +
-      '<div class="oe-vwf"><p>' + svg(IC.info, 16, 2.3) + '되돌려도 지금 내용(' + L[0].lb + ')은 지워지지 않고 그대로 남아요.</p><button type="button" class="ob-btn ob-b2" data-vw="x">닫기</button><button type="button" class="ob-btn ob-b1" data-vw="rev">' + svg('<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.3h4.3"/>', 17, 2.4) + '<span id="oeVwRb">되돌리기</span></button></div></div>';
+      '<div class="oe-vwf"><p>' + svg(IC.info, 16, 2.3) + '<span id="oeVwN">되돌려도 지금 내용(' + L[0].lb + ')은 그대로 남아요.</span></p><button type="button" class="ob-btn ob-b2" data-vw="x">닫기</button><button type="button" class="ob-btn ob-b1" data-vw="rev">' + svg('<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.3h4.3"/>', 17, 2.4) + '<span id="oeVwRb">되돌리기</span></button></div></div>';
     d.body.appendChild(ov); var was = d.activeElement;
     function draw() {
       ov.querySelector("#oeVwL").innerHTML = L.map(function (r, i) {
         var n = i ? vdiff(r.v, o) : 0;
-        return '<button type="button" class="oe-vcard' + (i === sel ? ' on' : '') + '" data-vi="' + i + '" aria-pressed="' + (i === sel) + '"><span class="oe-vc' + (i ? '' : ' now') + '">' + r.lb + '</span>' + (r.v.revFrom ? '<span class="oe-vrv">v' + r.v.revFrom + '에서 되돌림</span>' : '') +
+        return '<button type="button" class="oe-vcard' + (i === sel ? ' on' : '') + '" data-vi="' + i + '" aria-pressed="' + (i === sel) + '"><span class="oe-vc' + (i ? '' : ' now') + '">' + r.lb + '</span>' + (r.v.revFrom ? '<span class="oe-vrv">v' + r.v.revFrom + ' 내용</span>' : '') +
           '<b' + vtip(r.v) + '>' + esc(vname(r.v)) + '</b><span class="d">' + vday(r.v.edited || r.v.updated || r.v.at) + ' 업로드</span><span class="n' + (i ? ' y' : '') + '">' + (i ? (n ? '지금(' + L[0].lb + ')과 다른 곳 ' + n + '군데' : '지금(' + L[0].lb + ')과 같아요') : '지금 교육 자료실에 있는 버전') + '</span></button>';
       }).join("");
       var v = L[sel].v, doc = Object.assign({}, o, { title: v.title, desc: v.desc, owner: v.owner, rank: v.rank, tel: v.tel, owners: v.owners, pages: v.pages || [], updated: v.updated || v.at });
@@ -190,6 +190,7 @@
       }
       w.OBP.fillImgs(pv, A.H.key(), "", A.imgFetch); pv.scrollTop = 0;
       var rb = ov.querySelector('[data-vw="rev"]'); rb.disabled = !sel; rb.title = sel ? "" : "지금 버전이에요"; ov.querySelector("#oeVwRb").textContent = sel ? L[sel].lb + ro(L[sel].n) + " 되돌리기" : "되돌리기";
+      ov.querySelector("#oeVwN").textContent = sel ? "되돌리면 " + L[sel].lb + " 내용이 v" + ((o.ver || 1) + 1) + "로 새로 업로드돼요. " + L[0].lb + "은 그대로 남아요." : "되돌려도 지금 내용(" + L[0].lb + ")은 그대로 남아요.";   /* #403 ③ */
     }
     function shut() { d.removeEventListener("keydown", key, true); if (A.H.reduce) ov.remove(); else { ov.classList.add("out"); setTimeout(function () { ov.remove(); }, 200); } if (was && was.focus) try { was.focus({ preventScroll: true }); } catch (e) {} }
     function key(e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); shut(); } }
@@ -204,14 +205,9 @@
     draw(); setTimeout(function () { var f = ov.querySelector(".oe-vcard.on"); if (f) f.focus({ preventScroll: true }); }, 30);
   }
   /* #373 ④ 되돌리기 확인(파랑 — 지우는 게 아니라서) · ⑥ 저장 안 한 내용이 있으면 한 줄 더 */
-  function revConfirm(r, ok) {
-    var lost = unsaved(E.doc), at = vday(r.v.edited || r.v.updated || r.v.at), by = pro(r.v.editedBy || r.v.by || "", r.v.editedRk || r.v.rk);
-    A.H.modal.show('<div class="oa-mw oe-del oe-rvq"><span class="mi">' + svg('<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.3h4.3"/>', 22, 2.3) + '</span><h3 id="modalT">' + esc(r.lb + ro(r.n)) + ' 되돌릴까요?</h3><p>' + esc(at + "에 " + by + iga(by) + " 업로드한 내용으로 바뀌고 교육 자료실에도 올라가요. 지금 내용(" + r.cur + ")은 그대로 남아요.") + (lost ? '<br><b class="lost">업로드 안 한 내용은 사라져요.</b>' : '') + '</p>' +
-      '<div class="bt"><button type="button" class="bb g rp" data-oedx>취소</button><button type="button" class="bb p rp" data-oedok>' + svg('<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.3h4.3"/>', 16, 2.4) + '되돌리기</button></div></div>', "");
-    var mb = d.getElementById("modalBox"), cx = mb.querySelector("[data-oedx]");
-    cx.addEventListener("click", function () { A.H.modal.close(); });
-    mb.querySelector("[data-oedok]").addEventListener("click", function () { A.H.modal.close(); ok(); });
-    setTimeout(function () { cx.focus(); }, 30);
+  function revConfirm(r, ok) {   /* #403 ③ v6으로 되돌리기 = v6 내용을 v8로 새로 업로드(v7은 그대로) */
+    var o = A.remoteDoc ? A.remoteDoc(E.doc.id) : null, nv = "v" + (((o && o.ver) || 1) + 1);
+    qDlg({ cls: "oe-rvq", icon: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.3h4.3"/>', title: r.lb + ro(r.n) + " 되돌릴까요?", desc: esc(r.lb + " 내용이 " + nv + ro(nv.slice(1)) + " 새로 업로드돼요.") + "<br>" + esc(r.cur + "은 지우지 않고 그대로 남아요."), no: "취소", ok: "되돌리기", okIc: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.3h4.3"/>', onOk: ok });
   }
   /* #373 ⑤ 되돌린 것도 새 버전으로 저장(지금 = 되돌린 내용 + '되돌림' · 바로 전 = 되돌리기 직전) */
   function verRevert(r) {
@@ -219,7 +215,7 @@
     ["title", "desc", "owner", "rank", "tel", "owners", "pages"].forEach(function (k) { if (v[k] === undefined) delete x[k]; else x[k] = JSON.parse(JSON.stringify(v[k])); });
     A.touch([x]); saveBtn("saving");
     A.publishDocs([x], { force: true, revert: r.n }).then(function () {
-      if (!E) return; E.fresh = null; mount(x, "swap"); saveBtn("saved"); dotsSync(); A.H.toast(r.lb + ro(r.n) + " 되돌렸어요");
+      if (!E) return; E.fresh = null; mount(x, "swap"); saveBtn("saved"); dotsSync(); A.H.toast(r.lb + " 내용으로 v" + (x.ver || "") + josa("v" + (x.ver || "")) + " 업로드했어요");
     }, function (er) {
       try { console.error("되돌리기 실패", er); } catch (e) {} if (E) { mount(x, "swap"); saveBtn("fail"); } A.H.toast("되돌리지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요");
     });
@@ -430,7 +426,7 @@
   function dotHtml(x) { var mine = !x || x._mine || !x._drBy || x._drBy === A.me(); return '<i class="oe-ydot" title="' + (mine ? '자동 저장됨 · 업로드 전' : esc(pro(x._drBy)) + iga(pro(x._drBy)) + ' 고침 · 업로드 전') + '"></i>'; }   /* #397 ④ */   /* #388 ② */
   function dotSet(id, on) { var r = d.querySelector('#oeDl .oe-di[data-di="' + id + '"] > .oe-dib'); if (!r) return; var i = r.querySelector(":scope > .oe-ydot"); var x0 = docById(id); if (on && !i) r.insertAdjacentHTML("beforeend", dotHtml(x0)); if (on && i) i.outerHTML = dotHtml(x0); if (!on && i) i.remove(); }
   function dotsSync() { A.M.docs.forEach(function (x) { if (x.team === E.team) dotSet(x.id, unsaved(x)); }); }
-  function saveSync() { if (SV.st === "saving") return; if (E && E.ro && !E.ro.free) { saveBtn("ro"); dbx(); return; } if (E && E.doc && E.doc._drFail && unsaved(E.doc)) { saveBtn("drfail"); dbx(); return; } var n = saveList().length; if (n) saveBtn("dirty"); else if (SV.st !== "fail") saveBtn("saved"); dbx(); }
+  function saveSync() { if (SV.st === "saving") return; if (E && E.ro && !E.ro.free) { saveBtn("ro"); dbx(); return; } if (E && E.doc && E.doc._drFail && unsaved(E.doc)) { saveBtn("drfail"); dbx(); return; } var n = E && E.doc && unsaved(E.doc) ? 1 : 0; if (n) saveBtn("dirty"); else if (SV.st !== "fail") saveBtn("saved"); dbx(); }   /* #402 ② 지금 연 세부 업무 기준 */
   /* ---------- #388 작성 중 내용 같은 파트 공유 · 한 번에 한 사람만 고치기 ----------
      · 손을 멈추고 2초 뒤 저절로 창구에(draftSoon) · 편집 화면을 열면 그 세부 업무를 잠금(30초마다 다시 · 90초 끊기면 풀림)
      · 남이 잠근 세부 업무 = 보기만(E.ro) — 몇 초마다 고친 내용 따라 바뀜 · 그 사람이 나가면 창 */
@@ -495,10 +491,7 @@
   function roFreed(by) {
     if (!E || !E.ro) return;
     E.ro.free = true; roBar(); dbx();
-    A.H.modal.show('<div class="oa-mw"><span class="mi">' + svg(IC.ok, 22, 2.6) + '</span><h3 id="modalT">이제 고칠 수 있어요.</h3><p>' + esc(pro(by)) + iga(pro(by)) + ' 편집 화면을 나갔어요. 고친 내용은 그대로 남아 있어요.</p><div class="bt"><button type="button" class="bb g rp" data-oerx>닫기</button><button type="button" class="bb p rp" data-ok data-oerg>' + svg(IC.pen, 16, 2.4) + '이어서 고치기</button></div></div>', "");
-    var mb = d.getElementById("modalBox");
-    mb.querySelector("[data-oerx]").addEventListener("click", function () { A.H.modal.close(); });
-    mb.querySelector("[data-oerg]").addEventListener("click", function () { A.H.modal.close(); if (E && E.doc) lockFor(E.doc); });
+    qDlg({ icon: IC.ok, title: "이제 고칠 수 있어요", desc: esc(pro(by)) + iga(pro(by)) + " 나갔어요.", no: "닫기", ok: "이어서 고치기", okIc: IC.pen, focusOk: true, onOk: function () { if (E && E.doc) lockFor(E.doc); } });   /* #402 ①ⓒ */
   }
   function roOff() {
     if (!E) return; E.ro = null; clearInterval(E.roT);
@@ -510,28 +503,25 @@
     var x = E.doc, h = "", st = A.drSt ? A.drSt() : "ok";
     if (x && E.ro && !E.ro.free) h = '<div class="oe-dbx bl"><b>' + esc(pro(E.ro.by)) + iga(pro(E.ro.by)) + ' 지금 고치는 중</b><span>지금은 보기만 할 수 있어요.<br>' + esc(pro(E.ro.by)) + iga(pro(E.ro.by)) + ' 나가면<br>바로 고칠 수 있어요.</span></div>';
     else if (x && x._drFail && unsaved(x)) h = '<div class="oe-dbx er"><b>자동 저장이 안 됐어요</b><span>연결이 끊겨서<br>이 컴퓨터에만 있어요.<br>다시 연결되면 저절로 저장해요.</span></div>';   /* #390 ③ 버튼은 맨 위 [저장] 자리 */
-    else if (x && unsaved(x) && x._drBy && !x._drMine && !E.touched) h = '<div class="oe-dbx"><b>' + esc(pro(x._drBy)) + iga(pro(x._drBy)) + ' 고친 내용이에요</b><span>' + vday(x._drAt || x.edited) + ' 자동 저장 · 업로드 전<br>이어서 고치거나 바로 업로드할 수 있어요.</span><button type="button" class="oe-dbd" data-oe="drdrop">고친 것 버리기</button></div>';
-    else if (x && unsaved(x)) h = '<div class="oe-dbx"><b>자동 저장됨 · 업로드 전</b><span>고친 내용은 자동으로 저장돼요.<br>[업로드]해야 교육 자료실에 올라가서<br>RC가 볼 수 있어요.</span></div>';
+    else if (x && unsaved(x) && x._drBy && !x._drMine && !E.touched) h = '<div class="oe-dbx"><b>' + esc(pro(x._drBy)) + iga(pro(x._drBy)) + ' 고친 내용이에요</b><span>' + vday(x._drAt || x.edited) + ' 자동 저장 · 업로드 전<br>이어서 고치거나 바로 업로드할 수 있어요.</span><button type="button" class="oe-dbd" data-oe="drdrop">이전 버전으로 돌아가기</button></div>';
+    else if (x && unsaved(x)) h = '<div class="oe-dbx"><b>자동 저장됨 · 업로드 전</b><span>고친 내용은 자동으로 저장돼요.<br>[업로드]를 해야 RC가 볼 수 있어요.<br>업로드는 지금 연 세부 업무만 올라가요.</span></div>';   /* #402 ② */
     if (b.innerHTML !== h) { var was0 = b.innerHTML; b.innerHTML = h; if (h && (!was0 || was0.slice(0, 30) !== h.slice(0, 30))) mv(b.firstElementChild, [{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], 300); }   /* 38 상자 0.3 */
   }
   /* ⑤ [고친 것 버리기] */
   function drDrop() {
     var x = E && E.doc; if (!x) return;
     var o = A.remoteDoc ? A.remoteDoc(x.id) : null, by = pro(x._drBy || A.me()), at = vday(x._drAt || x.edited);
-    var txt = by + iga(by) + ' ' + at + '에 자동 저장된 내용이 지워지고 ' + (o ? '마지막 업로드(v' + (o.ver || 1) + ')로 돌아가요.' : '세부 업무가 지워져요.') + ' 같은 파트 모두에게 그렇게 보여요.';
-    A.H.modal.show('<div class="oa-mw oe-del"><span class="mi dg">' + svg(IC.bin, 22, 2.3) + '</span><h3 id="modalT">고친 것을 버릴까요?</h3><p>' + esc(txt) + '</p><div class="bt"><button type="button" class="bb g rp" data-oedx>취소</button><button type="button" class="bb p er rp" data-oedok>' + svg(IC.bin, 16, 2.4) + '버리기</button></div></div>', "");
-    var mb = d.getElementById("modalBox"), cx = mb.querySelector("[data-oedx]");
-    cx.addEventListener("click", function () { A.H.modal.close(); });
-    mb.querySelector("[data-oedok]").addEventListener("click", function () {
-      A.H.modal.close(); clearTimeout(E.drT);
+    var desc = o ? '고친 내용은 지워지고<br>마지막 업로드(v' + (o.ver || 1) + ')로 돌아가요.' : '고친 내용은 지워지고<br>세부 업무가 없어져요.';
+    qDlg({ cls: "oe-del", icon: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.3h4.3"/>', danger: true, title: "이전 버전으로 돌아갈까요?", desc: desc, no: "취소", ok: "돌아가기", okIc: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.3h4.3"/>', onOk: dropGo });   /* #403 ② */
+    function dropGo() {
+      clearTimeout(E.drT);
       A.draftDel(x).then(function () {
         if (!E) return; A.revert(x); E.reverted = false;
         var still = A.M.docs.indexOf(x) > -1;
         if (still) { E.touched = false; mount(x, "swap"); } else { E.doc = null; var nx = A.M.docs.filter(function (z) { return z.team === E.team; })[0] || null; mount(nx, "swap"); }
-        dotsSync(); saveSync(); A.H.toast("고친 것을 버렸어요");
+        dotsSync(); saveSync(); A.H.toast("이전 버전으로 돌아갔어요");
       });
-    });
-    setTimeout(function () { cx.focus(); }, 30);
+    }
   }
   /* 화면의 글 칸 → 초안(쪽마다 글 · 사진 자리는 그대로) */
   function flush() {
@@ -543,11 +533,11 @@
   }
   function badOf(x) { return !(x.title || "").trim() || !ownersOf(x).length; }
   /* #346 · #350 ⑤ [저장] = 노란 점 세부 업무를 모두 자료실에 바로(빈 이름 · 담당자는 빨갛게 — #339 ⑨) */
-  function doSave(force) {
+  function doSave(force, only) {
     if (!E) return Promise.resolve(true);
     if (E.ro && !E.ro.free) return Promise.resolve(false);
     flush(); clearTimeout(E.drT);
-    var list = saveList();
+    var list = only || (E.doc && unsaved(E.doc) ? [E.doc] : []);   /* #402 ② [업로드] = 지금 연 세부 업무만(나갈 때 창은 고른 것들) */
     if (!list.length) { saveBtn("saved"); dotsSync(); return Promise.resolve(true); }
     if (E.doc && list.indexOf(E.doc) > -1 && !need()) return Promise.resolve(false);
     var bad = list.filter(function (x) { return x !== E.doc && badOf(x); })[0];
@@ -570,10 +560,8 @@
   function conflictDlg(c) {
     var nm = (c.by || "다른 관리자"), who = c.by ? pro(nm, c.o && c.o.editedRk) : nm;
     return new Promise(function (res) {
-      A.H.modal.show('<div class="oa-mw oe-cf"><span class="mi">' + svg(IC.info, 22, 2.3) + '</span><h3 id="modalT">' + esc(who) + '가 방금 이 세부 업무를 먼저 업로드했어요.</h3><p>' + esc((c.x.title ? '‘' + c.x.title + '’ — ' : '') + '그대로 업로드하면 ' + who + '가 고친 내용 위에 내 것이 덮어써져요.') + '</p><div class="bt"><button type="button" class="bb g rp" data-oecf="v">' + svg(IC.eye, 16, 2.2) + esc(who) + ' 것 보기</button><button type="button" class="bb p rp" data-oecf="s">' + svg(IC.up, 16, 2.6) + '내 것으로 업로드</button></div></div>', "");
-      var mb = d.getElementById("modalBox");
-      mb.querySelector('[data-oecf="v"]').addEventListener("click", function () { A.H.modal.close(); if (A.pvOver) A.pvOver(c.o); preview({ doc: c.o, other: true }); res(false); });
-      mb.querySelector('[data-oecf="s"]').addEventListener("click", function () { A.H.modal.close(); doSave(true).then(res); });
+      qDlg({ cls: "oe-cf", icon: IC.info, title: esc(who) + iga(who) + " 방금<br>먼저 업로드했어요", raw: true, desc: "그대로 업로드하면 " + esc(who) + iga(who) + "<br>고친 내용 위에 내 것이 덮어써져요.", no: esc(who) + " 것 보기", noIc: IC.eye, ok: "내 것으로 업로드", okIc: IC.up,   /* #403 ④ */
+        onNo: function () { if (A.pvOver) A.pvOver(c.o); preview({ doc: c.o, other: true }); res(false); }, onOk: function () { doSave(true).then(res); } });
     });
   }
   /* 저장 안 한 내용은 이 브라우저에만 몰래(#346 ⑤ · #350 ⑥ — 다음에 열면 노란 점과 함께 이어서) */
@@ -582,12 +570,23 @@
   function keepSoon() { clearTimeout(kpT); kpT = setTimeout(keep, 1200); }
   /* #350 ⑥ 편집 화면을 나갈 때만(온보딩북 목록 · 다른 관리자 메뉴) 노란 점이 있으면 묻기 */
   function pending() { if (!E) return false; flush(); return saveList().length > 0; }
-  function askLeave(go) {
+  function askLeave(go) {   /* #402 ①ⓐ · #403 ① · #404 나갈 때 — 업로드할 세부 업무만 골라서 */
     if (!pending()) return go();
-    A.H.modal.show('<div class="oa-mw"><span class="mi">' + svg(IC.info, 22, 2.3) + '</span><h3 id="modalT">아직 업로드하지 않은 세부 업무가 있어요.</h3><p>고친 내용은 자동으로 저장돼 있어서<br>나가도 사라지지 않아요.<br>[업로드]를 눌러야 교육 자료실에 올라가서<br>RC가 볼 수 있어요.</p><div class="bt"><button type="button" class="bb g rp" data-oelv="x">나중에 업로드</button><button type="button" class="bb p rp" data-ok data-oelv="s">' + svg(IC.up, 16, 2.6) + '업로드하고 나가기</button></div></div>', "");
-    var mb = d.getElementById("modalBox");
-    mb.querySelector('[data-oelv="x"]').addEventListener("click", function () { A.H.modal.close(); draftNow().then(function () { return keep(); }).then(go, go); });
-    mb.querySelector('[data-oelv="s"]').addEventListener("click", function () { A.H.modal.close(); doSave().then(function (ok) { if (ok) go(); }); });
+    var L = saveList(), on = L.map(function () { return true; });
+    var rows = L.map(function (x, i) { return '<button type="button" class="oe-qr on" data-qi="' + i + '" role="checkbox" aria-checked="true"><span class="ck" aria-hidden="true">' + svg(IC.ok, 12, 3) + '</span><i class="oe-ydot"></i><span class="nm">' + esc(x.title || "이름 없는 세부 업무") + '</span><span class="at">' + esc(vday(x._drAt || x.edited || x.updated)) + '</span></button>'; }).join("");
+    var lbl = function () { var n = on.filter(Boolean).length; return n + "개 업로드하고 나가기"; };
+    qDlg({ cls: "oe-lvq", icon: IC.info, title: "업로드 안 한 업무가 있어요", desc: "자동 저장 돼서 나가도 유지되지만,<br>업로드를 해야 RC가 볼 수 있어요.",
+      body: '<p class="oe-qh">업로드할 업무만 골라 주세요</p><div class="oe-ql">' + rows + '</div>', no: "나중에", ok: lbl(), okIc: IC.up,
+      onNo: function () { draftNow().then(function () { return keep(); }).then(go, go); },
+      onOk: function () { var pick = L.filter(function (x, i) { return on[i]; }); doSave(false, pick).then(function (ok) { if (ok) draftNow().then(function () { return keep(); }).then(go, go); }); },
+      wire: function (mb, ob) {
+        mb.querySelector(".oe-ql").addEventListener("click", function (e) {
+          var r = e.target.closest("[data-qi]"); if (!r) return; var i = +r.dataset.qi; on[i] = !on[i];
+          r.classList.toggle("on", on[i]); r.setAttribute("aria-checked", on[i]);
+          if (on[i]) { mv(r.querySelector(".ck"), [{ transform: "scale(.9)" }, { transform: "none" }], 160, { ease: "cubic-bezier(.16,1,.3,1)" }); mv(r.querySelector(".ck svg"), [{ opacity: 0 }, { opacity: 1 }], 120); }
+          var n = on.filter(Boolean).length, l = ob.querySelector(".ql"); ob.disabled = !n; l.textContent = lbl(); mv(l, [{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], 160);
+        });
+      } });
   }
   function head() {   /* 저장 카드: 비공개 칩 · 수정/등록 · 작은 카드 */
     if (!E || !E.doc) return;
@@ -1877,12 +1876,20 @@
   /* #361 지우기 = '삭제할까요?' 창(#350 ⑥ 창 모양 · [취소] 먼저 초점 · Esc/바깥 = 취소 · [삭제] 빨강) */
   function iga(t) { var c = String(t).charCodeAt(String(t).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? "이" : "가"; }
   function josa(t) { var c = String(t).charCodeAt(String(t).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? "을" : "를"; }
-  function confirmDel(title, text, ok) {
-    A.H.modal.show('<div class="oa-mw oe-del"><span class="mi dg">' + svg(IC.bin, 22, 2.3) + '</span><h3 id="modalT">' + esc(title) + '</h3><p>' + esc(text) + '</p><div class="bt"><button type="button" class="bb g rp" data-oedx>취소</button><button type="button" class="bb p er rp" data-oedok>' + svg(IC.bin, 16, 2.4) + '삭제</button></div></div>', "");
-    var mb = d.getElementById("modalBox"), cx = mb.querySelector("[data-oedx]");
-    cx.addEventListener("click", function () { A.H.modal.close(); });
-    mb.querySelector("[data-oedok]").addEventListener("click", function () { A.H.modal.close(); ok(); });
-    setTimeout(function () { cx.focus(); }, 30);
+  function confirmDel(title, text, ok) {   /* #403 ④ 묻는 창 한 모양 */
+    qDlg({ cls: "oe-del", icon: IC.bin, danger: true, title: esc(title), raw: true, desc: text, no: "취소", ok: "삭제", okIc: IC.bin, onOk: ok });
+  }
+  /* #402 ① · #403 ④ 묻는 창(폭 360 · 모서리 20 · 제목 18 · 설명 14 두 줄 · 버튼 아래 꽉 1 : 1.7 · 높이 46) */
+  function qDlg(o) {
+    var t = o.raw ? o.title : esc(o.title).replace(/&lt;br&gt;/g, "<br>");
+    A.H.modal.show('<div class="oa-mw oe-q' + (o.cls ? ' ' + o.cls : '') + '"><span class="mi' + (o.danger ? ' dg' : '') + '">' + svg(o.icon || IC.info, 22, 2.3) + '</span><h3 id="modalT">' + t + '</h3>' + (o.desc ? '<p>' + o.desc + '</p>' : '') + (o.body || '') +
+      '<div class="bt"><button type="button" class="bb g rp" data-oqx>' + (o.noIc ? svg(o.noIc, 16, 2.2) : '') + o.no + '</button><button type="button" class="bb p rp' + (o.danger ? ' er' : '') + '" data-oqo' + (o.focusOk ? ' data-ok' : '') + '>' + (o.okIc ? svg(o.okIc, 16, 2.4) : '') + '<span class="ql">' + o.ok + '</span></button></div></div>', "");
+    var mb = d.getElementById("modalBox"), cx = mb.querySelector("[data-oqx]"), ob = mb.querySelector("[data-oqo]");
+    cx.addEventListener("click", function () { A.H.modal.close(); if (o.onNo) o.onNo(); });
+    ob.addEventListener("click", function () { if (ob.disabled) return; A.H.modal.close(); if (o.onOk) o.onOk(); });
+    if (o.wire) o.wire(mb, ob);
+    setTimeout(function () { (o.focusOk ? ob : cx).focus(); }, 30);
+    return mb;
   }
   function armDel(btn, key, msg) {
     if (E.arm && E.arm.key === key && Date.now() - E.arm.t < 3000) { E.arm = null; return true; }
@@ -2080,7 +2087,7 @@
   function chipsHtml() {
     var os = ownersOf(E.doc);
     return os.map(function (o, i) { return '<span class="oe-chip" data-ci="' + i + '" title="끌어서 순서 바꾸기"><b>' + esc(o.name) + (o.rank ? ' ' + esc(o.rank) : '') + '</b><button type="button" data-cx="' + i + '" aria-label="' + esc(o.name) + ' 빼기" tabindex="-1">' + svg(IC.x, 12, 2.8) + '</button></span>'; }).join("") +
-      (os.length >= OMAX ? '<span class="oe-cfull">담당자는 10명까지예요.</span>' : '<input class="oe-pin2" id="oeOwnIn" value="" placeholder="' + (os.length ? '이름 더 넣기' : '이름을 치면 찾아 줘요') + '" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="oeAcl" aria-label="담당자 이름">');
+      (os.length >= OMAX ? '<span class="oe-cfull">담당자는 10명까지예요.</span>' : '<input class="oe-pin2" id="oeOwnIn" value="" placeholder="' + (os.length ? '이름 더 넣기' : '이름을 입력하면 찾아 줘요') + '" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="oeAcl" aria-label="담당자 이름">');
   }
   function ownEdit(cell) {
     if (OW) return;
@@ -2383,13 +2390,13 @@
       if (a === "gfold") { var gid0 = b.dataset.gid, sh = !A.isShut(E.team, gid0); A.setShut(E.team, gid0, sh); if (!sh) E.dropG = gid0; drawDocs(); var nb0 = d.querySelector('#oeDl .oe-dg[data-gid="' + gid0 + '"]'); if (nb0) nb0.focus({ preventScroll: true }); return; }
       if (a === "foldall" || a === "openall") { A.setShut(E.team, A.M.groups.map(function (g) { return g.id; }), a === "foldall"); drawDocs(); mvList(d.querySelectorAll(a === "openall" ? "#oeDl .oe-di" : "#oeDl .oe-dg"), 260, a === "openall" ? 50 : 30, [{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }]); return; }   /* 24 50ms씩 */
       if (a === "gup" || a === "gdn") { var g1 = grpById(E.selG); if (g1) moveGroup(g1, a === "gup" ? -1 : 1); return; }
-      if (a === "gdel") { var g2 = grpById(E.selG); if (!g2) return; var gn = gdocs(g2).length; confirmDel("‘" + (g2.name || "업무") + "’ 업무를 삭제할까요?", (gn ? "안에 있는 세부 업무 " + gn + "개도 같이 지워져요. " : "") + "되돌릴 수 없어요.", function () { delGroup(g2); }); return; }
+      if (a === "gdel") { var g2 = grpById(E.selG); if (!g2) return; var gn = gdocs(g2).length; confirmDel("‘" + (g2.name || "업무") + "’ 업무를 삭제할까요?", (gn ? "안에 있는 세부 업무 " + gn + "개도 같이 지워져요.<br>" : "") + "되돌릴 수 없어요.", function () { delGroup(g2); }); return; }
       if (a === "dpen") { var xp = docById(b.dataset.di); if (!xp) return; E.selG = null; if (xp !== E.doc) switchTo(xp); return startEd("d", xp.id); }
       if (!E.doc && !/^(dnew|gnew|dlt)$/.test(a)) return;
       if (a === "dren") { if (E.selG) { E.selG = null; drawDocs(); } return startEd("d", E.doc.id); }
       if (a === "dvis") return toggleVis();
       if (a === "dup" || a === "ddn") return moveDoc(E.doc, a === "dup" ? -1 : 1);
-      if (a === "ddel") { var xd = E.doc; confirmDel("‘" + (xd.title || "이름 없는 세부 업무") + "’" + josa(xd.title || "업무") + " 삭제할까요?", "지우면 자료실에서도 바로 사라지고 되돌릴 수 없어요.", function () { if (E && A.M.docs.indexOf(xd) > -1) delDoc(xd); }); return; }
+      if (a === "ddel") { var xd = E.doc; confirmDel("‘" + (xd.title || "이름 없는 세부 업무") + "’" + josa(xd.title || "업무") + " 삭제할까요?", "지우면 자료실에서도 바로 사라지고<br>되돌릴 수 없어요.", function () { if (E && A.M.docs.indexOf(xd) > -1) delDoc(xd); }); return; }
       if (a === "desc") return descEdit(b);
       if (a === "title") return titleEdit(b);
       if (a === "own") return ownEdit(b);
@@ -2413,7 +2420,7 @@
       if (a === "pdel") {
         flush(); var has = (E.doc.pages[i].blocks || []).length || (E.doc.pages[i].imgs || []).length;
         var dodel = function () { if (!E || !E.doc || !E.doc.pages[i]) return; flush(); E.doc.pages.splice(i, 1); drawPages(); E.cur = Math.max(0, i - 1); changed(true); };
-        if (has) { confirmDel((i + 1) + "쪽을 삭제할까요?", "이 쪽의 글 · 사진이 모두 지워져요.", dodel); return; }
+        if (has) { confirmDel((i + 1) + "쪽을 삭제할까요?", "이 쪽의 글 · 사진이 모두 지워져요.<br>되돌릴 수 없어요.", dodel); return; }
         dodel(); return;
       }
     });
@@ -2526,15 +2533,14 @@
     var q = function (sel) { return function () { return d.querySelector(sel); }; };
     var tools = function () { var t = d.getElementById("oeTb"); return t && t.offsetWidth ? t : d.querySelector(".oe-twb"); };
     var steps = kind === "empty" ? [
-      { el: function () { return d.querySelector("#oeDl .ob-tnew") || d.querySelector("#oeDl .oe-dnewg"); }, side: "right", title: "먼저 업무 만들기", text: "[+ 새 업무]를 누르고\n업무 이름을 적어 주세요. (예: 경비 · 회계)" },
-      { el: tools, side: "left", title: "쓰기 도구", text: "글자 굵기 · 색 · 표 · 사진은 여기서 넣어요.\n세부 업무를 만들면 쓸 수 있어요." },
-      { el: q("#oeSave"), side: "left", title: "업로드", text: "쓰는 동안 자동으로 저장돼요.\n다 쓰고 [업로드]를 누르면\n교육 자료실에 올라가서 RC가 봐요." }
+      { el: function () { return d.querySelector("#oeDl .ob-tnew") || d.querySelector("#oeDl .oe-dnewg"); }, side: "right", title: "업무 만들기", text: "[+ 새 업무]를 누르고\n업무 이름을 적어 주세요. (예: 경비 · 회계)" },
+      { el: tools, side: "left", title: "쓰기 도구", text: "글자 굵기 · 색을 바꾸고 표 · 사진을 넣는 곳이에요.\n세부 업무를 만들면 쓸 수 있어요." },
+      { el: q("#oeSave"), side: "left", title: "업로드", text: "쓰는 동안 자동으로 저장돼요.\n저장만으로는 RC에게 안 보여요.\n[업로드]를 해야 RC가 볼 수 있어요." }
     ] : [
       { el: q("#oeDl .oe-di.cur .oe-din"), side: "right", title: "세부 업무 이름", text: "이름을 적고\nEnter를 누르세요." },
-      { el: q("#oePgs .oe-own"), side: "bottom", title: "담당자", text: "이름을 치면 목록에서 찾아 줘요.\n최대 10명까지 넣을 수 있어요." },
-      { el: q("#oePgs .oe-flow > :first-child"), side: "bottom", title: "내용 쓰기", text: "워드처럼 바로 쓰면 돼요.\n‘-’나 ‘1.’ 다음에 한 칸 띄우면 목록이 돼요." },
-      { el: tools, side: "left", title: "표 · 사진 넣기", text: "오른쪽 쓰기 도구에서 넣어요.\n사진은 끌어다 놓아도 돼요." },
-      { el: q("#oeSave"), side: "left", title: "업로드", text: "쓰는 동안 자동으로 저장돼요.\n다 쓰고 [업로드]를 누르면\n교육 자료실에 올라가서 RC가 봐요." }
+      { el: q("#oePgs .oe-own"), side: "bottom", title: "담당자", text: "이름을 입력하면 목록에서 찾아 줘요.\n최대 10명까지 넣을 수 있어요." },
+      { el: tools, side: "left", title: "표 · 사진 넣기", text: "오른쪽 [사진] · [표]를 누르면\n쓰던 자리에 바로 들어가요.\n사진은 끌어다 놓아도 돼요." },
+      { el: q("#oeSave"), side: "left", title: "업로드", text: "쓰는 동안 자동으로 저장돼요.\n저장만으로는 RC에게 안 보여요.\n[업로드]를 해야 RC가 볼 수 있어요." }
     ];
     if (again && kind === "editor" && E.fresh !== E.doc.id) steps.push(w.OBTour.saveStep());   /* #372 ① 있는 세부 업무 편집 = 화면에 있는 단계 + 사이트 반영 설명 */
     w.OBTour.start(kind, steps.filter(function (s) { return s.el(); }).concat(w.OBTour.tail()), { sabun: sab, onEnd: function () { var n = d.querySelector("#oeDl .oe-di.cur .oe-din"); if (n && E && E.doc && !E.doc.title) n.focus(); } });
@@ -2552,7 +2558,16 @@
     if (E.doc && o.got && o.got.indexOf(E.doc.id) > -1 && E.ro && !E.ro.free) roShow();   /* 이미 받아 옴 — 다시 묻지 않음 */
     else if (E.doc && o.ids && o.ids.indexOf(E.doc.id) > -1 && E.ro && !E.ro.free) roPull();
     if (E.doc && o.freed && o.freed.indexOf(E.doc.id) > -1 && E.ro) roPoll();
+    if (!(o.ids && o.ids.length) && !(o.got && o.got.length) && !(o.freed && o.freed.length) && !o.up) { dotsSync(); saveSync(); return; }   /* 12-15 바뀐 것이 없으면 목록을 다시 그리지 않음 */
+    if (rtBusy()) { clearTimeout(E.rtT); E.rtT = setTimeout(function () { rtSync(o); }, 900); return; }   /* 쓰는 중 · 끌어 고르는 중 · 이름 칸 → 손 뗀 뒤에 */
     if (!E.ed) drawDocs(); dotsSync(); dbx(); if (o.up) { head(); markOff(); } saveSync();
+  }
+  var PTR = false; d.addEventListener("pointerdown", function () { PTR = true; }, true); ["pointerup", "pointercancel"].forEach(function (k) { w.addEventListener(k, function () { PTR = false; }, true); });
+  function rtBusy() {
+    if (PTR || E.comp) return true;
+    var ae = d.activeElement; if (ae && ae.closest && ae.closest("#oeDl") && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) return true;
+    var s0 = w.getSelection && w.getSelection(); if (s0 && !s0.isCollapsed) return true;
+    return false;
   }
   w.OBEdit = { rtSync: rtSync, isRo: function () { return !!(E && E.ro && !E.ro.free); }, drState: function (st, by) { if (!E) return; if (st === "locked" && by && E.doc && !E.ro) roOn(by); saveSync(); dbx(); }, repage: function () { return repageRun(); }, PAGE_REV: PAGE_REV, tour: function () { edTour(null, null, true); }, quiet: quiet, curId: function () { return PEEK || (E && E.doc ? E.doc.id : ""); }, peek: peek, open: open, close: close, flush: function () { return E ? flush() : false; }, isOpen: function () { return !!E; }, save: doSave, pending: pending, askLeave: function (go) { if (!E) return go(); askLeave(go); } };
 })(window);
