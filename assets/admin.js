@@ -3927,11 +3927,11 @@
 
   /* ---------- #303 온보딩북: 화면 코드(onboard.js · ob-admin.js)는 [온보딩북]을 처음 열 때만 받음 ---------- */
   var OBAdm = (function(){
-    var P = null, V = "20261215b";
+    var P = null, V = "20261215e";
     function js(src){ return new Promise(function(ok, no){ var e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = function(){ no(new Error("load")); }; document.head.appendChild(e); }); }
     function css(href){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); return new Promise(function(ok){ l.onload = ok; l.onerror = ok; }); }
     function load(){
-      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261215b")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
+      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261215d")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
     }
     var hooks = {
       esc: esc, toast: toast, modal: Modal, reduce: REDUCE,
@@ -3955,6 +3955,11 @@
         if (!adminSes || !GATE_URL) return Promise.reject(new Error("nogate"));
         var b = { action: action, sid: adminSes.sid }; for (var k in (extra || {})) b[k] = extra[k];
         return gateFetch(b);
+      },
+      beacon: function(action, extra){   /* #388 창을 닫을 때 잠금 풀기 */
+        if (!adminSes || !GATE_URL || !navigator.sendBeacon) return false;
+        var b = { action: action, sid: adminSes.sid }; for (var k in (extra || {})) b[k] = extra[k];
+        try { return navigator.sendBeacon(GATE_URL, JSON.stringify(b)); } catch (e) { return false; }
       }
     };
     function show(){

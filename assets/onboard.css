@@ -19,11 +19,14 @@
   font-size:var(--ob-body); line-height:1.6}
 [data-theme="dark"] .ob-page{box-shadow:0 0 0 1px rgba(255,255,255,.06),0 24px 48px -16px rgba(0,0,0,.8)}
 /* 사이트 전체 글꼴 규칙(body *{font-family:SFN !important; font-weight:400 !important})보다 쪽 안이 이기게 */
-body .ob-page, body .ob-page *:not(svg):not(svg *){font-family:"Freesentation",sans-serif !important; font-weight:400 !important; letter-spacing:0}
-body .ob-page b, body .ob-page strong, body .ob-page th, body .ob-page .ob-h, body .ob-page .ob-dt, body .ob-page .ob-dk, body .ob-page .ob-dinfo .v, body .ob-page .ob-call .ct{font-weight:700 !important}
+/* #389 글자 묶음은 굵기를 물려받음(색 · 형광펜을 칠해도 굵게가 안 풀리게) — :where()로 아래 굵게 규칙이 이김 */
+body .ob-page{font-family:"Freesentation",sans-serif !important; font-weight:400 !important; letter-spacing:0}
+body .ob-page *:where(:not(svg):not(svg *)){font-family:"Freesentation",sans-serif !important; font-weight:inherit !important; letter-spacing:0}
+body .ob-page b, body .ob-page strong, body .ob-page .ob-b, body .ob-page th, body .ob-page .ob-h, body .ob-page .ob-dt, body .ob-page .ob-dk, body .ob-page .ob-dinfo .v, body .ob-page .ob-call .ct{font-weight:700 !important}
 body .ob-page .ob-dinfo .v.n, body .ob-page .ob-dinfo .ob-ext{font-weight:400 !important}
+body .ob-page .ob-n, body .ob-page .ob-h .ob-n, body .ob-page th .ob-n{font-weight:400 !important}   /* #389 ⑦ 제목 · 표 머리 안에서 굵게 푼 글자 */
 .ob-dinfo .ob-ext{color:#5A6075}
-.ob-page u{text-decoration:underline; text-underline-offset:2px}
+.ob-page u, .ob-page .ob-u{text-decoration:underline; text-underline-offset:2px}
 .ob-acc{position:absolute;left:0;right:0;top:0;height:6px;background:#003CDC}
 .ob-pin{position:absolute;left:75.6px;right:75.6px;top:96px;bottom:75.6px;overflow:hidden}
 .ob-pin.p1{top:40px}   /* 1쪽은 맨 위 색 띠 바로 아래부터, 2쪽부터는 머리 줄 아래부터(캔버스 40 · 96) */   /* 넘친 글은 편집기가 다음 쪽으로 옮김 — 보기에선 쪽 아래 줄을 덮지 않게 자름 */
@@ -451,3 +454,24 @@ body .ob-prr .tx b{font-weight:800 !important}
 [data-theme="dark"] .ob-prm .hd,[data-theme="dark"] .ob-prr .tx span{color:#9AA6C8}
 @media (prefers-reduced-motion:reduce){ .ob-prm,.ob-prm.sheet{animation:none} }
 @media print{ .ob-prm,.ob-prmdim{display:none !important} }
+/* #386 파트 고르기 — '전체' 맨 위(아래 1px 줄) · 가나다순 · 줄 40 · 14.5px · 고른 줄 파란 바탕 + 체크 · 펼치면 1.5px 파란 테두리 */
+.ob-pm{min-height:40px;height:40px}
+.ob-pm.on{background:#EAF0FF;color:#003CDC}
+.ob-pm.on:hover,.ob-pm.on:focus-visible{background:#DFE8FF}
+.ob-pm .ob-ic{flex:none}
+.ob-pmsep{height:1px;margin:4px 4px;background:var(--ln,#DCE1EE);flex:none}
+.ob-psel[aria-expanded="true"]{box-shadow:inset 0 0 0 1.5px #003CDC}
+[data-theme="dark"] .ob-pm.on{background:rgba(61,99,255,.18);color:#A9BCFF}
+[data-theme="dark"] .ob-pm.on:hover{background:rgba(61,99,255,.26)}
+[data-theme="dark"] .ob-psel[aria-expanded="true"]{box-shadow:inset 0 0 0 1.5px #3D63FF}
+/* #386 ④ '전체'일 때 왼쪽 목록 파트 이름 */
+.ob-tth{font-size:12.5px;color:var(--t3);margin:10px 12px 8px;letter-spacing:0}
+body .ob-tth{font-weight:800 !important}
+/* #385 ① 범위 상자 = 버튼에 붙은 말풍선(위 꼬리 14px 마름모 · 테두리 1px) */
+.ob-prm:not(.sheet){border:1px solid #DCE1EE;box-shadow:0 22px 44px -18px rgba(11,16,48,.38)}
+.ob-prm .tl{position:absolute;top:-8px;width:14px;height:14px;background:inherit;border:1px solid #DCE1EE;border-right:0;border-bottom:0;border-radius:3px 0 0 0;transform:rotate(45deg);pointer-events:none}
+.ob-prm.up .tl{top:auto;bottom:-8px;border:1px solid #DCE1EE;border-left:0;border-top:0;border-radius:0 0 3px 0}
+.ob-prm.up{animation-name:obPrmUpIn}
+@keyframes obPrmUpIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+[data-theme="dark"] .ob-prm:not(.sheet){border-color:#2A3150;box-shadow:0 22px 44px -18px rgba(0,0,0,.7)}
+[data-theme="dark"] .ob-prm .tl{border-color:#2A3150}
