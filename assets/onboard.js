@@ -43,13 +43,14 @@
       Array.prototype.slice.call(n.childNodes).forEach(function (c) {
         if (c.nodeType === 3) return;
         if (c.nodeType !== 1 || !OKTAG[c.tagName]) { if (c.nodeType === 1 && !/^(SCRIPT|STYLE|IFRAME|OBJECT)$/.test(c.tagName)) { walk(c); while (c.firstChild) n.insertBefore(c.firstChild, c); } n.removeChild(c); return; }
+        if (c.tagName === "A") { var hv = (c.getAttribute("href") || "").trim(); if (/^(www\.)?[a-z0-9가-힣-]+(\.[a-z0-9가-힣-]+)+([\/?#]\S*)?$/i.test(hv)) c.setAttribute("href", "https://" + hv); }   /* #395 https:// 없는 주소도 열리게 */
         Array.prototype.slice.call(c.attributes).forEach(function (a) {
           if ((c.tagName === "TD" || c.tagName === "TH") && a.name === "class") { var ac = a.value.split(/\s+/).filter(function (k) { return /^ob-al-[lcr]$/.test(k); }); if (ac.length) { c.setAttribute("class", ac[0]); return; } }   /* #383 ③ 표 칸 정렬 */
           if (c.tagName === "SPAN" && a.name === "class") { var cs = a.value.split(/\s+/).filter(function (k) { return TCLS[k]; }); if (cs.length) { c.setAttribute("class", cs.join(" ")); return; } }   /* #366 ② 글자 색 · 형광펜 */
-          var ok = (c.tagName === "A" && a.name === "href" && /^(https?:|mailto:|tel:)/i.test(a.value)) || ((c.tagName === "TD" || c.tagName === "TH") && /^(colspan|rowspan)$/.test(a.name)) || (c.tagName === "OL" && a.name === "start" && /^\d{1,3}$/.test(a.value)) || (c.tagName === "COL" && a.name === "style" && /^width:\s*[\d.]+%;?$/.test(a.value));
+          var ok = (c.tagName === "A" && a.name === "href" && (/^(https?:|mailto:|tel:)/i.test(a.value) || /^#ob:[\w-]{1,40}$/.test(a.value))) || ((c.tagName === "TD" || c.tagName === "TH") && /^(colspan|rowspan)$/.test(a.name)) || (c.tagName === "OL" && a.name === "start" && /^\d{1,3}$/.test(a.value)) || (c.tagName === "COL" && a.name === "style" && /^width:\s*[\d.]+%;?$/.test(a.value));
           if (!ok) c.removeAttribute(a.name);
         });
-        if (c.tagName === "A") { c.setAttribute("target", "_blank"); c.setAttribute("rel", "noopener"); }
+        if (c.tagName === "A") { if (/^#ob:/.test(c.getAttribute("href") || "")) { c.removeAttribute("target"); c.removeAttribute("rel"); } else { c.setAttribute("target", "_blank"); c.setAttribute("rel", "noopener"); } }   /* #394 ⑦ 바깥 주소 = 새 탭 · 안쪽(#ob:세부 업무 id) = 그 세부 업무로 */
         walk(c);
       });
     })(t.content);
@@ -408,6 +409,27 @@
       imgs.forEach(function (m) { if (m.photo) return; var im = got[m.key]; if (im) page.drawImage(im, { x: X(m.r.left), y: Y(m.r.bottom), width: m.r.width * S, height: m.r.height * S }); });
     });
   }
+  /* #394 ⑧ PDF 받기 — 링크가 살아 있게(바깥 주소 = URI · 안쪽 = 그 세부 업무 첫 쪽으로) */
+  function pdfLinks(pdf, pages) {
+    try {
+      var L = w.PDFLib, ps = pdf.getPages(), first = {}, S = A4W / PW;
+      pages.forEach(function (pg, i) { var id = pg.getAttribute("data-obdoc"); if (id && !(id in first)) first[id] = i; });
+      pages.forEach(function (pg, i) {
+        var B = pg.getBoundingClientRect(), refs = [];
+        Array.prototype.forEach.call(pg.querySelectorAll("a[href]"), function (a) {
+          var h = a.getAttribute("href") || "", m = /^#ob:(.+)$/.exec(h), act;
+          if (m) { if (!(m[1] in first)) return; act = { Type: "Action", S: "GoTo", D: [ps[first[m[1]]].ref, "XYZ", null, null, null] }; }
+          else if (/^(https?:|mailto:|tel:)/i.test(h)) act = { Type: "Action", S: "URI", URI: L.PDFString.of(h) };
+          else return;
+          Array.prototype.forEach.call(a.getClientRects(), function (r) {
+            if (!r.width) return;
+            refs.push(pdf.context.register(pdf.context.obj({ Type: "Annot", Subtype: "Link", Rect: [(r.left - B.left) * S, A4H - (r.bottom - B.top) * S, (r.right - B.left) * S, A4H - (r.top - B.top) * S], Border: [0, 0, 0], A: act })));
+          });
+        });
+        if (refs.length) ps[i].node.set(L.PDFName.of("Annots"), pdf.context.obj(refs));
+      });
+    } catch (e) { try { console.warn("PDF 링크", e); } catch (x) {} }
+  }
   /* pages = 화면에 그린 .ob-page들(k=1) · onPage(i, n) = 쪽마다 알림 → Promise<Uint8Array> */
   function makePdf(pages, fonts, onPage, title) {
     var L = w.PDFLib;
@@ -417,7 +439,7 @@
       return Promise.all([pdf.embedFont(fonts.r, { subset: true }), pdf.embedFont(fonts.b, { subset: true })]).then(function (f) {
         var F = { r: f[0], b: f[1] }, cache = {}, i = 0;
         function next() {
-          if (i >= pages.length) return pdf.save();
+          if (i >= pages.length) { pdfLinks(pdf, pages); return pdf.save(); }
           onPage && onPage(i + 1, pages.length);
           return new Promise(function (ok) { setTimeout(ok, 0); }).then(function () { return pdfPage(pdf, pages[i++], F, cache); }).then(next);
         }
@@ -712,6 +734,7 @@
   function onClick(e) {
     if (!ON) return;
     var t = e.target, a;
+    if ((a = t.closest && t.closest("#obView .ob-page a[href^='#ob:']"))) { e.preventDefault(); linkTipOff(); linkGo(a.getAttribute("href").slice(4)); return; }
     if (d.getElementById("obPrm") && !t.closest("#obPrm, [data-obprint], [data-obpdf]")) prmClose();
     if (!t.closest("#obPm, [data-obpsel]")) { var pm2 = d.getElementById("obPm"); if (pm2) { pm2.remove(); var sb = d.querySelector("[data-obpsel]"); if (sb) sb.setAttribute("aria-expanded", "false"); } }
     if ((a = t.closest(".ob-gh"))) {
@@ -803,11 +826,39 @@
       toc(p, groups, x.g.id, tn, H.root, B.pg, B.starts[x.g.id], B.total);
       x.docs.forEach(function (dd) {
         var ff = { g: x.g, doc: dd }, meta = metaOf(ff), r = B.pg(dd);
-        for (var i = 0; i < dd.pages.length; i++) { tmp.innerHTML = pageHtml(meta, i, { root: H.root, pno: r ? r[0] + i : 0 }); var pe = tmp.firstChild; p.appendChild(pe); wrap(pe, dd.pages[i]); }
+        for (var i = 0; i < dd.pages.length; i++) { tmp.innerHTML = pageHtml(meta, i, { root: H.root, pno: r ? r[0] + i : 0 }); var pe = tmp.firstChild; if (!i) pe.setAttribute("data-obdoc", dd.id); p.appendChild(pe); wrap(pe, dd.pages[i]); }
       });
     });
+    linkNotes(p, B);
     return p;
   }
+  /* #394 ⑧ 종이 인쇄: 링크 글 뒤 작은 회색 '(주소 앞 40자)' · 안쪽 링크는 '(→ 9쪽)'(그 세부 업무 첫 쪽 · 책 번호) — 글은 @media print에서만 보임(PDF는 링크가 살아 있음) */
+  function linkNotes(p, B) {
+    Array.prototype.forEach.call(p.querySelectorAll(".ob-page a[href]"), function (a) {
+      var h = a.getAttribute("href") || "", m = /^#ob:(.+)$/.exec(h);
+      if (m) { var r = B && B.pg({ id: m[1] }); if (r) a.setAttribute("data-pn", "→ " + r[0] + "쪽"); return; }
+      var u = h.replace(/^mailto:/i, "").replace(/^https?:\/\//i, "").replace(/\/$/, ""); if (u.length > 40) u = u.slice(0, 40) + "…";
+      var tt = a.textContent.replace(/\s/g, "").replace(/^mailto:/i, "").replace(/^https?:\/\//i, "").replace(/\/$/, ""); if (u && tt !== u.replace(/\s/g, "") && tt + "…" !== u.replace(/\s/g, "")) a.setAttribute("data-pn", u);
+    });
+  }
+  function linkGo(id) {   /* #394 ⑤ 자료실에서 안쪽 링크 → 그 세부 업무로(업무 바꿀 때 움직임) · 없어진 세부 업무면 알림 */
+    if (!pubDocs().some(function (x) { return x.id === id; })) { H.toast("없어진 업무예요"); return; }
+    var f = findDoc(id); if (!f || f.doc.id !== id) { ST.team = ALL; f = findDoc(id); }
+    history.pushState(null, "", url(id));
+    if (mobile()) { ST.id = id; w.scrollTo(0, 0); drawDoc(findDoc(id)); return; }
+    if (!d.getElementById("obVp")) { draw(id); return; }
+    switchDoc(id);
+  }
+  /* #394 ⑦ 바깥 링크에 마우스를 올리면 작은 검정 말풍선(도메인 + ↗) */
+  var LT = null;
+  function linkTip(a) {
+    if (!LT) { LT = d.createElement("div"); LT.className = "ob-ltip"; LT.setAttribute("role", "tooltip"); d.body.appendChild(LT); }
+    var h = a.getAttribute("href") || "", dom = /^mailto:/i.test(h) ? h.replace(/^mailto:/i, "") : (h.replace(/^https?:\/\//i, "").split(/[\/?#]/)[0] || h);
+    LT.textContent = dom + " ↗"; LT.hidden = false;
+    var r = a.getBoundingClientRect(), tw = LT.offsetWidth; LT.style.left = Math.max(8, Math.min(w.innerWidth - tw - 8, r.left + r.width / 2 - tw / 2)) + "px"; LT.style.top = (r.top - LT.offsetHeight - 8 < 4 ? r.bottom + 8 : r.top - LT.offsetHeight - 8) + "px";
+    LT.classList.remove("on"); void LT.offsetWidth; LT.classList.add("on");
+  }
+  function linkTipOff() { if (LT) { LT.classList.remove("on"); LT.hidden = true; } }
   function fillSite(root) { return fillImgs(root, H.key ? H.key() : "", H.root); }
   function fontsReady() {
     if (!d.fonts || !d.fonts.load) return Promise.resolve();
@@ -824,7 +875,7 @@
     var left = r.left - 8, wd = r.width + 16; m.style.left = left + "px"; m.style.width = wd + "px";
     var top = r.top + 52, hh = m.offsetHeight, up = top + hh > w.innerHeight - 8 && r.top - 8 - hh >= 8;
     m.classList.toggle("up", up); m.style.top = (up ? r.top - 8 - hh : top) + "px";
-    var tl = m.querySelector(".tl"); if (tl) tl.style.left = (b.left + b.width / 2 - left - 7) + "px";
+    var tl = m.querySelector(".tl"); if (tl) tl.style.left = (b.left + b.width / 2 - left - 7) + "px"; m.style.setProperty("--tlx", (b.left + b.width / 2 - left) + "px");
   }
   function prmOpen(btn, kind) {
     var was = PRM.btn; prmClose(); if (was === btn) return;
@@ -896,7 +947,7 @@
     if (ON) return; ON = true;
     if (w.SC && SC.obThemeEnter) SC.obThemeEnter();   /* #379 온보딩북은 라이트가 기본 */
     w.addEventListener("wheel", onWheel, { passive: false }); w.addEventListener("keydown", onKey); w.addEventListener("mousemove", onMove);
-    d.addEventListener("click", onClick); d.addEventListener("input", onInput); w.addEventListener("resize", onResize);
+    d.addEventListener("click", onClick); d.addEventListener("input", onInput); d.addEventListener("mouseover", function (e) { if (!ON) return; var a = e.target.closest && e.target.closest("#obView .ob-page a[href]"); if (a && !/^#ob:/.test(a.getAttribute("href"))) linkTip(a); else if (LT && !LT.hidden) linkTipOff(); }); w.addEventListener("scroll", linkTipOff, true); w.addEventListener("resize", onResize);
     d.addEventListener("pointerover", onOver); d.addEventListener("scroll", onScroll, true);
     barShade();   /* #359 ① 메뉴 줄 숨김 없앰(#303-① 취소) */
   }

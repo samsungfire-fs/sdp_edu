@@ -376,3 +376,11 @@ body .obt-lg li b{font-weight:800 !important}
 /* #377 ① 다른 파트 — 보기만 */
 .oa-oth{margin:14px 4px 2px;font-size:13px;color:var(--t3)}
 body .oa-oth{font-weight:800 !important}
+/* #398 같은 파트 실시간 — 목록 줄 노란 점 · 고치는 사람 */
+.oa-ydot{display:inline-block;width:8px;height:8px;margin:0 0 1px 8px;border-radius:50%;background:#F5A524;vertical-align:middle}
+.oa-lv{display:inline-flex;align-items:center;gap:5px;margin-left:8px;padding:2px 8px 2px 4px;border-radius:999px;background:var(--s2,#F4F6FB);color:var(--t2,#4A5270);font-size:12px;font-weight:500;vertical-align:middle;white-space:nowrap}
+.oa-lv:not(.on){padding-left:8px}
+.oa-lv .av{position:relative;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#DCE5FF;color:#003CDC}
+.oa-lv.on .av::after{content:"";position:absolute;right:-1px;bottom:-1px;width:7px;height:7px;border-radius:50%;background:#18A058;box-shadow:0 0 0 1.5px var(--s1,#fff)}
+[data-theme="dark"] .oa-lv{background:#222A45;color:#C9D1E8}[data-theme="dark"] .oa-lv .av{background:#2A3A6E;color:#8FAEFF}
+@media (prefers-reduced-motion:reduce){.oa-lv{animation:none}}

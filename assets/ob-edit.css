@@ -136,12 +136,13 @@ body .oe-isv{font-weight:800 !important}
 .oe-dlg{display:flex;align-items:center;gap:12px;padding:8px 4px 0;box-shadow:inset 0 1px 0 var(--ln);font-size:12px;color:var(--t3);flex:none}
 .oe-dlg span{display:inline-flex;align-items:center;gap:5px}
 .oe-dlf{display:none}
-.oe-di.oe-in{animation:oeDrop .26s cubic-bezier(.16,1,.3,1) both}
+.oe-di.oe-in{animation:oeDrop .28s cubic-bezier(.16,1,.3,1) both,oeGlow 1.2s ease-out .28s both}
+@keyframes oeGlow{0%{filter:drop-shadow(0 0 6px rgba(0,60,220,.55))}100%{filter:drop-shadow(0 0 0 rgba(0,60,220,0))}}
 @keyframes oeDrop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .oe-newc p{margin:0;font-size:13.5px;line-height:1.6;color:var(--t2);text-wrap:pretty}
 .oe-newc b{color:var(--t1)}
 .oe-hint{color:#B4BACB !important;font-weight:400 !important}
-.oe-pgs.oe-swap{animation:oeSwap .5s cubic-bezier(.16,1,.3,1) both}
+.oe-pgs.oe-swap{animation:oeSwap .6s cubic-bezier(.16,1,.3,1) both}
 @keyframes oeSwap{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 .oe-flow > .ob-h,.oe-flow > .ob-p{position:relative}
 .oe-flow > .ob-h:first-child:has(> br:only-child)::before{content:"제목을 적어 주세요";position:absolute;left:0;top:0;color:#B4BACB;font-weight:400;pointer-events:none;white-space:nowrap}
@@ -297,7 +298,30 @@ body .oe-kl{font-weight:800 !important}
 .oe-grid{display:grid;grid-template-columns:repeat(6,22px);gap:4px;padding:0 6px}
 .oe-grid i{width:22px;height:22px;border-radius:5px;box-shadow:inset 0 0 0 1px var(--ln2);background:var(--s1);cursor:pointer}
 .oe-grid i.on{background:var(--acs);box-shadow:inset 0 0 0 1.5px var(--ac)}
-.oe-pop.lk{width:340px}
+.oe-pop.lk{width:300px;padding:10px}
+/* #394 링크 칸 · 세부 업무 목록 · 주소 확인 · 링크 카드 */
+.oe-pop.lk .oe-lk{padding:0}
+.oe-pop.lk .oe-lk .k-in{height:40px;font-size:14px;min-width:0;flex:1}
+.oe-pop.lk .oe-lk .ob-btn{height:40px;padding:0 12px;gap:4px;white-space:nowrap}
+.oe-pop.lk .oe-lk .ob-btn:disabled{opacity:.45;cursor:not-allowed}
+.oe-lkf{display:flex;flex-direction:column;gap:4px;margin-bottom:8px;font-size:12.5px;color:var(--t2)}
+.oe-lkf .k-in{height:40px;font-size:14px}
+.oe-pop.lk .k-in.bad{box-shadow:0 0 0 1.5px #D92D20 !important}
+.oe-lkerr{margin:6px 2px 0;font-size:12.5px;color:#D92D20}
+.oe-lkpv{margin:6px 2px 0;font-size:12.5px;color:var(--t3,#8A93A6);word-break:break-all}
+.oe-lkl{list-style:none;margin:8px 0 0;padding:4px;border-radius:10px;background:var(--s2,#F4F6FB);max-height:220px;overflow:auto}
+.oe-lkl li{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px;animation:oeUp .2s var(--ez) both}
+.oe-lkl li .ln{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oe-lkl li .lp{flex:none;font-size:12px;color:var(--t3,#8A93A6)}
+.oe-lkl li.on,.oe-lkl li:hover{background:#EAF0FF;color:#003CDC}
+.oe-lc{position:absolute;z-index:41;display:flex;align-items:center;gap:2px;background:#14171F;color:#fff;border-radius:10px;padding:4px;box-shadow:0 10px 26px -10px rgba(10,16,40,.5);font-size:12.5px}
+.oe-lc[hidden]{display:none}
+.oe-lc .lu{display:inline-flex;align-items:center;gap:5px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 8px;color:#C9D6FA}
+.oe-lc button{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 9px;border:0;border-radius:7px;background:transparent;color:#fff;font:inherit;cursor:pointer}
+.oe-lc button:hover{background:rgba(255,255,255,.12)}
+[data-theme="dark"] .oe-lkl li.on,[data-theme="dark"] .oe-lkl li:hover{background:#1E2A4A;color:#8FAEFF}
+[data-theme="dark"] .oe-lc{background:#0B0E16;box-shadow:0 0 0 1px #2A3045,0 10px 26px -10px rgba(0,0,0,.6)}
+@media (prefers-reduced-motion:reduce){.oe-lkl li{animation:none}}
 .oe-lk{display:flex;gap:8px;padding:0 4px}
 .oe-lk .k-in{height:44px;font-size:15px}
 .oe-lk .ob-btn{height:44px}
@@ -670,7 +694,7 @@ body .oe-tile.on .tl,body .oe-tile[aria-pressed="true"] .tl{font-weight:800 !imp
 .oe-mt::after{content:"";position:absolute;left:var(--ax,50%);bottom:-5px;width:10px;height:10px;margin-left:-5px;background:#0B1030;transform:rotate(45deg);border-radius:2px}
 .oe-mt.below::after{bottom:auto;top:-5px}
 .oe-mt.up{animation:oeMtIn .16s cubic-bezier(.23,1,.32,1) both}
-@keyframes oeMtIn{from{opacity:0;transform:translateY(4px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes oeMtIn{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
 .oe-mt button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;min-width:32px;height:32px;padding:0 6px;border:0;border-radius:8px;background:transparent;color:#fff;font:inherit;font-size:13px;cursor:pointer}
 .oe-mt button:hover{background:rgba(255,255,255,.12)}
 .oe-mt button.on,.oe-mt button[aria-pressed="true"]{background:rgba(255,255,255,.2);color:#fff}
@@ -806,3 +830,34 @@ body .oe-av{font-weight:800 !important}
 .oe-ro #oePgs .oe-flow{cursor:default;caret-color:transparent}
 .oe-ro .oe-save.st-ro{opacity:.75}
 .oe-ro .oe-save kbd,.oe-ro .oe-pnh{display:none}
+
+/* #391 28 이름 고치기 — 파란 줄 0.24 */
+.oe-ined{transform-origin:0 50%;animation:oeEdIn .24s cubic-bezier(.16,1,.3,1) both}
+@keyframes oeEdIn{from{opacity:.2;transform:scaleX(.94)}to{opacity:1;transform:none}}
+/* #391 32 색판 0.16 */
+.oe-pop{animation-duration:.16s}
+@media (prefers-reduced-motion:reduce){.oe-ined,.oe-di.oe-in,.oe-pgs.oe-swap,.oe-mt.up,.oe-pop{animation:none}}
+/* #396 사진 오른쪽 버튼 메뉴 · 바꾸기 */
+.oe-im{position:fixed;z-index:1200;width:230px;padding:6px;border-radius:12px;background:var(--s1,#fff);color:var(--t1,#1A1D29);box-shadow:0 0 0 1px var(--ln2,rgba(10,20,60,.1)),0 18px 40px -14px rgba(11,16,48,.42);font-size:14px}
+.oe-im button{display:flex;align-items:center;gap:8px;width:100%;height:34px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.oe-im button .ic{display:inline-flex;width:16px;justify-content:center;color:var(--t3,#8A93A6)}
+.oe-im button kbd{margin-left:auto;font:inherit;font-size:12px;color:var(--t3,#8A93A6);background:none;border:0;padding:0}
+.oe-im button:hover,.oe-im button:focus-visible{background:var(--s2,#F4F6FB);outline:0}
+.oe-im button.ac{color:#003CDC;font-weight:700}.oe-im button.ac .ic{color:#003CDC}
+.oe-im button.dg{color:#D92D20}.oe-im button.dg .ic{color:#D92D20}
+.oe-im .sep{display:block;height:1px;margin:5px 6px;background:var(--ln,#E6E9F2)}
+[data-theme="dark"] .oe-im{background:#171C30;color:#E6E9F2;box-shadow:0 0 0 1px #2A3150,0 18px 40px -14px rgba(0,0,0,.7)}
+[data-theme="dark"] .oe-im button:hover{background:#222A45}
+[data-theme="dark"] .oe-im button.ac,[data-theme="dark"] .oe-im button.ac .ic{color:#8FAEFF}
+#oePgs .ob-img.oe-rpl{outline:3px solid #003CDC;outline-offset:2px}
+#oePgs .ob-img .oe-rplt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:7px 12px;border-radius:9px;background:rgba(0,60,220,.92);color:#fff;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}
+#oePgs .ob-img.oe-rbusy::after{content:"";position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:3px solid rgba(0,60,220,.25);border-top-color:#003CDC;animation:oeSpin .8s linear infinite}
+#oePgs .ob-img.oe-rbusy img{opacity:.45}
+.oe-rplb{margin-bottom:10px}
+/* #398 편집 화면 목록 — 고치는 사람 */
+.oe-lv{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 7px 1px 3px;border-radius:999px;background:var(--s2,#F4F6FB);color:var(--t2,#4A5270);font-size:11.5px;font-weight:500;white-space:nowrap;flex:none;max-width:150px;overflow:hidden;text-overflow:ellipsis;}
+.oe-lv:not(.on){padding-left:7px}
+.oe-lv .av{position:relative;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#DCE5FF;color:#003CDC;flex:none}
+.oe-lv.on .av::after{content:"";position:absolute;right:-1px;bottom:-1px;width:6px;height:6px;border-radius:50%;background:#18A058;box-shadow:0 0 0 1.5px var(--s1,#fff)}
+[data-theme="dark"] .oe-lv{background:#222A45;color:#C9D1E8}[data-theme="dark"] .oe-lv .av{background:#2A3A6E;color:#8FAEFF}
+@media (prefers-reduced-motion:reduce){.oe-lv{animation:none}}
