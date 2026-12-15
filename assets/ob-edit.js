@@ -436,7 +436,9 @@
     E.drT = setTimeout(function () { E.drFirst = 0; draftNow(); }, Math.min(1200, 3000 - (t - E.drFirst)));
   }
   function draftNow() { clearTimeout(E && E.drT); if (!E || !E.doc || E.ro || !A.draftPut) return Promise.resolve(false); flush(); var x = E.doc; if (!unsaved(x) && !x._uns) { var m0 = A.drMeta && A.drMeta(x.id); if (m0 && m0.mine && A.draftDel) A.draftDel(x, true); return Promise.resolve(true); }   /* 12-15 고친 걸 다시 원래대로 되돌리면 남아 있던 자동 저장도 지움 */ return A.draftPut(x).then(function (ok) { if (E) { dbx(); dotsSync(); } return ok; }); }
-  function saveList() { var cur0 = E && E.doc; return pendingDocs().filter(function (x) { var m = A.drMeta ? A.drMeta(x.id) : null; return x === cur0 || x._mine || x._uns || (m && m.mine) || (!m && !x._drAt); }); }   /* ⑦ 지금 보는 것 + 내가 고친 것(남이 고쳐 놓고 내가 안 연 것은 그대로) */
+  /* 12-15 사용자 '업무가 없는데 업로드 안 한 업무가 있다고 뜸' — 이 편집 화면 목록에 보이는 세부 업무만(이 파트 · 있는 업무 안). 다른 파트 것 · 업무가 지워져 목록에 없는 것은 묻지 않음 */
+  function inView(x) { if (!E || !x || x.team !== E.team) return false; var gs = myGroups(); for (var i = 0; i < gs.length; i++) if (gs[i].id === x.gid) return true; return false; }
+  function saveList() { var cur0 = E && E.doc; return pendingDocs().filter(function (x) { if (!inView(x)) return false; var m = A.drMeta ? A.drMeta(x.id) : null; return x === cur0 || x._mine || x._uns || (m && m.mine) || (!m && !x._drAt); }); }   /* ⑦ 지금 보는 것 + 내가 고친 것(남이 고쳐 놓고 내가 안 연 것은 그대로) */
   function lockFree() {
     if (!E) return; clearInterval(E.lkT); clearInterval(E.roT); clearTimeout(E.drT);
     if (E.hold && A.lockOp) { var x = docById(E.hold) || { id: E.hold, team: E.team }; A.lockOp(x, "free"); }
@@ -2351,8 +2353,9 @@
     w.addEventListener("pointermove", mv, { passive: false }); w.addEventListener("pointerup", up); w.addEventListener("pointercancel", up);
   }
   function onEdScroll() { mtHide(); bsPlace(); if (E && E.lcA && E.lcA.isConnected) lcShow(E.lcA); }
+  function selDragged() { var s0 = w.getSelection && w.getSelection(); if (!s0 || s0.isCollapsed || !s0.rangeCount) return false; var n = s0.anchorNode; n = n && (n.nodeType === 1 ? n : n.parentNode); return !!(n && n.closest && n.closest("#oePgs .oe-flow")); }
   function wire(ed) {
-    ed.addEventListener("mouseup", function (e) { if (e.target.closest && e.target.closest(".oe-flow")) mtSoon(); });
+    ed.addEventListener("mouseup", function (e) { if ((e.target.closest && e.target.closest(".oe-flow")) || selDragged()) mtSoon(); });   /* 글 밖에서 손을 떼도 고른 글이 있으면 글자 도구 */
     ed.addEventListener("keyup", function (e) { if (e.shiftKey || e.key === "Shift" || ((e.ctrlKey || e.metaKey) && (e.key === "a" || e.key === "A"))) mtSoon(); });
     ed.addEventListener("pointerdown", thumbDrag);
     ed.addEventListener("pointerdown", docDrag);
@@ -2379,7 +2382,7 @@
       var t2 = e.target.closest("#oeTT [data-tt]"); if (t2) { tt(t2.dataset.tt); return; }
       var t3 = e.target.closest("#oeIT [data-im], #oeImgC [data-im], #oePgs .oe-bx"); if (t3) { imgAct(t3.dataset.im); return; }
       if (e.target.closest("#oePgs .ob-img")) return;
-      var b = e.target.closest("[data-oe]"); if (!b) { var pg = e.target.closest(".oe-ps"); if (pg && !e.target.closest(".oe-flow")) { var f = pg.querySelector(".oe-flow"); caretIn(f.lastElementChild || f, true); } return; }
+      var b = e.target.closest("[data-oe]"); if (!b) { var pg = e.target.closest(".oe-ps"); if (pg && !e.target.closest(".oe-flow") && !selDragged()) { var f = pg.querySelector(".oe-flow"); caretIn(f.lastElementChild || f, true); } return; }   /* 12-15 끌어 고르다 글 밖(쪽 여백)에서 손을 떼도 고른 것 그대로 — 빈 곳 누름일 때만 커서를 끝으로 */
       var a = b.dataset.oe, i = +b.dataset.pi;
       if (a === "back") return close();
       if (a === "tools") return toolsFloat(!d.getElementById("oeTb").classList.contains("fl"));
