@@ -384,3 +384,6 @@ body .oa-oth{font-weight:800 !important}
 .oa-lv.on .av::after{content:"";position:absolute;right:-1px;bottom:-1px;width:7px;height:7px;border-radius:50%;background:#18A058;box-shadow:0 0 0 1.5px var(--s1,#fff)}
 [data-theme="dark"] .oa-lv{background:#222A45;color:#C9D1E8}[data-theme="dark"] .oa-lv .av{background:#2A3A6E;color:#8FAEFF}
 @media (prefers-reduced-motion:reduce){.oa-lv{animation:none}}
+
+/* #415 ⑥ 움직임 21: 누른 줄 → 쪽(0.48초) */
+.oa-grow{position:fixed;z-index:70;pointer-events:none;box-sizing:border-box;border-radius:12px;background:var(--s1,#fff);box-shadow:inset 0 0 0 1.5px var(--ac,#003CDC),0 20px 40px -18px rgba(11,16,48,.35);display:flex;align-items:center;padding:0 16px;overflow:hidden;color:var(--act,#003CDC);font-size:14px;white-space:nowrap}

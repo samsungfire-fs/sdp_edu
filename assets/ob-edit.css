@@ -888,3 +888,8 @@ body .oe-q h3{font-weight:800 !important}
 .oe-qr .oe-ydot{flex:none;margin:0}
 .oe-qr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .oe-qr .at{flex:none;font-size:12px;color:var(--k-t3)}
+
+/* #415 ⑥ 움직임 29 번호 굴림 */
+#oeDl .oe-no{display:inline-block}
+#oeMt.oe-mt{transition:left .12s ease,top .12s ease}
+@media (prefers-reduced-motion:reduce){#oeMt.oe-mt{transition:none}}

@@ -435,7 +435,7 @@
   SC.obThemeEnter = function () {
     if (SC.obTheme.on) return;
     var root = document.documentElement, cur = root.getAttribute("data-theme") === "dark" ? "dark" : "light", p = "", o = "";
-    try { p = localStorage.getItem(SC.THEME_KEY) || ""; o = localStorage.getItem(SC.OB_THEME_KEY) || ""; } catch (e) {}
+    try { p = localStorage.getItem(SC.THEME_KEY) || ""; o = sessionStorage.getItem(SC.OB_THEME_KEY) || ""; } catch (e) {}   /* #415 ② 처음 열면 늘 라이트 — 안에서 바꾼 건 이 탭에서만 기억 */
     var boot = root.hasAttribute("data-obt"); root.removeAttribute("data-obt");   /* 온보딩북 주소로 바로 열어 첫 화면부터 온보딩북 테마였으면 원래 테마는 저장값에서 */
     SC.obTheme = { on: true, prev: boot ? (p === "light" ? "light" : "dark") : cur };
     thFade(o === "dark" ? "dark" : "light");
@@ -478,7 +478,8 @@
     }
     function set(t, e, el) {
       if (t === cur()) return;
-      try { localStorage.setItem(SC.obTheme.on ? SC.OB_THEME_KEY : KEY, t); } catch (er) {}   /* #379 온보딩북 안에서 바꾼 건 온보딩북용으로만 */
+      try { if (SC.obTheme.on) sessionStorage.setItem(SC.OB_THEME_KEY, t); else localStorage.setItem(KEY, t); } catch (er) {}   /* #379 온보딩북 안에서 바꾼 건 온보딩북용으로만(#415 ② 이 탭에서만) */
+      if (SC.obTheme.on) { thFade(t); return; }   /* #415 ① 온보딩북 안: 첫 화면 · 쪽 · 메뉴 · 카드 · 확대 막대가 0.3초에 같이 바뀜 */
       var x = e && e.clientX, y = e && e.clientY;
       if (!x && !y && el) { var b = el.getBoundingClientRect(); x = b.left + b.width / 2; y = b.top + b.height / 2; }
       apply(t, x || innerWidth - 40, y || 40);

@@ -455,7 +455,7 @@
 
   /* ---------- 자료실 보기 ---------- */
   var H = null;   /* index.html이 넘겨줌: root · isAdm · getJson · open(wrap) · toast · reduce · menuUrl */
-  var DATA = null, LOADING = null, ST = { id: "", q: "", open: {}, auto: {}, cur: 0, big: false, zoom: 0, lock: 0, zlock: 0 }, ON = false, barT = 0, mvT = 0, VP_H = 0, INTRO = false, GLIDE = 0, SWAP = 0;
+  var DATA = null, LOADING = null, ST = { id: "", q: "", open: {}, auto: {}, cur: 0, big: false, pct: "w", lock: 0, zlock: 0 }, ON = false, barT = 0, mvT = 0, VP_H = 0, INTRO = false, GLIDE = 0, SWAP = 0;
   var ICO = {
     print: '<path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/>',
     pdf: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 10.5v6.5M9.3 14.3L12 17l2.7-2.7"/>',
@@ -533,7 +533,8 @@
     var box = d.getElementById("obView"); if (box && box.classList.contains("leave")) { box.remove(); box = null; }
     var fresh = !box;
     if (!box) { app.innerHTML = ""; box = d.createElement("div"); box.id = "obView"; box.className = "ob mo"; d.body.appendChild(box); }   /* #374 ① #app 안이면 #app에 transform이 걸린 동안 좁은 상자에 갇혀 보임 → body에 */
-    if (fresh || !ON) INTRO = true;   /* 온보딩북에 들어온 순간 한 번만 차례 등장(#316 ①) */
+    if (fresh || !ON) { INTRO = true; ST.pct = "w"; }   /* #414 ① 들어올 때마다 폭 맞춤 */
+    ST.big = bigNow();   /* 온보딩북에 들어온 순간 한 번만 차례 등장(#316 ①) */
     /* 뒤로 · 앞으로 가기로 다른 업무 → 화면을 다시 만들지 않고 업무만 바꿈 */
     if (!fresh && DATA && ON && !mobile() && r.id && r.id !== ST.id && d.getElementById("obVp")) { switchDoc(r.id); return url(r.id); }
     if (!fresh && ON && CV.on && !CV.leaving && !r.id && !mobile()) return url();   /* 첫 화면에서 [온보딩북]을 또 누름 — 그대로 */
@@ -548,8 +549,8 @@
     if (CV.want) NOINTRO = true;   /* 읽기 화면 차례 등장은 첫 화면 뒤에서 하지 않음 */
     var cvAfter = function () {
       if (!CV.want || !ON) return;
-      if (pre && CV.el) { cvFill(); box.classList.add("ob-cvon"); return; }   /* 누르는 순간 이미 열린 첫 화면 — 뒤 장만 채움 */
-      var pend = CV.pend; cvGet(); cvFill(); if (!CV.el) return;
+      if (pre && CV.el) { cvFill(); box.classList.add("ob-cvon"); cvPreDraw(); return; }   /* 누르는 순간 이미 열린 첫 화면 — 뒤 장만 채움 */
+      var pend = CV.pend; cvGet(); cvFill(); if (!CV.el) return; cvPreDraw();
       if (viaNav && !pend) { CV.el.style.clipPath = "circle(0px at 50% 0px)"; box.classList.add("ob-cvon"); }
       else cvOpen(cvPt(obTab()), true);
     };
@@ -579,7 +580,7 @@
       box.innerHTML = side + '<div class="ob-empty"><span class="ei">' + svg(ICON.doc, 30, 2) + '</span><b>아직 올라온 업무가 없어요</b><span>업무가 올라오면 여기서 볼 수 있어요.</span></div>';
       drawTree(); return;
     }
-    box.innerHTML = side + '<div class="ob-vp" id="obVp" tabindex="-1"></div><div class="ob-info" id="obInfo"></div><div class="ob-rail" id="obRail"></div><div class="ob-mp" id="obMp"></div>';
+    box.innerHTML = side + '<div class="ob-vp" id="obVp" tabindex="-1"></div><div class="ob-info" id="obInfo"></div><div class="ob-rail" id="obRail"></div><div class="ob-mp" id="obMp"></div>' + (mobile() ? '' : zcHtml());
     drawTree(); drawDoc(f);
   }
   function drawTree() {
@@ -637,15 +638,12 @@
   function metaOf(f) { return { g: f.g, doc: f.doc, team: teamOf(f.doc), total: f.doc.pages.length }; }
   function infoHtml(f, mob) {
     var team = teamOf(f.doc);
-    if (ST.big && !mob) return '<div class="ob-ptop"><span class="ob-tm big">' + svg(TEAM_IC, 17, 2.2) + esc(team.name || "—") + '</span></div><div class="k1">' + esc(f.g.name) + ' · ' + pubNo(f.doc) + '</div><div class="tt">' + esc(f.doc.title) + '</div>' +
-      '<div class="ob-btns"><button type="button" class="ob-btn ob-b2 zb" data-obbig>' + svg(ICO.fit, 17, 2.3) + '<span class="zl">원래 크기로</span></button></div>';   /* #408 ② 크게 보기 = 작은 카드 */
     var ow = ownerHtml(f.doc, "ext");
     return '<div class="ob-ptop"><span class="ob-tm big">' + svg(TEAM_IC, 17, 2.2) + esc(team.name || "—") + '</span></div>' +   /* #405 ⑤ 파트를 맨 위에 크게 */
       '<div class="k1">' + esc(f.g.name) + ' · ' + pubNo(f.doc) + '</div><div class="tt">' + esc(f.doc.title) + '</div>' + (f.doc.desc ? '<div class="ds">' + esc(f.doc.desc) + '</div>' : '') +
       '<dl class="ob-kv"><dt class="top">담당자</dt><dd class="ob-ows">' + (ow || '<span class="ob-none">아직 정해지지 않았어요</span>') + '</dd><dt>마지막 수정</dt><dd>' + day(f.doc.updated) + '</dd></dl>' +
       (mob ? '' : '<div class="ob-btns"><button type="button" class="ob-btn ob-b2" data-obprint title="인쇄할 범위를 골라 A4로 인쇄">' + svg(ICO.print, 17, 2.3) + '인쇄</button>' +
-        '<button type="button" class="ob-btn ob-b2 ob-pdfb" data-obpdf title="인쇄할 범위를 골라 A4 PDF로 받기">' + pdfLabel(false) + '</button>' +
-        '<button type="button" class="ob-btn ob-b2 zb" data-obbig>' + svg(ST.big ? ICO.fit : ICO.zoom, 17, 2.3) + '<span class="zl">' + (ST.big ? '원래 크기로' : '크게 보기') + '</span></button></div>');
+        '<button type="button" class="ob-btn ob-b2 ob-pdfb" data-obpdf title="인쇄할 범위를 골라 A4 PDF로 받기">' + pdfLabel(false) + '</button></div>');   /* #414 ④ [크게 보기] · [원래 크기로] 없앰 — 확대 막대로 */
   }
   function pdfLabel(mob) { return svg(ICO.pdf, 17, 2.3) + (mob ? 'PDF' : 'PDF 받기'); }
   function pagesHtml(f, k, css) {
@@ -659,15 +657,39 @@
   function barH() { var b = d.querySelector(".bar"); var h = b ? Math.round(b.offsetHeight) : 66; return h > 20 && h < 140 ? h : 66; }
   function geo() {
     var TB = barH(), W = w.innerWidth, Hh = w.innerHeight - TB, cardL = W - 24 - 272, room = cardL - 320 - 24 - 64;
-    if (ST.big) {   /* #408 ② · #410 크게 보기 121%(960 · 왼쪽 180) · 141%(1120) · 161%(1280) 가운데 — 메뉴는 숨김 */
-      var bw = [960, 1120, 1280][Math.max(0, ST.zoom - 1)], cL = W - 24 - 236;
-      if (ST.zoom <= 1) { bw = Math.min(bw, cL - 24 - 180 - 44); var bl = 180; }
-      else { bw = Math.min(bw, W - 120); bl = Math.round((W - bw) / 2); }
-      return { W: W, H: Hh, TB: TB, k: bw / PW, pw: bw, ph: PH * bw / PW, left: bl, cardL: cL, rail: ST.zoom <= 1 ? bl + bw + 20 + 20 : W - 52 };
+    if (ST.big) {   /* #414 ② 이어 보기: 쪽이 들어갈 때까지 메뉴 · 카드가 작아짐 — [320 · 272] → [260 · 272] → [260 · 236] → [216 · 236] → [216 · 숨김] */
+      var wpx = PW * pctNow() / 100, o, L, R, i;
+      for (i = 0; i < ZOP.length; i++) { o = ZOP[i]; L = o[0] + 28; R = W - (o[1] ? o[1] + 48 : 24) - 84; if (wpx <= R - L) break; }
+      if (i === ZOP.length) { o = ZOP[ZOP.length - 1]; L = o[0] + 28; R = W - 24 - 84; }
+      var bl = wpx <= R - L ? L + (R - L - wpx) / 2 : L;
+      return { W: W, H: Hh, TB: TB, k: wpx / PW, pw: wpx, ph: PH * wpx / PW, left: bl, side: o[0], card: o[1], cardL: W - 24 - (o[1] || 236), rail: Math.min(W - 42, bl + wpx + 24 + 20) };
     }
     var k = Math.min((Hh - 32) / PH, room / PW);
     var pw = PW * k, left = 320 + Math.max(24, (cardL - 64 - 320 - pw) / 2);
-    return { W: W, H: Hh, TB: TB, k: k, pw: pw, ph: PH * k, left: left, cardL: cardL, rail: left + pw + (cardL - left - pw) / 2 };
+    return { W: W, H: Hh, TB: TB, k: k, pw: pw, ph: PH * k, left: left, side: 320, card: 272, cardL: cardL, rail: left + pw + (cardL - left - pw) / 2 };
+  }
+  /* #414 · #416 확대 = A4 실제 크기(794px) 대비 % — 쪽 맞춤(한 쪽씩) · 폭 맞춤(처음) · 50 ~ 최대(메뉴 216 · 카드 숨김일 때 남은 칸, 200까지) */
+  var ZOP = [[320, 272], [260, 272], [260, 236], [216, 236], [216, 0]];
+  function pctP() { var TB = barH(), W = w.innerWidth, Hh = w.innerHeight - TB, room = W - 24 - 272 - 320 - 24 - 64; return Math.min((Hh - 32) / PH, room / PW) * 100; }
+  function pctW() { return Math.max(50, Math.floor((w.innerWidth - (272 + 48) - 84 - (320 + 28)) / PW * 100)); }
+  function pctMax() { return Math.max(50, Math.min(200, Math.floor((w.innerWidth - 24 - 84 - (216 + 28)) / PW * 100))); }
+  function pctNow() { var p = ST.pct === "p" ? pctP() : ST.pct === "w" ? pctW() : (+ST.pct || pctW()); return Math.min(pctMax(), Math.max(pctP(), p)); }
+  function bigNow() { return !mobile() && pctNow() > pctP() + 0.5; }
+  function zcHtml() {
+    var b = function (cls, title, aria, ic, em) { return '<button type="button" class="zb3 ' + cls + '" data-zc="' + cls + '" title="' + title + '" aria-label="' + aria + '">' + ic + (em ? '<em>' + em + '</em>' : '') + '</button>'; };
+    return '<div class="ob-zc" id="obZc" role="toolbar" aria-label="확대">' + b("zup", "크게 (Ctrl + +)", "크게", svg('<path d="M5 12h14M12 5v14"/>', 16, 2.8)) +
+      '<label class="zn" title="숫자를 치고 Enter"><input type="number" id="obZn" min="50" max="200" step="10" value="90" aria-label="확대 %"><span>%</span></label>' +
+      b("zdn", "작게 (Ctrl + -)", "작게", svg('<path d="M5 12h14"/>', 16, 2.8)) + '<i class="dv"></i>' +
+      b("zw", "폭 맞춤 — 메뉴 옆을 꽉 채워 보기", "폭 맞춤", svg(ICO.zoom, 17, 2.3), "폭") + b("zp", "쪽 맞춤 — 한 쪽씩 넘겨 보기", "쪽 맞춤", svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', 17, 2.3), "쪽") + '</div>';
+  }
+  function zcSync() {   /* 숫자 · 지금 상태 · 막대 자리(쪽 점 세로줄과 같은 가운데 선 · 화면 아래 20px) */
+    var zc = d.getElementById("obZc"); if (!zc) return;
+    var p = Math.round(pctNow()), inp = d.getElementById("obZn"), g = geo();
+    if (inp && d.activeElement !== inp) inp.value = p;
+    zc.querySelector(".zp").classList.toggle("on", !ST.big);
+    zc.querySelector(".zw").classList.toggle("on", ST.big && p === Math.min(pctMax(), pctW()));
+    zc.querySelector(".zdn").disabled = !ST.big || p <= 50; zc.querySelector(".zup").disabled = p >= pctMax();
+    zc.style.left = Math.round(Math.min(g.W - 64, g.rail - 28)) + "px";
   }
   function drawDoc(f) {
     if (!f) return;
@@ -684,15 +706,15 @@
     }
     var g = geo();
     if (ST.big) return drawBig(f, g);
-    d.getElementById("obView").classList.remove("ob-bigm", "ob-zhi");
-    info.innerHTML = infoHtml(f); info.style.left = g.cardL + "px"; info.style.top = "86px"; info.classList.remove("cpt");
+    d.getElementById("obView").classList.remove("ob-bigm", "ob-zhi", "sd-m", "sd-s", "if-c", "if-h");
+    info.innerHTML = infoHtml(f); info.style.left = g.cardL + "px"; info.style.top = "86px";
     var ps = pagesHtml(f, g.k, "left:" + (g.left - 320) + "px");
     vp.classList.remove("ob-big");
     vp.innerHTML = ps.map(function (p) { return '<div class="ob-slot" style="height:' + g.H + 'px">' + p + '</div>'; }).join("");
     vp.style.top = g.TB + "px"; info.style.top = (g.TB + 20) + "px";
     GLIDE++; VP_H = g.H; vp.scrollTop = 0; wrapAll(vp, f); fillSite(vp);
     markAway(true);
-    rail.dataset.n = ""; drawRail(f.doc.pages.length, g, 0);
+    rail.dataset.n = ""; drawRail(f.doc.pages.length, g, 0); zcSync();
   }
   /* 지금 쪽이 아닌 쪽은 살짝 작게 · 흐리게 물러나 있음(#316 ②) — [크게 보기]에선 안 씀 */
   function markAway(instant) {
@@ -774,21 +796,44 @@
   var BIG = { slots: [], idx: 0 };
   function drawBig(f, g) {
     var vp = d.getElementById("obVp"), info = d.getElementById("obInfo"), box = d.getElementById("obView");
-    box.classList.add("ob-bigm"); box.classList.toggle("ob-zhi", ST.zoom >= 2);
+    bigCls(box, g);
     vp.classList.add("ob-big"); vp.style.top = g.TB + "px";
-    var L = flat(), html = [], slots = [];
-    L.forEach(function (z) { pagesHtml(z, g.k, "margin-left:" + g.left + "px").forEach(function (p, i) { slots.push({ id: z.doc.id, g: z.g, pg: i }); html.push('<div class="ob-slot" data-sd="' + esc(z.doc.id) + '" data-sp="' + i + '">' + p + '</div>'); }); });
+    /* 쪽 자리만 먼저(크기 그대로) — 쪽 내용은 화면 가까이 올 때 그림(bigFill). 모든 업무 쪽을 한 번에 그리던 것이 무거웠음 */
+    var L = flat(), html = [], slots = [], st = "width:" + g.pw + "px;height:" + g.ph + "px;margin-left:" + g.left + "px";
+    L.forEach(function (z) { (z.doc.pages || []).forEach(function (p, i) { slots.push({ id: z.doc.id, g: z.g, pg: i, z: z }); html.push('<div class="ob-slot" data-sd="' + esc(z.doc.id) + '" data-sp="' + i + '"><div class="ob-sw" style="' + st + '"></div></div>'); }); });
     vp.innerHTML = html.join(""); BIG.slots = slots;
-    var els = vp.children; L.forEach(function (z) { Array.prototype.forEach.call(vp.querySelectorAll('.ob-slot[data-sd="' + z.doc.id + '"] .ob-page'), function (el) { wrap(el, z.doc.pages[+el.dataset.pg]); }); });
-    fillSite(vp);
     BIG.idx = Math.max(0, slots.findIndex(function (s) { return s.id === f.doc.id && s.pg === ST.cur; }));
-    info.classList.add("cpt"); info.style.left = g.cardL + "px"; info.style.top = (g.TB + 20) + "px"; info.innerHTML = infoHtml(f);
-    var rail = d.getElementById("obRail"); rail.dataset.n = ""; drawRail(f.doc.pages.length, g, 0);
+    ST.topAt = Date.now(); bigWatch(vp); [BIG.idx, BIG.idx + 1].forEach(function (i) { if (vp.children[i]) bigFill(vp.children[i]); });
+    info.style.left = g.cardL + "px"; info.style.top = (g.TB + 20) + "px"; info.innerHTML = infoHtml(f);
+    var rail = d.getElementById("obRail"); rail.dataset.n = ""; drawRail(f.doc.pages.length, g, 0); zcSync();
+  }
+  /* 이어 보기 쪽: 화면 위아래 한 화면 반 안에 들어오면 그때 그림 */
+  function bigFill(slot) {
+    var i = Array.prototype.indexOf.call(slot.parentNode.children, slot), sv = BIG.slots[i], sw = slot.firstChild; if (!sv || !sw || sw.firstChild) return;
+    var k = parseFloat(sw.style.width) / PW || 1, meta = metaOf(sv.z);
+    sw.innerHTML = pageHtml(meta, sv.pg, { root: H.root }).replace('class="ob-page"', 'class="ob-page" style="transform:scale(' + k + ')"');
+    var pe = sw.querySelector(".ob-page"); if (pe) wrap(pe, sv.z.doc.pages[sv.pg]); fillSite(sw);
+  }
+  function bigWatch(vp) {
+    if (BIG.io) BIG.io.disconnect();
+    if (!w.IntersectionObserver) { Array.prototype.forEach.call(vp.children, bigFill); return; }
+    BIG.io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { bigFill(e.target); BIG.io.unobserve(e.target); } }); }, { root: vp, rootMargin: "150% 0px 150% 0px" });
+    Array.prototype.forEach.call(vp.children, function (c) { BIG.io.observe(c); });
+  }
+  function bigCls(box, g) { box.classList.remove("ob-bigm", "ob-zhi"); box.classList.toggle("sd-m", g.side === 260); box.classList.toggle("sd-s", g.side === 216); box.classList.toggle("if-c", g.card === 236); box.classList.toggle("if-h", !g.card); }
+  /* 이어 보기에서 % 만 바뀜 = 다시 그리지 않고 크기 · 자리만(가벼움) */
+  function bigScale() {
+    var vp = d.getElementById("obVp"), box = d.getElementById("obView"), info = d.getElementById("obInfo"); if (!vp || !vp.classList.contains("ob-big")) return false;
+    var g = geo(), fr = bigFrac(), sw = vp.querySelectorAll(".ob-slot > .ob-sw");
+    bigCls(box, g);
+    Array.prototype.forEach.call(sw, function (x) { x.style.width = g.pw + "px"; x.style.height = g.ph + "px"; x.style.marginLeft = g.left + "px"; var pg = x.querySelector(".ob-page"); if (pg) pg.style.transform = "scale(" + g.k + ")"; });
+    info.style.left = g.cardL + "px";
+    drawRail(curDocPages(), g, 0); bigTo(BIG.idx, true, fr); zcSync(); return true;
   }
   function bigFrac() { var vp = d.getElementById("obVp"), el = vp && vp.children[BIG.idx]; if (!el) return 0; var line = vp.scrollTop + vp.clientHeight * 0.35; return Math.max(0, Math.min(1, (line - el.offsetTop) / Math.max(1, el.offsetHeight))); }
   function bigTo(i, instant, frac) {
     var vp = d.getElementById("obVp"); if (!vp || !BIG.slots.length) return;
-    i = Math.max(0, Math.min(BIG.slots.length - 1, i)); var el = vp.children[i]; if (!el) return;
+    i = Math.max(0, Math.min(BIG.slots.length - 1, i)); var el = vp.children[i]; if (!el) return; bigFill(el); if (el.nextElementSibling) bigFill(el.nextElementSibling);
     var y = frac == null ? el.offsetTop : el.offsetTop + el.offsetHeight * frac - vp.clientHeight * 0.35;
     if (frac == null) y = Math.max(0, y);
     if (instant || rm()) vp.scrollTop = y; else vp.scrollTo({ top: y, behavior: "smooth" });
@@ -806,35 +851,29 @@
       menuFollow(s.g.id, prev.g.id);
       var info = d.getElementById("obInfo"); info.innerHTML = infoHtml(f); info.classList.remove("xin"); void info.offsetWidth; info.classList.add("xin");
       d.getElementById("obRail").dataset.n = ""; drawRail(f.doc.pages.length, geo(), 0);
-      pill(dir > 0 ? (newG ? "다음 업무 · " + s.g.name : "다음 세부 업무 · " + f.doc.title) : (newG ? "이전 업무 · " + s.g.name : "이전 세부 업무 · " + f.doc.title), dir);
       return;
     }
     if (pgCh) { ST.cur = s.pg; drawRail(curDocPages(), geo(), dir); }
   }
-  /* 확대 단계: 0 쪽 맞춤 · 1 121%(크게 보기) · 2 141% · 3 161% — 보던 자리 그대로 */
-  function setZoom(z) {
-    var vp = d.getElementById("obVp"), info = d.getElementById("obInfo"); if (!vp || z === ST.zoom || mobile()) return;
-    var from = ST.zoom, f = findDoc(ST.id), fr = ST.big ? bigFrac() : 0; endOff();
+  /* #414 ③ 확대 바꾸기 — 보던 자리 그대로. 쪽 맞춤 ↔ 이어 보기는 흐려졌다 나타남, 이어 보기 안에서는 크기만 */
+  function setPct(p) {
+    var vp = d.getElementById("obVp"), info = d.getElementById("obInfo"); if (!vp || mobile()) return;
+    var wasBig = ST.big, f = findDoc(ST.id), fr = wasBig ? bigFrac() : 0, old = pctNow();
+    ST.pct = p === "w" || p === "p" ? p : Math.max(50, Math.min(pctMax(), Math.round(+p || pctW())));
+    if (ST.pct !== "w" && ST.pct !== "p" && ST.pct <= pctP() + 0.5) ST.pct = "p";
+    var nb = bigNow(); if (nb === wasBig && Math.abs(pctNow() - old) < 0.5) { zcSync(); return; }
+    endOff();
+    if (nb && wasBig) { bigScale(); setTimeout(function () { placeInd(true); }, 340); return; }
     var apply = function () {
-      ST.zoom = z; ST.big = z > 0;
-      if (ST.big) { drawDoc(f); bigTo(BIG.idx, true, from ? fr : null); }
-      else { var c = ST.cur; drawDoc(findDoc(ST.id)); go(c, true); }
-      zpill();
+      ST.big = nb;
+      var c = ST.cur;
+      if (nb) { drawDoc(f); BIG.idx = Math.max(0, BIG.slots.findIndex(function (s0) { return s0.id === f.doc.id && s0.pg === c; })); bigTo(BIG.idx, true, null); } else { drawDoc(findDoc(ST.id)); go(c, true); }
+      setTimeout(function () { placeInd(true); }, 340);
     };
-    if ((from === 0) !== (z === 0) && !rm()) {   /* 쪽 맞춤 ↔ 크게 보기 = 흐려졌다 나타남 */
+    if (!rm()) {   /* 쪽 맞춤 ↔ 이어 보기 = 흐려졌다 나타남 */
       vp.classList.add("zout"); info.classList.add("xout");
       setTimeout(function () { vp.classList.remove("zout"); info.classList.remove("xout"); apply(); vp.classList.add("zin"); info.classList.add("xin"); setTimeout(function () { vp.classList.remove("zin"); info.classList.remove("xin"); }, 760); }, 200);
     } else apply();
-    var zb = info.querySelector(".zl"); if (zb) zb.textContent = z ? "원래 크기로" : "크게 보기";
-  }
-  function zpill() {   /* 쪽 아래 가운데 알약 1.1초 */
-    var old = d.getElementById("obZp"); if (old) old.remove();
-    var g = geo(), el = d.createElement("div"); el.id = "obZp"; el.className = "ob-pill zp"; el.setAttribute("role", "status");
-    var pct = Math.round(g.pw / PW * 100);
-    el.innerHTML = '<span>' + (ST.zoom === 0 ? "쪽 맞춤 " + pct + "%" : "확대 " + pct + "%" + (ST.zoom === 1 ? " · 크게 보기" : "")) + '</span>';
-    el.style.left = (g.left + g.pw / 2) + "px"; el.style.bottom = "28px"; el.style.top = "auto";
-    (d.getElementById("obView") || d.body).appendChild(el);
-    clearTimeout(zpill.t); zpill.t = setTimeout(function () { el.classList.add("off"); setTimeout(function () { el.remove(); }, 260); }, 1100);
   }
   function cross(z, dir) {
     var id = z.doc.id, prevG = (findDoc(ST.id) || {}).g, newG = z.g.id !== (prevG && prevG.id);
@@ -852,7 +891,6 @@
       if (dir < 0) go(curDocPages() - 1, true);
       void vp.offsetWidth; vp.classList.add(dir > 0 ? "xup" : "xdn"); info.classList.add("xin");
       clearTimeout(vp._sw); vp._sw = setTimeout(function () { vp.classList.remove("xup", "xdn"); info.classList.remove("xin"); }, 800);
-      pill(dir > 0 ? (newG ? "다음 업무 · " + z.g.name : "다음 세부 업무 · " + z.doc.title) : (newG ? "이전 업무 · " + z.g.name : "이전 세부 업무 · " + z.doc.title), dir);   /* #407 ③ 위로도 */
     }, 180);
   }
   function menuShow() {   /* 메뉴 밖이면 저절로 굴러서 보이게 */
@@ -860,14 +898,8 @@
     var r = row.getBoundingClientRect(), b = sc.getBoundingClientRect();
     if (r.top < b.top + 8 || r.bottom > b.bottom - 8) sc.scrollTo({ top: sc.scrollTop + (r.top - b.top) - b.height / 2 + r.height / 2, behavior: rm() ? "auto" : "smooth" });
   }
-  function pill(text, dir) {   /* ⓓ 쪽 위 가운데 짙은 남색 알약 1.7초 · 위로 갈 땐 ⌃ */
-    var old = d.getElementById("obPill"); if (old) old.remove();
-    var g = geo(), el = d.createElement("div"); el.id = "obPill"; el.className = "ob-pill"; el.setAttribute("role", "status");
-    el.innerHTML = svg(dir < 0 ? '<path d="M6 15l6-6 6 6"/>' : '<path d="M6 9l6 6 6-6"/>', 15, 2.6) + '<span>' + esc(text) + '</span>';
-    el.style.left = (g.left + g.pw / 2) + "px"; el.style.top = (g.TB + 18) + "px";
-    (d.getElementById("obView") || d.body).appendChild(el);
-    clearTimeout(pill.t); pill.t = setTimeout(function () { el.classList.add("off"); setTimeout(function () { el.remove(); }, 260); }, 1700);
-  }
+  /* #417 쪽이 바뀔 때 위에 뜨던 '다음 · 이전 업무' 알약 없앰 — 메뉴 표시 · 오른쪽 카드로만 */
+
   function endCard() {   /* ④ 맨 마지막 쪽에서 더 내리면 */
     if (d.getElementById("obEnd")) return;
     var g = geo(), el = d.createElement("div"); el.id = "obEnd"; el.className = "ob-end"; el.setAttribute("role", "status");
@@ -886,10 +918,13 @@
     if ((e.ctrlKey || e.metaKey) && e.target.closest("#obView")) {   /* #410 Ctrl + 휠 = 쪽 확대 단계(브라우저 확대는 막음) */
       e.preventDefault(); if (!d.getElementById("obVp")) return;
       var tn = Date.now(); if (tn < ST.zlock || Math.abs(e.deltaY) < 1) return;
-      var nz = Math.max(0, Math.min(3, ST.zoom + (e.deltaY < 0 ? 1 : -1))); if (nz === ST.zoom) return;
-      ST.zlock = tn + ((nz === 0 || ST.zoom === 0) ? 300 : 160); setZoom(nz); return;
+      ST.zlock = tn + (ST.big ? 90 : 300); setPct(Math.round(pctNow()) + (e.deltaY < 0 ? 10 : -10)); return;   /* #414 Ctrl + 휠 = 10%씩 */
     }
-    if (ST.big) { if (e.deltaY > 0 && e.target.closest("#obVp, .ob-rail")) { var vb = d.getElementById("obVp"); if (vb && vb.scrollTop + vb.clientHeight >= vb.scrollHeight - 2) endCard(); } else if (e.deltaY < 0) endOff(); return; }
+    if (ST.big) {
+      if (e.deltaY > 0 && e.target.closest("#obVp, .ob-rail")) { var vb = d.getElementById("obVp"); if (vb && vb.scrollTop + vb.clientHeight >= vb.scrollHeight - 2) endCard(); }
+      else if (e.deltaY < 0) { endOff(); var vt = d.getElementById("obVp"); if (vt && vt.scrollTop <= 0 && ST.topAt && Date.now() - ST.topAt > 500 && e.target.closest("#obVp, .ob-rail")) { ST.topAt = 0; cvShow(null); } }   /* #411 맨 위에서 한 번 더 위로 = 첫 화면(빨리 올라오다 닿은 건 아님) */
+      return;
+    }
     if (!e.target.closest("#obVp, .ob-rail")) return;
     e.preventDefault();
     if (Math.abs(e.deltaY) < 4) return;
@@ -900,6 +935,11 @@
   }
   function onKey(e) {
     if (!ON || mobile()) return;
+    if (e.target && e.target.id === "obZn") {   /* #414 ③ 숫자 칸: Enter = 그 % · Esc = 취소 */
+      if (e.key === "Enter") { e.preventDefault(); setPct(e.target.value); e.target.blur(); }
+      else if (e.key === "Escape") { e.preventDefault(); e.target.value = Math.round(pctNow()); e.target.blur(); }
+      if (!(e.ctrlKey || e.metaKey)) return;
+    }
     if (CV.on) {   /* #411 첫 화면: ↓ · Space · Enter = 읽기로 */
       var tg = e.target; if (CV.leaving || e.altKey || e.ctrlKey || e.metaKey) return;
       if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
@@ -909,16 +949,15 @@
     }
     if ((e.ctrlKey || e.metaKey) && !e.altKey && d.getElementById("obVp")) {   /* #410 Ctrl + + · - · 0 */
       var zk = e.key === "+" || e.key === "=" ? 1 : e.key === "-" || e.key === "_" ? -1 : e.key === "0" ? 0 : null;
-      if (zk !== null) { e.preventDefault(); setZoom(zk === 0 ? 0 : Math.max(0, Math.min(3, ST.zoom + zk))); return; }
+      if (zk !== null) { e.preventDefault(); setPct(zk === 0 ? "w" : Math.round(pctNow()) + zk * 10); return; }   /* Ctrl + 0 = 폭 맞춤 */
     }
-    if (e.key === "Escape" && ST.big && !d.getElementById("obPrm")) { e.preventDefault(); setZoom(0); return; }
     if (ST.big || e.altKey || e.ctrlKey || e.metaKey) return;
     var t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
     var k = e.key, dir = k === "ArrowDown" || k === "PageDown" || (k === " " && !e.shiftKey) ? 1 : k === "ArrowUp" || k === "PageUp" || (k === " " && e.shiftKey) ? -1 : 0;
     if (!dir) return; e.preventDefault(); go(ST.cur + dir);
   }
   function onScroll(e) {
-    var vp = d.getElementById("obVp"); if (vp && e.target === vp && ST.big) return bigTrack();
+    var vp = d.getElementById("obVp"); if (vp && e.target === vp && ST.big) { ST.topAt = vp.scrollTop <= 0 ? (ST.topAt || Date.now()) : 0; return bigTrack(); }
     if (!vp || e.target !== vp || ST.big || !VP_H || vp.classList.contains("moving")) return;
     var i = Math.round(vp.scrollTop / VP_H); if (i !== ST.cur && Math.abs(vp.scrollTop - i * VP_H) < 4) { var dir = i > ST.cur ? 1 : -1; ST.cur = i; barShade(); markAway(false); drawRail(curDocPages(), geo(), dir); }
   }
@@ -955,7 +994,7 @@
     if ((a = t.closest("[data-obdot]"))) { go(+a.dataset.obdot); return; }
     if (t.closest("[data-obfirst]")) { var L0 = flat(); endOff(); if (L0.length) { if (L0[0].doc.id === ST.id) go(0); else { history.pushState(null, "", url(L0[0].doc.id)); switchDoc(L0[0].doc.id); } } return; }
     if ((a = t.closest("[data-obstep]"))) { go(ST.cur + (+a.dataset.obstep)); return; }
-    if (t.closest("[data-obbig]")) { setZoom(ST.big ? 0 : 1); return; }
+    if ((a = t.closest("[data-zc]"))) { var zk2 = a.dataset.zc; if (zk2 === "zup") setPct(Math.round(pctNow()) + 10); else if (zk2 === "zdn") setPct(Math.round(pctNow()) - 10); else setPct(zk2 === "zw" ? "w" : "p"); return; }
     if ((a = t.closest("[data-obscope]"))) { var mm = d.getElementById("obPrm"); if (mm) { mm.querySelectorAll("[data-obscope]").forEach(function (x) { var on = x === a; x.classList.toggle("on", on); x.setAttribute("aria-checked", on); }); } return; }
     if ((a = t.closest("[data-obgo]"))) { var m2 = d.getElementById("obPrm"), sc2 = (m2.querySelector("[data-obscope].on") || {}).dataset; sc2 = sc2 ? sc2.obscope : "g"; try { localStorage.setItem("ob-print-scope", sc2); } catch (er) {} var kind = m2.dataset.kind, src = PRM.btn; prmClose(); if (kind === "pdf") pdfDoc(src, sc2); else printDoc(sc2); return; }
     if ((a = t.closest("[data-obprint]"))) { prmOpen(a, "print"); return; }
@@ -974,9 +1013,10 @@
     }
   }
   function onOver(e) { var b = e.target.closest && e.target.closest("[data-obpdf]"); if (b) pdfPrep(H.root).catch(function () {}); }   /* 버튼에 손이 가면 미리 받아 둠 */
+  function onZn(e) { if (!ON || !e.target || e.target.id !== "obZn") return; if (e.type === "focusin") { try { e.target.select(); } catch (er) {} } else if (e.type === "change") setPct(e.target.value); }   /* 누르면 전체 선택 · 바깥 누르면 적용 */
   function onInput(e) { if (e.target && e.target.id === "obQ") { ST.q = e.target.value; drawTree(); } }
   var rzT = 0;
-  function onResize() { if (!ON) return; cvFit(); clearTimeout(rzT); rzT = setTimeout(function () { var f = findDoc(ST.id); if (f && d.getElementById("obVp")) { if (ST.big) { var fr = bigFrac(); drawDoc(f); bigTo(BIG.idx, true, fr); placeInd(true); return; } var c = ST.cur; drawDoc(f); if (c) go(c, true); placeInd(true); } }, 120); }
+  function onResize() { if (!ON) return; cvFit(); clearTimeout(rzT); rzT = setTimeout(function () { var f = findDoc(ST.id); if (f && d.getElementById("obVp")) { var wb = ST.big, fr = wb ? bigFrac() : 0, c = ST.cur; ST.big = bigNow(); if (ST.big) { drawDoc(f); if (wb) bigTo(BIG.idx, true, fr); else { BIG.idx = Math.max(0, BIG.slots.findIndex(function (s0) { return s0.id === f.doc.id && s0.pg === c; })); bigTo(BIG.idx, true); } placeInd(true); return; } drawDoc(f); if (c) go(c, true); placeInd(true); } }, 120); }
   /* 휴대폰 쪽 보기: 두 손가락 확대 허용(사이트는 평소 막아 둠) */
   var VPMETA = null;
   function zoomable(on) {
@@ -1125,19 +1165,21 @@
     });
   }
   function enter() {
+    if (!mobile()) { d.documentElement.style.overflow = "hidden"; d.documentElement.style.scrollbarGutter = "auto"; }   /* #415 PC 온보딩북은 화면 꽉 채움 — 페이지 스크롤 막대 없음(보드와 같게) */
     if (ON) return; ON = true;
     if (w.SC && SC.obThemeEnter) SC.obThemeEnter();   /* #379 온보딩북은 라이트가 기본 */
     w.addEventListener("wheel", onWheel, { passive: false }); w.addEventListener("keydown", onKey); w.addEventListener("mousemove", onMove);
     d.addEventListener("click", onClick); d.addEventListener("input", onInput); d.addEventListener("mouseover", function (e) { if (!ON) return; var a = e.target.closest && e.target.closest("#obView .ob-page a[href]"); if (a && !/^#ob:/.test(a.getAttribute("href"))) linkTip(a); else if (LT && !LT.hidden) linkTipOff(); }); w.addEventListener("scroll", linkTipOff, true); w.addEventListener("resize", onResize);
-    d.addEventListener("pointerover", onOver); d.addEventListener("scroll", onScroll, true);
+    d.addEventListener("pointerover", onOver); d.addEventListener("scroll", onScroll, true); d.addEventListener("focusin", onZn); d.addEventListener("change", onZn);
     barShade();   /* #359 ① 메뉴 줄 숨김 없앰(#303-① 취소) */
   }
   function leaveView() {
+    d.documentElement.style.overflow = ""; d.documentElement.style.scrollbarGutter = "";
     if (!ON) return; ON = false;
     if (w.SC && SC.obThemeLeave && !d.body.classList.contains("ob-pv")) SC.obThemeLeave();
     w.removeEventListener("wheel", onWheel, { passive: false }); w.removeEventListener("keydown", onKey); w.removeEventListener("mousemove", onMove);
     d.removeEventListener("click", onClick); d.removeEventListener("input", onInput); w.removeEventListener("resize", onResize);
-    d.removeEventListener("pointerover", onOver); d.removeEventListener("scroll", onScroll, true);
+    d.removeEventListener("pointerover", onOver); d.removeEventListener("scroll", onScroll, true); d.removeEventListener("focusin", onZn); d.removeEventListener("change", onZn);
     clearTimeout(barT); clearTimeout(mvT); zoomable(false); GLIDE++;
   }
   function leave() {
@@ -1172,7 +1214,7 @@
     for (var i = 0; i < 4; i++) cards += '<div class="oc-sc oc-f' + (i + 1) + '" style="--i:' + (i + 1) + ';--t:' + CV_T[i + 1] + ';z-index:' + (9 - i) + '" data-ocd="' + i + '"></div>';   /* 뒤 4장 — 업무 파일을 받으면 채움(cvFill) */
     var el = d.createElement("div"); el.id = "obCover"; el.className = rm() ? "oc-rm" : ""; el.setAttribute("role", "region"); el.setAttribute("aria-label", "온보딩북 첫 화면");
     el.innerHTML = '<div class="oc-mb"><i class="oc-b oc-b1"></i><i class="oc-b oc-b2"></i><i class="oc-b oc-b3"></i><div class="oc-grid"></div>' +
-      '<div class="oc-mq oc-m1"><div class="oc-mqi">' + mq("ONBOARDING BOOK&nbsp;·&nbsp;온보딩북&nbsp;·&nbsp;") + '</div></div><div class="oc-mq oc-m2"><div class="oc-mqi">' + mq("삼성화재금융서비스&nbsp;·&nbsp;ONBOARDING BOOK&nbsp;·&nbsp;") + '</div></div><div class="oc-sw"></div>' + pts + '</div>' +
+      '<div class="oc-mq oc-m1"><div class="oc-mqi">' + mq("삼성화재금융서비스&nbsp;·&nbsp;ONBOARDING BOOK&nbsp;·&nbsp;온보딩북&nbsp;·&nbsp;") + '</div></div><div class="oc-mq oc-m2"><div class="oc-mqi">' + mq("ONBOARDING BOOK&nbsp;·&nbsp;온보딩북&nbsp;·&nbsp;삼성화재금융서비스&nbsp;·&nbsp;") + '</div></div><div class="oc-sw"></div>' + pts + '</div>' +
       '<div class="oc-fr"><div class="oc-ring"><b></b></div><div class="oc-hero"><div class="oc-co"><img class="oc-lg" src="' + H.root + 'assets/samsungfs-logo-white.png" alt="삼성화재금융서비스"></div>' +
       '<div class="oc-en" aria-hidden="true"><div class="oc-l1">' + "ONBOARDING".split("").map(function (c, i) { return '<span style="--i:' + i + ';color:' + CV_L1[i] + '">' + c + '</span>'; }).join("") + '</div><div class="oc-l2">' + "BOOK".split("").map(function (c, i) { return '<span style="--i:' + i + ';color:' + CV_L2[i] + '" data-c="' + c + '">' + c + '</span>'; }).join("") + '</div></div>' +
       '<h1 class="oc-tt" aria-label="삼성화재금융서비스 온보딩북">' + "온보딩북".split("").map(function (c, i) { return '<span class="oc-ch" style="--i:' + i + '">' + c + '</span>'; }).join("") + '</h1>' +
@@ -1222,7 +1264,7 @@
     var q = a.getBoundingClientRect(); return { x: q.left + q.width / 2 - r.left, y: q.top + q.height / 2 - r.top };
   }
   function obTab() { return d.querySelector('#menu a[href$="onboarding/"]'); }
-  function cvOpen(pt, hide) {
+  function cvOpen(pt, hide, past) {
     var box = d.getElementById("obView"), el = CV.el && CV.el.isConnected ? CV.el : cvGet(); if (!el) return;
     CV.on = true; CV.pend = false; CV.leaving = false;
     if (hide && box) box.classList.add("ob-cvon");
@@ -1230,7 +1272,14 @@
     el.classList.remove("oc-out", "oc-in"); el.style.clipPath = ""; void el.offsetWidth; el.classList.add("oc-in");
     if (rm() || !pt || !el.animate) { if (box) box.classList.add("ob-cvon"); return; }
     var at = " at " + pt.x.toFixed(1) + "px " + pt.y.toFixed(1) + "px)";
-    el.animate([{ clipPath: "circle(0px" + at }, { clipPath: "circle(2200px" + at }], { duration: 1000, easing: "cubic-bezier(.65,0,.35,1)" }).onfinish = function () { var bx = d.getElementById("obView"); if (bx && CV.on && !CV.leaving && CV.el === el) bx.classList.add("ob-cvon"); };
+    var ca = el.animate([{ clipPath: "circle(0px" + at }, { clipPath: "circle(2200px" + at }], { duration: 1000, easing: "cubic-bezier(.65,0,.35,1)" });
+    if (past > 0) ca.currentTime = Math.min(999, past);
+    ca.onfinish = function () { var bx = d.getElementById("obView"); if (bx && CV.on && !CV.leaving && CV.el === el) bx.classList.add("ob-cvon"); };
+  }
+  /* 첫 화면이 다 열리고 나서 한가할 때 뒤에 읽기 화면을 미리 그려 둠 — [시작하기]가 바로 넘어가게 */
+  function cvPreDraw() {
+    clearTimeout(CV.pdT);
+    CV.pdT = setTimeout(function () { (w.requestIdleCallback || function (f) { f(); })(function () { if (CV.on && !CV.leaving && CV.lazy != null && ON && DATA) { NOINTRO = true; ST.pct = "w"; ST.big = bigNow(); draw(CV.lazy); CV.lazy = null; } }, { timeout: 1500 }); }, 2700);
   }
   /* 메뉴에서 들어올 때(index.html #392): 메뉴 줄이 맨 위에 닿는 순간 탭 가운데에서 원이 퍼짐 */
   function coverIn() {
@@ -1240,13 +1289,13 @@
     return true;
   }
   /* #412 ③ 메뉴 [온보딩북]을 누르는 순간: 메뉴 줄이 맨 위에 붙은 뒤의 탭 가운데(끝 자리)에서 원이 바로 퍼짐 — 배너 · 메뉴 줄이 올라가는 움직임과 겹침 */
-  function coverPre() {
+  function coverPre(t0) {   /* t0 = 원이 시작된 때(index.html 임시 원) — 그 자리에서 이어받음 */
     if (!H || mobile() || (H.isAdm && !H.isAdm())) return false;
     CV.want = true; CV.pre = true;
     cvGet();
     var a = obTab(), bar = d.querySelector(".bar"), pt = cvPt(null);
     if (a && bar) { var q = a.getBoundingClientRect(), b = bar.getBoundingClientRect(); pt = { x: q.left + q.width / 2, y: q.top - b.top + q.height / 2 - barH() }; }
-    cvOpen(pt, false); return true;
+    cvOpen(pt, false, t0 ? performance.now() - t0 : 0); return true;
   }
   /* 읽기 중 첫 쪽에서 위로 휠 · 왼쪽 위 '온보딩북' 글자 → 다시 첫 화면(위 가운데에서 원) */
   function cvShow(tab) {
@@ -1269,11 +1318,12 @@
     if (!CV.on || CV.leaving || !CV.el) return;
     var box = d.getElementById("obView"), el = CV.el, L = flat(); if (!box || !L.length) return;
     CV.leaving = true; CV.want = false; ST.lock = Date.now() + 1300; endOff();
-    if (CV.lazy != null) { NOINTRO = true; draw(CV.lazy); CV.lazy = null; }   /* 아직 안 그린 읽기 화면을 지금(첫 화면 뒤에서) */
-    var same = !ST.big && ST.id === L[0].doc.id && d.getElementById("obVp") && d.querySelector("#obVp .ob-slot");
-    ST.zoom = 0; ST.big = false; var q = d.getElementById("obQ"); if (q && ST.q) { ST.q = ""; q.value = ""; }
+    var wasBig = ST.big; ST.pct = "w"; ST.big = bigNow();   /* #414 ① 읽기로 들어오면 폭 맞춤 */
+    if (CV.lazy != null) { NOINTRO = true; draw(CV.lazy); CV.lazy = null; wasBig = ST.big; }   /* 아직 안 그린 읽기 화면을 지금(첫 화면 뒤에서) */
+    var same = ST.big === wasBig && ST.id === L[0].doc.id && d.getElementById("obVp") && d.querySelector("#obVp .ob-slot");
+    var q = d.getElementById("obQ"); if (q && ST.q) { ST.q = ""; q.value = ""; }
     ST.open = {}; ST.auto = {}; ST.id = L[0].doc.id; ST.open[L[0].g.id] = true; ST.auto[L[0].g.id] = true;   /* #405 처음 모습 + 지금 업무 저절로 펼침(#408) */
-    drawTree(); if (same) go(0, true); else drawDoc(findDoc(ST.id)); var scr = box.querySelector(".ob-scroll"); if (scr) scr.scrollTop = 0;   /* 같은 업무가 이미 그려져 있으면 다시 그리지 않음 */
+    drawTree(); if (!same) drawDoc(findDoc(ST.id)); if (ST.big) { ST.cur = 0; bigTo(0, true); } else go(0, true); var scr = box.querySelector(".ob-scroll"); if (scr) scr.scrollTop = 0;   /* 같은 업무가 이미 그려져 있으면 다시 그리지 않음 */
     try { history.replaceState(null, "", url(ST.id)); } catch (e) {}
     var vp = d.getElementById("obVp"), sw = vp && vp.querySelector(".ob-slot .ob-sw"), f0 = el.querySelector(".oc-sc.oc-f0");
     var end = function () { cvHide(); box.classList.remove("ob-cvon", "ob-cvlv"); };   /* 지우지 않고 숨김 — 다시 열 때 바로 */

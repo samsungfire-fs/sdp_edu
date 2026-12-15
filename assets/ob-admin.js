@@ -800,7 +800,7 @@
   function edLoad() {
     if (w.OBEdit) return Promise.resolve();
     return EDL || (EDL = new Promise(function (ok, no) {
-      ["assets/onboard.css?v=20261215m", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
+      ["assets/onboard.css?v=20261215p", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
       var sc = d.createElement("script"); sc.src = "assets/ob-edit.js?v=" + SELF_V; sc.onload = ok; sc.onerror = function () { EDL = null; no(new Error("load")); }; d.head.appendChild(sc);
     }));
   }
@@ -814,14 +814,37 @@
   }
   /* 12-15 사용자 '편집을 누르면 목록으로 되돌아감 · 다시 편집으로' — 늦게 끝난 불러오기가 목록을 다시 그리지 않게: 편집 화면이 열렸거나 여는 중이면 그리지 않음 */
   function canDraw() { return !!(V && !V.hidden && !(w.OBEdit && w.OBEdit.isOpen()) && !ST.edLoading && !V.querySelector(".oa-wait.ed") && !d.querySelector("#modalBox .oa-mw")); }
-  function openEditor(x, teamId) {
+  /* #391 · #415 ⑥ 움직임 21: 누른 줄이 그대로 커지며 가운데 쪽이 되고 다른 줄은 0.2초에 흐려짐(줄 → 쪽 0.48초) — 목록을 떼어 위에 띄워 두고 편집 화면은 바로 엶 */
+  function rowGrow(row) {
+    if (!row || H.reduce || !row.animate) return null;
+    var r0 = row.getBoundingClientRect(); if (r0.bottom < 0 || r0.top > innerHeight || !r0.width) return null;
+    var gh = d.createElement("div"), tx = ((row.querySelector(".w") || row).firstChild || {}).textContent || ""; tx = String(tx).trim().slice(0, 60); gh.setAttribute("aria-hidden", "true"); gh.className = "oa-grow";
+    gh.style.cssText = "left:" + r0.left + "px;top:" + r0.top + "px;width:" + r0.width + "px;height:" + r0.height + "px";
+    gh.innerHTML = '<span>' + esc(tx) + '</span>'; d.body.appendChild(gh);
+    gh.animate([{ transform: "none" }, { transform: "scale(1.015)" }], { duration: 160, easing: "cubic-bezier(.16,1,.3,1)", fill: "forwards" });   /* 누른 줄이 살짝 들림 */
+    Array.prototype.forEach.call((V || d).querySelectorAll(".ob-trow"), function (el) { if (el !== row) el.animate([{ opacity: 1 }, { opacity: .25 }], { duration: 200, easing: "ease", fill: "forwards" }); });   /* 다른 줄 0.2초 흐려짐 */
+    return { gh: gh, r0: r0 };
+  }
+  function rowGrowTo(g) {
+    if (!g) return;
+    var pg = d.querySelector("#oePgs .oe-pw") || d.getElementById("oePgs"), r1 = pg ? pg.getBoundingClientRect() : null;
+    if (!r1 || !r1.width) { g.gh.remove(); return; }
+    var h1 = Math.min(r1.height, innerHeight - r1.top - 8);
+    g.gh.getAnimations().forEach(function (a) { a.cancel(); });
+    g.gh.firstChild.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: "forwards" });
+    g.gh.animate([{ left: g.r0.left + "px", top: g.r0.top + "px", width: g.r0.width + "px", height: g.r0.height + "px", opacity: 1 }, { opacity: 1, offset: .75 },
+      { left: r1.left + "px", top: r1.top + "px", width: r1.width + "px", height: h1 + "px", opacity: 0 }], { duration: 480, easing: "cubic-bezier(.16,1,.3,1)", fill: "forwards" });
+    setTimeout(function () { g.gh.remove(); }, 500);
+  }
+  function openEditor(x, teamId, row) {
     var id = x && x.id;
     if (x && x.team && drOk() && !isCeo()) lockOp(x, "hold");   /* #398 같은 파트에 '고치는 중'을 화면이 뜨기 전에 먼저 알림(남이 잡고 있으면 편집 화면이 다시 확인해 보기만으로) */
     /* 12-15 사용자 '편집이 바로 안 들어가짐' — 목록에 이미 있는 내용으로 바로 염(저장소 · 창구를 기다리지 않음). 작성 중 글은 편집 화면이 잠금 뒤 그 세부 업무만 받아 옴 · 남이 올린 것은 실시간으로 */
-    var go = function () { ST.edLoading = 0; if (id) x = M.docs.filter(function (z) { return z.id === id; })[0] || null; if (id && !x) { draw(); return H.toast("그사이 다른 관리자가 지운 세부 업무예요"); } w.OBEdit.open(x, edApi(), V, x ? null : { team: teamId }); };
+    var go = function () { ST.edLoading = 0; if (id) x = M.docs.filter(function (z) { return z.id === id; })[0] || null; if (id && !x) { draw(); return H.toast("그사이 다른 관리자가 지운 세부 업무예요"); } var gr = gw; gw = null; w.OBEdit.open(x, edApi(), V, x ? null : { team: teamId }); rowGrowTo(gr); };
+    var gw = rowGrow(row);   /* 편집 화면 파일을 받는 중이어도 누른 순간 시작 */
     if (w.OBEdit && M) return go();
     V.innerHTML = '<div class="oa-wait ed">편집 화면 불러오는 중…</div>'; ST.edLoading = Date.now();
-    (M ? edLoad() : Promise.all([edLoad(), refresh()])).then(go, function () { ST.edLoading = 0; draw(); H.toast("편집 화면을 불러오지 못했어요. 새로고침해 주세요"); });
+    (M ? edLoad() : Promise.all([edLoad(), refresh()])).then(go, function () { ST.edLoading = 0; if (gw) { gw.gh.remove(); gw = null; } draw(); H.toast("편집 화면을 불러오지 못했어요. 새로고침해 주세요"); });
   }
 
   /* ---------- 이벤트 ---------- */
@@ -848,7 +871,7 @@
       b.classList.toggle("off", !was); b.querySelector(".lb").textContent = !was ? "비공개" : "공개"; return;
     }
     if (a === "peek") { var xp = M.docs.filter(function (z) { return z.id === b.dataset.id; })[0]; if (xp) edLoad().then(function () { w.OBEdit.peek(xp, edApi(), b); }); return; }
-    if (a === "edit") { var x = M.docs.filter(function (z) { return z.id === b.dataset.id; })[0]; if (x) openEditor(x); return; }
+    if (a === "edit") { var x = M.docs.filter(function (z) { return z.id === b.dataset.id; })[0]; if (x) openEditor(x, null, b.closest(".ob-trow")); return; }
     if (a === "trename") return teamRename(b.dataset.team);
     if (a === "qclr") { ST.q = ""; draw(); var q = d.getElementById("oaQ"); if (q) q.focus(); return; }
   }

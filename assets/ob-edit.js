@@ -123,6 +123,7 @@
       var dy = before[k] - el.getBoundingClientRect().top; if (Math.abs(dy) < 1) return;
       var up = k === lifted;
       mv(el, [{ transform: "translateY(" + dy + "px)" + (up ? " scale(1.02)" : ""), filter: up ? "drop-shadow(0 8px 14px rgba(11,16,48,.22))" : "none" }, { transform: "none", filter: "none" }], 300);
+      var no = el.querySelector(".oe-no"); if (no) mv(no, [{ transform: "translateY(" + (dy > 0 ? 60 : -60) + "%)", opacity: 0 }, { transform: "none", opacity: 1 }], 200);   /* #415 ⑥ 번호는 굴러서 0.2초 */
     });
   }
 
@@ -1555,7 +1556,12 @@
       b("b", '<b class="gl">가</b>', "굵게 (" + KM + "B)") + b("u", '<u class="gl">가</u>', "밑줄 (" + KM + "U)") + b("fc", '<span class="gl fcg">가<i class="fcb c-' + (E.fc || "k") + '"></i></span>', "글자 색") + b("hl", '<span class="gl hlg">가</span>', "형광펜") +
       '<i class="msep"></i>' + b("link", svg(IC.link, 17, 2.3), "링크 (" + KM + "K)") + b("ul", svg(IC.ul, 17, 2.3), "• 목록");
   }
-  function mtHide() { clearTimeout(mtT); var m = d.getElementById("oeMt"); if (m && !m.hidden) { m.hidden = true; m.classList.remove("up"); } }
+  function mtHide() {   /* #415 ⑥ 움직임 31 — 사라짐 0.12초 */
+    clearTimeout(mtT); var m = d.getElementById("oeMt"); if (!m || m.hidden || m._out) return;
+    if (A.H.reduce || !m.animate) { m.hidden = true; m.classList.remove("up"); return; }
+    m.classList.remove("up"); m._out = m.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(4px) scale(.98)" }], { duration: 120, easing: "ease" });
+    m._out.onfinish = function () { m._out = null; m.hidden = true; };
+  }
   function mtSoon() { clearTimeout(mtT); mtT = setTimeout(mtShow, 120); }
   function mtShow() {
     var m = d.getElementById("oeMt"), c = cur(); if (!m || !c || c.r.collapsed || !E || !E.doc) { mtHide(); return; }
@@ -1563,11 +1569,13 @@
     if (el.closest(".ob-path, .ct") || !(c.r.toString() || "").trim()) { mtHide(); return; }
     if (!m.innerHTML) m.innerHTML = mtHtml();
     var rs = c.r.getClientRects(), r = rs.length ? rs[0] : c.r.getBoundingClientRect(), all = c.r.getBoundingClientRect();
-    var wasHidden = m.hidden; m.hidden = false; tbState();
+    if (m._out) { m._out.cancel(); m._out = null; }
+    var wasHidden = m.hidden; m.hidden = false; tbState(); if (wasHidden) m.style.transition = "none";   /* 처음 뜰 땐 그 자리에서 · 떠 있는 동안 고른 범위를 따라 0.12초(#415 ⑥ 31) */
     var mw = m.offsetWidth, mh = m.offsetHeight, x = Math.max(8, Math.min(innerWidth - mw - 8, all.left + all.width / 2 - mw / 2)), top = r.top - mh - 12, below = top < 8 + (parseFloat(getComputedStyle(d.getElementById("obEd")).getPropertyValue("--oeTop")) || 0);
     if (below) top = all.bottom + 12;
     m.classList.toggle("below", below); m.style.left = x + "px"; m.style.top = top + "px";
     m.style.setProperty("--ax", Math.max(14, Math.min(mw - 14, all.left + all.width / 2 - x)) + "px");
+    if (wasHidden) { void m.offsetWidth; m.style.transition = ""; }
     if (wasHidden && !A.H.reduce) { m.classList.remove("up"); void m.offsetWidth; m.classList.add("up"); }
   }
   function mtSync(on) {
@@ -1778,7 +1786,7 @@
       return '<div class="oe-di cur ed' + (E.ed && E.ed.err ? ' err' : '') + '" data-di="' + esc(x.id) + '" aria-current="true">' + edBox(x.id, E.ed && E.ed.v != null ? E.ed.v : x.title, "세부 업무 이름", "d") + '</div>';
     }
     /* #355 번호는 그때그때(공개만 1, 2, 3…) · #357 [번호. 이름][●] …… [비공개][✎] · #354 비공개는 회색 글자 칩 */
-    var no = w.OBP.pubNo(x, A.M.docs), nm = (no ? no + '. ' : '') + (x.title ? esc(x.title) : '<em>세부 업무 이름</em>');
+    var no = w.OBP.pubNo(x, A.M.docs), nm = (no ? '<span class="oe-no">' + no + '.</span> ' : '') + (x.title ? esc(x.title) : '<em>세부 업무 이름</em>');
     return '<div class="oe-di' + (cur ? ' cur' : '') + (x.off ? ' off' : '') + '" data-di="' + esc(x.id) + '"' + (cur ? ' aria-current="true"' : '') + '>' +
       '<button type="button" class="oe-dib" data-oe="' + (cur ? 'dren' : 'dgo') + '" data-di="' + esc(x.id) + '" title="' + (cur ? '눌러서 이름 고치기' : x.off ? '비공개 — RC에게 안 보여요' : '열기') + '"><span class="tx">' + nm + '</span>' + ydot(x) + liveTag(x) + '</button>' +
       (x.off ? offIc() : '') + '<button type="button" class="oe-pen" data-oe="dpen" data-di="' + esc(x.id) + '" aria-label="이름 고치기" title="이름 고치기">' + svg(IC.pen, 14, 2.3) + '</button></div>';
