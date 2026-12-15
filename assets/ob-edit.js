@@ -38,7 +38,7 @@
       case "ol": return '<ol class="ob-ol"' + (b.start > 1 ? ' start="' + (+b.start) + '"' : '') + '>' + (cl(b.html) || '<li><br></li>') + '</ol>';
       case "tbl": return '<table class="ob-tbl">' + cl(b.html) + '</table>';
       case "call": return '<div class="ob-call"><span class="ci" contenteditable="false">' + svg(CI_CALL, 18, 2.2) + '</span><div class="oe-cb"><b class="ct" data-ph="제목(예: 물어볼 곳)">' + esc(b.title || "") + '</b><div class="oe-cx" data-ph="설명을 적어 주세요">' + (cl(b.html) || '') + '</div></div></div>';
-      case "path": return '<div class="ob-path"><span class="pi" contenteditable="false">' + svg(CI_PATH, 18, 2.4) + '</span><div class="oe-px" data-ph="메뉴 이름을 적고 > 를 치면 › 로 바뀌어요">' + (b.steps || []).map(esc).join(GT) + '</div></div>';
+      case "path": return '<div class="ob-path"><span class="pi" contenteditable="false">' + svg(CI_PATH, 18, 2.4) + '</span><div class="oe-px" data-ph="메뉴 이름을 적고 > 를 치면 › 로 바뀌어요">' + (b.steps || []).map(function (t) { return '<span class="ob-ps">' + esc(t) + '</span>'; }).join(GT) + '</div></div>';
       case "hr": return '<hr class="ob-hr" contenteditable="false">';
       default: return '<p class="ob-p' + al(b) + '">' + (cl(b.html) || '<br>') + '</p>';
     }
@@ -114,7 +114,8 @@
   function vday(iso, yy) { var t = new Date(iso); if (!iso || isNaN(t)) return "—"; var p = function (n) { return ("0" + n).slice(-2); }; return (yy ? p(t.getFullYear() % 100) + "/" : "") + p(t.getMonth() + 1) + "/" + p(t.getDate()) + "(" + WD[t.getDay()] + ")" + (yy ? "" : " " + p(t.getHours()) + ":" + p(t.getMinutes())); }
   /* #376 이름 대신 v 번호(세부 업무마다 1부터) */
   function verList(o) { if (!o) return []; var nv = o.ver || 1; return [{ v: o, n: nv, lb: "v" + nv }].concat((o.vers || []).slice(0, 2).map(function (v, k) { var n = v.ver || Math.max(1, nv - k - 1); return { v: v, n: n, lb: "v" + n }; })); }
-  function pro(n) { return n ? n + " 프로" : "—"; }   /* #373 '○○○ 프로' */
+  /* #373 · #382 ⑤ 저장한 사람 = 담당자 목록 직급으로 '○○○ 파트장' · '○○○ 대표' · '○○○ 단장', 나머지 · 목록에 없으면 '프로' */
+  function pro(n) { if (!n) return "—"; var r = A.rankOf ? A.rankOf(n) : ""; return n + " " + (/^(파트장|대표|단장)$/.test(r) ? r : "프로"); }
   function ro(n) { return /[360]$/.test(String(n)) ? "으로" : "로"; }
   function whoHtml() {
     var x = E.doc, o = A.remoteDoc ? A.remoteDoc(x.id) : null;
@@ -333,6 +334,14 @@
   }
 
   /* ---------- 넘치면 다음 쪽으로(#303 · onboard.css '넘친 글은 편집기가 다음 쪽으로 옮김') ---------- */
+  function glued(a, b) {
+    var ta = (a.textContent || "").trim(), tb = (b.textContent || "").trim();
+    if (a.tagName === "H3") return true;
+    if (b.tagName === "TABLE" && a.tagName === "P" && ta && a.offsetHeight < 40) return true;
+    if (a.tagName === "TABLE" && b.tagName === "P" && /^※/.test(tb)) return true;
+    if (a.tagName === "P" && b.tagName === "P" && /^Q\s*[.)]/.test(ta) && /^A\s*[.)]/.test(tb)) return true;
+    return false;
+  }
   function reflow() {
     var r = sel(), keep = r ? { sc: r.startContainer, so: r.startOffset, ec: r.endContainer, eo: r.endOffset } : null, moved = false;
     for (var i = 0; i < flows().length; i++) {
@@ -348,6 +357,13 @@
         var nf = next.firstElementChild;
         if (nf && nf.tagName === "P" && !nf.textContent && next.children.length === 1) nf.remove();   /* 빈 쪽의 빈 줄 자리 */
         next.insertBefore(last, next.firstChild); moved = true;
+      }
+      /* #383 ④ 같이 넘길 것: 제목 + 바로 뒤 블록 · 표 바로 앞 짧은 한 줄 + 표 · 표 + 바로 뒤 첫 '※' 줄 · 'Q.' 줄 + 'A.' 줄 — 쪽 아래가 조금 비어도 제목 · 질문만 덩그러니 남지 않게 */
+      var nx2 = flows()[i + 1], g2 = 0;
+      while (nx2 && g2++ < 20) {
+        var bb = blks(), lb = bb[bb.length - 1], fb = Array.prototype.filter.call(nx2.children, function (c) { return !c.classList.contains("ob-shim"); })[0];
+        if (bb.length < 2 || !lb || !fb || !glued(lb, fb)) break;
+        nx2.insertBefore(lb, fb); moved = true;
       }
       var b2 = blks(), l2 = b2[b2.length - 1];
       pw.querySelector(".oe-over").hidden = !(l2 && fl.offsetTop + l2.offsetTop + l2.offsetHeight > lim + 0.5);
@@ -500,7 +516,12 @@
     changed(true); tbState();
   }
   function align(a) {
-    var c = cur(); if (!c || !c.b || !/^(P|H3)$/.test(c.b.tagName)) { A.H.toast("정렬은 제목 · 본문 줄에서 쓸 수 있어요"); return; }
+    var c = cur(), cell = c && (c.r.startContainer.nodeType === 1 ? c.r.startContainer : c.r.startContainer.parentNode).closest("td, th");
+    if (cell && c.f.contains(cell)) {   /* #383 ③ 표 칸 정렬 — 기본 가운데, 왼쪽 · 오른쪽은 칸에 표시 */
+      cell.classList.remove("ob-al-l", "ob-al-c", "ob-al-r"); if (!a || a === "l") cell.classList.add("ob-al-l"); if (a === "r") cell.classList.add("ob-al-r");
+      if (!cell.className) cell.removeAttribute("class"); changed(true); tbState(); return;
+    }
+    if (!c || !c.b || !/^(P|H3)$/.test(c.b.tagName)) { A.H.toast("정렬은 제목 · 본문 줄 · 표 칸에서 쓸 수 있어요"); return; }
     c.b.classList.remove("ob-al-c", "ob-al-r"); if (a === "c") c.b.classList.add("ob-al-c"); if (a === "r") c.b.classList.add("ob-al-r");
     changed(true); tbState();
   }
@@ -576,17 +597,43 @@
   function insTable(r, c) { var t = d.createElement("table"); t.className = "ob-tbl"; t.innerHTML = tableHtml(r, c); insertBlock(t, t.querySelector("th")); }
   function insCall() { var t = d.createElement("div"); t.innerHTML = editHtml({ t: "call", title: "", html: "" }); var el = t.firstElementChild; insertBlock(el, el.querySelector(".ct")); }
   /* #365 ③ 경로 상자 › = 글자가 아니라 따로 된 표시(양쪽 6px) — > 앞뒤 띄어쓰기는 지움 · › 바로 뒤에서 Backspace = › 지움 */
-  var GT = '<span class="gt" contenteditable="false">›</span>';
-  function gtEl() { var g = d.createElement("span"); g.className = "gt"; g.contentEditable = "false"; g.textContent = "›"; return g; }
-  function beforeCaret(r) {   /* 커서 바로 앞 노드(› 표시인지 보려고) */
-    var n = r.startContainer, o = r.startOffset;
-    if (n.nodeType === 3) { if (o > 0) return null; while (n && !n.previousSibling && !(n.classList && n.classList.contains("oe-px"))) n = n.parentNode; return n && n.previousSibling; }
-    return n.childNodes[o - 1] || null;
+  /* #384 ② 경로 상자 = 단계마다 흰 칸(.ob-ps) + 사이 굵은 파란 꺾쇠(.gt — 글은 숨은 '›', 저장 · 읽기용) */
+  var CHEV = '<svg class="ob-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5.5l6.5 6.5L9 18.5"/></svg>';
+  var GT = '<span class="gt" contenteditable="false">' + CHEV + '<i>›</i></span>';
+  function pathSteps(px) {   /* 단계 글 + 커서(몇 번째 단계 · 몇 글자) */
+    var steps = [""], r = sel(), at = null;
+    (function walk(n) {
+      Array.prototype.forEach.call(n.childNodes, function (c) {
+        if (r && !at && r.startContainer === n && r.startOffset === Array.prototype.indexOf.call(n.childNodes, c)) at = [steps.length - 1, steps[steps.length - 1].length];
+        if (c.nodeType === 1 && c.classList.contains("gt")) { steps.push(""); return; }
+        if (c.nodeType === 3) { if (r && !at && r.startContainer === c) at = [steps.length - 1, steps[steps.length - 1].length + r.startOffset]; steps[steps.length - 1] += c.data; return; }
+        if (c.nodeType === 1) walk(c);
+      });
+      if (r && !at && r.startContainer === n && r.startOffset >= n.childNodes.length) at = [steps.length - 1, steps[steps.length - 1].length];
+    })(px);
+    return { steps: steps.map(function (t) { return t.replace(/\u00a0/g, " "); }), at: at };
   }
+  function pathBuild(px, steps, at) {
+    px.innerHTML = steps.length === 1 && !steps[0] ? "" : steps.map(function (t) { return '<span class="ob-ps">' + (t ? esc(t) : "<br>") + '</span>'; }).join(GT);
+    if (!at) return;
+    var ps = px.querySelectorAll(".ob-ps")[at[0]], r = d.createRange();
+    if (!ps) { r.selectNodeContents(px); r.collapse(false); }
+    else if (ps.firstChild && ps.firstChild.nodeType === 3) r.setStart(ps.firstChild, Math.min(at[1], ps.firstChild.data.length));
+    else r.setStart(ps, 0);
+    r.collapse(true); var s2 = w.getSelection(); s2.removeAllRanges(); s2.addRange(r);
+  }
+  function pathOk(px) {
+    var k = px.childNodes; if (!k.length) return true;
+    for (var i = 0; i < k.length; i++) { var c = k[i], want = i % 2 ? "gt" : "ob-ps"; if (c.nodeType !== 1 || !c.classList.contains(want)) return false; if (want === "ob-ps" && c.querySelector("*:not(br)")) return false; }
+    return k.length % 2 === 1;
+  }
+  function pathNorm(px) { if (!pathOk(px)) { var m = pathSteps(px); pathBuild(px, m.steps, m.at); } }
   function pathPaste(px, r, text) {
-    r.deleteContents(); var parts = text.replace(/\r?\n/g, " ").split(/\s*(?:>|›|→)\s*/), frag = d.createDocumentFragment(), last = null;
-    parts.forEach(function (t, i) { if (i) { last = gtEl(); frag.appendChild(last); } if (t) { last = d.createTextNode(t); frag.appendChild(last); } });
-    r.insertNode(frag); if (last) { r.setStartAfter(last); r.collapse(true); var s = w.getSelection(); s.removeAllRanges(); s.addRange(r); }
+    r.deleteContents(); var m = pathSteps(px), at = m.at || [m.steps.length - 1, m.steps[m.steps.length - 1].length], cur0 = m.steps[at[0]];
+    var parts = text.replace(/\r?\n/g, " ").split(/\s*(?:>|›|→)\s*/), head = cur0.slice(0, at[1]), tail = cur0.slice(at[1]);
+    parts[0] = head + parts[0]; var lastLen = parts[parts.length - 1].length; parts[parts.length - 1] += tail;
+    var steps = m.steps.slice(0, at[0]).concat(parts, m.steps.slice(at[0] + 1));
+    pathBuild(px, steps, [at[0] + parts.length - 1, lastLen]);
   }
   function insPath() { var t = d.createElement("div"); t.innerHTML = editHtml({ t: "path", steps: [] }); var el = t.firstElementChild; insertBlock(el, el.querySelector(".oe-px")); }
   function insHr() { var t = d.createElement("hr"); t.className = "ob-hr"; t.setAttribute("contenteditable", "false"); insertBlock(t); }
@@ -982,6 +1029,8 @@
     var c = cur(), tb = d.getElementById("oeTb"); if (!tb) return;
     var b = c && c.b, tag = b ? b.tagName : "";
     var on = { h: tag === "H3", p: tag === "P", ul: tag === "UL", ol: tag === "OL", al: b && /^(P|H3)$/.test(tag) && !alOf(b), ac: b && alOf(b) === "c", ar: b && alOf(b) === "r" };
+    var cel = c && (c.r.startContainer.nodeType === 1 ? c.r.startContainer : c.r.startContainer.parentNode).closest("td, th");
+    if (cel) { on.al = cel.classList.contains("ob-al-l"); on.ar = cel.classList.contains("ob-al-r"); on.ac = !on.al && !on.ar; }
     try { on.b = !!c && d.queryCommandState("bold"); on.u = !!c && d.queryCommandState("underline"); } catch (e) {}
     if (c) { var cn = c.r.startContainer.nodeType === 1 ? c.r.startContainer : c.r.startContainer.parentNode, cc = hexOf(getComputedStyle(cn).color), hb = false;
       for (var z = cn; z && z !== c.f; z = z.parentNode) if (z.style && hexOf(z.style.backgroundColor) === HLC) { hb = true; break; }
@@ -1154,14 +1203,22 @@
       if (b && b.classList.contains("ob-path")) { e.preventDefault(); var p2 = newP(); b.parentNode.insertBefore(p2, b.nextSibling); caretIn(p2); changed(true); return; }
       if (cell) { e.preventDefault(); d.execCommand("insertLineBreak"); changed(); return; }
     }
-    if (e.key === ">" && b && b.classList.contains("ob-path")) {   /* 경로 상자: > → › */
-      e.preventDefault(); var r = sel(); r.deleteContents();
-      var tn = r.startContainer; if (tn.nodeType === 3) { var head = tn.data.slice(0, r.startOffset), tail = tn.data.slice(r.startOffset), h2 = head.replace(/[\s\u00a0]+$/, ""); if (h2 !== head) { tn.data = h2 + tail.replace(/^[\s\u00a0]+/, ""); r.setStart(tn, h2.length); r.collapse(true); } }
-      var gt = gtEl(); r.insertNode(gt); r.setStartAfter(gt); r.collapse(true); var s = w.getSelection(); s.removeAllRanges(); s.addRange(r); changed(); return;
+    if (e.key === ">" && b && b.classList.contains("ob-path") && !e.isComposing) {   /* 경로 상자: > → 다음 단계 칸(앞뒤 띄어쓰기는 지움) */
+      var pxk = b.querySelector(".oe-px"); e.preventDefault(); var r = sel(); if (r) r.deleteContents();
+      var mk = pathSteps(pxk), ak = mk.at || [mk.steps.length - 1, mk.steps[mk.steps.length - 1].length], ck = mk.steps[ak[0]];
+      var steps = mk.steps.slice(0, ak[0]).concat([ck.slice(0, ak[1]).replace(/\s+$/, ""), ck.slice(ak[1]).replace(/^\s+/, "")], mk.steps.slice(ak[0] + 1));
+      pathBuild(pxk, steps, [ak[0] + 1, 0]); changed(); return;
     }
     if (b && b.classList.contains("ob-path") && (e.key === " " || e.key === "Backspace") && !e.isComposing) {
-      var r3 = sel(), bc = r3 && r3.collapsed && beforeCaret(r3);
-      if (bc && bc.classList && bc.classList.contains("gt")) { e.preventDefault(); if (e.key === "Backspace") { bc.remove(); changed(); } return; }   /* › 뒤 띄어쓰기는 안 넣음(간격은 margin) */
+      var r3 = sel(), pxb = b.querySelector(".oe-px");
+      if (r3 && r3.collapsed && pxb && pxb.contains(r3.startContainer)) {
+        var mb = pathSteps(pxb);
+        if (mb.at && mb.at[0] > 0 && mb.at[1] === 0) {   /* 단계 칸 맨 앞: 띄어쓰기는 안 넣고, Backspace는 앞 단계와 합침 */
+          e.preventDefault();
+          if (e.key === "Backspace") { var j = mb.at[0], pl = mb.steps[j - 1].length; var st2 = mb.steps.slice(0, j - 1).concat([mb.steps[j - 1] + mb.steps[j]], mb.steps.slice(j + 1)); pathBuild(pxb, st2, [j - 1, pl]); changed(); }
+          return;
+        }
+      }
     }
     if (e.key === "Backspace" && b && b.tagName === "TABLE" === false) {
       /* 상자 · 구분선 바로 뒤 빈 줄에서 지우기 → 그 줄만 지우고 위로 */
@@ -1173,6 +1230,7 @@
     var f = e.target.closest && e.target.closest(".oe-flow"); if (!f) return;
     if (E.comp) { dirty(); return; }
     var c = cur(), b = c && c.b;
+    if (b && b.classList.contains("ob-path")) { var pxn = b.querySelector(".oe-px"); if (pxn) pathNorm(pxn); }   /* 단계 칸 모양이 깨지면 다시 맞춤 */
     /* 자동 목록: 줄 맨 앞 '1. ' · '- ' · '* ' */
     if (b && b.tagName === "P" && e.inputType === "insertText" && e.data === " ") {
       var tx = b.textContent.replace(/ /g, " "), m = tx.match(/^(\d{1,3})\. $/), m2 = /^[-*•] $/.test(tx);
@@ -1907,15 +1965,15 @@
     var q = function (sel) { return function () { return d.querySelector(sel); }; };
     var tools = function () { var t = d.getElementById("oeTb"); return t && t.offsetWidth ? t : d.querySelector(".oe-twb"); };
     var steps = kind === "empty" ? [
-      { el: function () { return d.querySelector("#oeDl .ob-tnew") || d.querySelector("#oeDl .oe-dnewg"); }, side: "right", title: "먼저 업무 만들기", text: "[+ 새 업무]를 누르고 업무 이름을 적어 주세요. 예) 경비 · 회계" },
-      { el: tools, side: "left", title: "쓰기 도구", text: "글자 굵기, 색, 표, 사진 넣기는 여기서 해요. 세부 업무를 만들면 쓸 수 있어요." },
-      { el: q("#oeSave"), side: "left", title: "저장", text: "다 쓰고 [저장]을 누르면 교육 자료실에 올라가요." }
+      { el: function () { return d.querySelector("#oeDl .ob-tnew") || d.querySelector("#oeDl .oe-dnewg"); }, side: "right", title: "먼저 업무 만들기", text: "[+ 새 업무]를 누르고\n업무 이름을 적어 주세요. (예: 경비 · 회계)" },
+      { el: tools, side: "left", title: "쓰기 도구", text: "글자 굵기 · 색 · 표 · 사진은 여기서 넣어요.\n세부 업무를 만들면 쓸 수 있어요." },
+      { el: q("#oeSave"), side: "left", title: "저장", text: "다 쓰고 [저장]을 누르면\n교육 자료실에 올라가요." }
     ] : [
-      { el: q("#oeDl .oe-di.cur .oe-din"), side: "right", title: "세부 업무 이름", text: "이름을 적고 Enter를 누르세요." },
-      { el: q("#oePgs .oe-own"), side: "bottom", title: "담당자", text: "이름을 치면 목록에서 찾아 줘요. 최대 10명까지 넣을 수 있어요." },
-      { el: q("#oePgs .oe-flow > :first-child"), side: "bottom", title: "내용 쓰기", text: "워드처럼 바로 쓰면 돼요. ‘-’나 ‘1.’ 다음에 한 칸 띄우면 목록이 돼요." },
-      { el: tools, side: "left", title: "표 · 사진 넣기", text: "오른쪽 쓰기 도구에서 넣어요. 사진은 끌어다 놓아도 돼요." },
-      { el: q("#oeSave"), side: "left", title: "저장", text: "다 쓰면 [저장]을 눌러 주세요. RC에게 아직 안 보이게 하려면 왼쪽 [공개]를 눌러 비공개로 바꾸면 돼요." }
+      { el: q("#oeDl .oe-di.cur .oe-din"), side: "right", title: "세부 업무 이름", text: "이름을 적고\nEnter를 누르세요." },
+      { el: q("#oePgs .oe-own"), side: "bottom", title: "담당자", text: "이름을 치면 목록에서 찾아 줘요.\n최대 10명까지 넣을 수 있어요." },
+      { el: q("#oePgs .oe-flow > :first-child"), side: "bottom", title: "내용 쓰기", text: "워드처럼 바로 쓰면 돼요.\n‘-’나 ‘1.’ 다음에 한 칸 띄우면 목록이 돼요." },
+      { el: tools, side: "left", title: "표 · 사진 넣기", text: "오른쪽 쓰기 도구에서 넣어요.\n사진은 끌어다 놓아도 돼요." },
+      { el: q("#oeSave"), side: "left", title: "저장", text: "다 쓰면 [저장]을 눌러 주세요.\nRC에게 아직 안 보이게 하려면\n왼쪽 [공개]를 눌러 비공개로 바꾸면 돼요." }
     ];
     if (again && kind === "editor" && E.fresh !== E.doc.id) steps.push(w.OBTour.saveStep());   /* #372 ① 있는 세부 업무 편집 = 화면에 있는 단계 + 사이트 반영 설명 */
     w.OBTour.start(kind, steps.filter(function (s) { return s.el(); }).concat(w.OBTour.tail()), { sabun: sab, onEnd: function () { var n = d.querySelector("#oeDl .oe-di.cur .oe-din"); if (n && E && E.doc && !E.doc.title) n.focus(); } });

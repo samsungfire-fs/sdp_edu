@@ -416,9 +416,9 @@
     if (!w.OBTour || !V) return;
     var q = function (sel) { return function () { return V.querySelector(sel); }; }, none = function () { return !V.querySelector('[data-oa="edit"]'); };
     w.OBTour.start("list", [   /* #372 ④ 문구 */
-      { el: q('[data-oa="add"]'), side: "top", title: "새 업무 쓰기", text: "‘+ 세부 업무 추가’를 누르면 바로 글 쓰는 화면이 열려요." },
-      { el: q('.ob-trow.sub [data-oa="edit"]'), side: "left", skip: none, title: "고칠 땐 [편집]", text: "이미 있는 내용은 [편집]을 눌러서 고치면 돼요." },
-      { el: q('.ob-trow.sub [data-oa="vis"]'), side: "bottom", skip: none, title: "공개 / 비공개", text: "끄면 RC는 못 봐요. 아직 다 안 썼으면 꺼 두세요." }
+      { el: q('[data-oa="add"]'), side: "top", title: "새 업무 쓰기", text: "‘+ 세부 업무 추가’를 누르면\n바로 글 쓰는 화면이 열려요." },
+      { el: q('.ob-trow.sub [data-oa="edit"]'), side: "left", skip: none, title: "고칠 땐 [편집]", text: "이미 있는 내용은\n[편집]을 눌러서 고치면 돼요." },
+      { el: q('.ob-trow.sub [data-oa="vis"]'), side: "bottom", skip: none, title: "공개 / 비공개", text: "끄면 RC는 못 봐요.\n아직 다 안 썼으면 꺼 두세요." }
     ].filter(function (s) { return s.el(); }).concat(w.OBTour.tail()), { sabun: (H.who() || {}).sabun || "" });
   }
   /* #355 번호는 저장된 값이 아니라 그때그때: 업무 안에서 위에서부터 공개 세부 업무만 1, 2, 3… (비공개는 번호 없음) */
@@ -575,7 +575,7 @@
   function edLoad() {
     if (w.OBEdit) return Promise.resolve();
     return EDL || (EDL = new Promise(function (ok, no) {
-      ["assets/onboard.css?v=20261214c", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
+      ["assets/onboard.css?v=20261215a", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
       var sc = d.createElement("script"); sc.src = "assets/ob-edit.js?v=" + SELF_V; sc.onload = ok; sc.onerror = function () { EDL = null; no(new Error("load")); }; d.head.appendChild(sc);
     }));
   }
@@ -585,7 +585,7 @@
       keepOrig: keepOrig, imgFetch: function (path) { return H.repoRead ? H.repoRead(path).then(function (f) { if (!f) throw new Error("noimg"); return JSON.parse(f.text); }) : Promise.reject(new Error("norepo")); }, people: people, peopleNow: function () { return PEOPLE; }, roster: roster, partHtml: partHtml, isShut: isShut, setShut: setShut, RANKS: RANKS,
       back: function (flash) { ST.flash = flash || ""; draw(); if (!flash) w.scrollTo(0, 0); refresh().then(function () { if (V && !V.hidden && !(w.OBEdit && w.OBEdit.isOpen()) && !d.querySelector("#modalBox .oa-mw")) draw(); }); },
       pvOver: function (o) { PVOVER = o || null; }, tourReady: function () { return tourRemote(); },
-      rankOf: function (nm) { var p = (PEOPLE || []).filter(function (z) { return z.name === nm; })[0]; return p ? p.rank : "프로"; } };
+      rankOf: function (nm) { var ps = (PEOPLE || []).filter(function (z) { return z.name === nm; }); return ps.length === 1 ? ps[0].rank : "프로"; } };   /* 동명이인은 '프로' */
   }
   function openEditor(x, teamId) {
     V.innerHTML = '<div class="oa-wait">편집 화면 불러오는 중…</div>';
@@ -699,7 +699,7 @@
     }
     var inn = T.root.querySelector(".obt-in");
     var solo = s.solo || n === 1, LG = { y: "노랑", g: "초록", r: "빨강" };
-    inn.innerHTML = (solo ? '' : '<span class="obt-n">' + (i + 1) + ' / ' + n + '</span>') + '<b class="obt-t">' + esc(s.title) + '</b><p class="obt-p">' + esc(s.text) + '</p>' +
+    inn.innerHTML = (solo ? '' : '<span class="obt-n">' + (i + 1) + ' / ' + n + '</span>') + '<b class="obt-t">' + esc(s.title) + '</b><p class="obt-p">' + esc(s.text).replace(/\n/g, '<br>') + '</p>' +
       (s.lg ? '<ul class="obt-lg">' + s.lg.map(function (l) { return '<li><i class="' + l[0] + '"></i><span><b>' + LG[l[0]] + '</b> · ' + esc(l[1]) + '</span></li>'; }).join("") + '</ul>' : '') +
       '<div class="obt-ft' + (solo ? ' solo' : '') + '">' + (solo ? '' : '<span class="obt-dots">' + T.steps.map(function (z, k) { return '<i class="' + (k === i ? 'on' : '') + '"></i>'; }).join("") + '</span>' +
       '<button type="button" class="obt-sk" data-obt="skip">건너뛰기</button>') + '<button type="button" class="obt-nx" data-obt="next">' + esc(s.btn || (i === n - 1 ? '시작하기' : '다음')) + '</button></div>';
@@ -749,13 +749,13 @@
   function vis(el) { return el && el.getClientRects().length && (el.offsetWidth || el.offsetHeight) ? el : null; }
   function tail() {
     return [
-      { el: function () { return vis(d.getElementById("thBox")) || vis(d.getElementById("thIc")); }, side: "bottom", once: "theme", title: "라이트 · 다크 모드", text: "화면 색은 여기서 바꿀 수 있어요." },
-      { el: function () { return vis(d.getElementById("barGd")); }, side: "bottom", once: "again", title: "가이드 다시 보기", text: "설명을 다시 보고 싶으면 언제든 눌러 주세요." }
+      { el: function () { return vis(d.getElementById("thBox")) || vis(d.getElementById("thIc")); }, side: "bottom", once: "theme", title: "라이트 · 다크 모드", text: "화면 색은\n여기서 바꿀 수 있어요." },
+      { el: function () { return vis(d.getElementById("barGd")); }, side: "bottom", once: "again", title: "가이드 다시 보기", text: "설명을 다시 보고 싶으면\n언제든 눌러 주세요." }
     ];
   }
   /* #371 저장 상태(맨 위 '사이트 반영') 설명 한 단계 */
   function saveStep() {
-    return { el: function () { return vis(d.getElementById("svs")); }, side: "bottom", title: "저장 상태 확인", text: "저장하면 교육 자료실에 올라갔는지 여기서 알려 줘요.",
+    return { el: function () { return vis(d.getElementById("svs")); }, side: "bottom", title: "저장 상태 확인", text: "저장하면 교육 자료실에 올라갔는지\n여기서 알려 줘요.",
       lg: [["y", "올라가는 중이에요. 1~2분 걸려요."], ["g", "올라갔어요. 이제 RC도 볼 수 있어요."], ["r", "실패했어요. 눌러서 이유를 확인해 주세요. 쓴 내용은 그대로 있어요."]] };
   }
   var AGAIN = null;

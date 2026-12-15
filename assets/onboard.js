@@ -44,6 +44,7 @@
         if (c.nodeType === 3) return;
         if (c.nodeType !== 1 || !OKTAG[c.tagName]) { if (c.nodeType === 1 && !/^(SCRIPT|STYLE|IFRAME|OBJECT)$/.test(c.tagName)) { walk(c); while (c.firstChild) n.insertBefore(c.firstChild, c); } n.removeChild(c); return; }
         Array.prototype.slice.call(c.attributes).forEach(function (a) {
+          if ((c.tagName === "TD" || c.tagName === "TH") && a.name === "class") { var ac = a.value.split(/\s+/).filter(function (k) { return /^ob-al-[lcr]$/.test(k); }); if (ac.length) { c.setAttribute("class", ac[0]); return; } }   /* #383 ③ 표 칸 정렬 */
           if (c.tagName === "SPAN" && a.name === "class") { var cs = a.value.split(/\s+/).filter(function (k) { return TCLS[k]; }); if (cs.length) { c.setAttribute("class", cs.join(" ")); return; } }   /* #366 ② 글자 색 · 형광펜 */
           var ok = (c.tagName === "A" && a.name === "href" && /^(https?:|mailto:|tel:)/i.test(a.value)) || ((c.tagName === "TD" || c.tagName === "TH") && /^(colspan|rowspan)$/.test(a.name)) || (c.tagName === "OL" && a.name === "start" && /^\d{1,3}$/.test(a.value)) || (c.tagName === "COL" && a.name === "style" && /^width:\s*[\d.]+%;?$/.test(a.value));
           if (!ok) c.removeAttribute(a.name);
@@ -89,7 +90,7 @@
       case "ol": return '<ol class="ob-ol"' + (b.start > 1 ? ' start="' + (+b.start) + '"' : '') + '>' + clean(b.html) + '</ol>';
       case "tbl": return '<table class="ob-tbl">' + clean(b.html) + '</table>';
       case "call": return '<div class="ob-call"><span class="ci">' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/>', 18, 2.2) + '</span><div>' + (b.title ? '<b class="ct">' + esc(b.title) + '</b>' : '') + clean(b.html) + '</div></div>';
-      case "path": return '<div class="ob-path"><span class="pi">' + svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16 9.5"/>', 18, 2.4) + '</span><div>' + (b.steps || []).map(esc).join('<span class="gt">›</span>') + '</div></div>';
+      case "path": return '<div class="ob-path"><span class="pi">' + svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16 9.5"/>', 18, 2.4) + '</span><div class="ob-pst">' + (b.steps || []).map(function (t) { return '<span class="ob-ps">' + esc(t) + '</span>'; }).join('<span class="gt">' + svg('<path d="M9 5.5l6.5 6.5L9 18.5"/>', 16, 3) + '<i>›</i></span>') + '</div></div>';   /* #384 ② 단계 칸 + 꺾쇠 */
       case "hr": return '<hr class="ob-hr">';
       default: return '<p class="ob-p' + al + '">' + clean(b.html) + '</p>';
     }
@@ -107,7 +108,8 @@
     var imgs = (pg.imgs || []).slice().sort(function (a, b) { return (a.z || 0) - (b.z || 0); }).map(function (m) {
       return imgHtml(m);
     }).join("");
-    return '<div class="ob-page" data-pg="' + i + '">' + (i === 0 ? '<div class="ob-acc"></div>' : '') + run + '<div class="ob-pin' + (i === 0 ? ' p1' : '') + '">' + head + '<div class="ob-flow">' + (pg.blocks || []).map(blockHtml).join("") + '</div></div>' + imgs +
+    var tot = meta.total || (doc.pages || []).length || 1;
+    return '<div class="ob-page" data-pg="' + i + '"' + (i >= tot - 1 ? ' data-last="1"' : '') + '>' + (i === 0 ? '<div class="ob-acc"></div>' : '') + run + '<div class="ob-pin' + (i === 0 ? ' p1' : '') + '">' + head + '<div class="ob-flow">' + (pg.blocks || []).map(blockHtml).join("") + '</div></div>' + imgs +
       '<div class="ob-pfoot"><span><img src="' + root + CI + '" alt="삼성화재금융서비스">온보딩북 · 사내 업무용</span><span>' + (opt && opt.pno ? opt.pno + 'p' : (i + 1) + ' / ' + (meta.total || (doc.pages || []).length || 1)) + '</span></div></div>';   /* #380 ④ 인쇄 = 책 전체 번호 */
   }
   /* ---------- ④ 사진: 쪽에 떠 있는 층. 저장한 사진은 사이트 열쇠로 잠근 파일(data/ob-img/<id>.json · 12-08 결정 — 긴 변 1,600 · WebP)로 저장소에.
@@ -143,7 +145,27 @@
   /* 글이 사진을 피해 흐름(사용자 12-11): 쪽 왼쪽 반 사진 → 글이 오른쪽으로, 오른쪽 반 → 왼쪽으로, 가운데(양옆 다 좁음) → 위 · 아래로만.
      사진 자리만큼 보이지 않는 상자(float)를 글 맨 앞에 쌓음: 높이 0~y 밀개 + 사진 높이 상자(clear로 세로로 쌓임). 'over'(글 위에)는 상자 없음 */
   var GAP = 12, MIN_SIDE = 120;
-  function wrap(pageEl, pg) {
+  function wrap(pageEl, pg) { wrap0(pageEl, pg); spread(pageEl, pg); }
+  /* #384 ① 남는 자리 = 그 쪽 소제목 앞 간격마다 똑같이 나눠 더함(한 곳 +64px까지) — 소제목이 하나뿐이면 그대로 · 마지막 쪽은 70% 넘게 찼을 때만 ·
+     자료실 · 미리 보기 · 인쇄 · PDF만(편집 화면은 늘 24px) · 글 옆 사진이 있는 쪽은 사진 자리와 어긋나지 않게 그대로 */
+  function spread(pageEl, pg) {
+    var flow = pageEl.querySelector(".ob-flow"), pin = flow && flow.parentNode; if (!flow || pageEl.closest("#obEd")) return;
+    var gs = Array.prototype.slice.call(flow.querySelectorAll(":scope > :not(.ob-shim) ~ .ob-h"));
+    gs.forEach(function (h) { h.style.removeProperty("--obg"); });
+    if (!gs.length || flow.querySelectorAll(":scope > .ob-h").length < 2 || flow.querySelector(":scope > .ob-shim")) return;
+    var kids = Array.prototype.filter.call(flow.children, function (c) { return !c.classList.contains("ob-shim"); }), last = kids[kids.length - 1]; if (!last) return;
+    var lim = pin.clientHeight, used = flow.offsetTop + last.offsetTop + last.offsetHeight;
+    if (!lim || used > lim) return;
+    if (pageEl.getAttribute("data-last") && used / lim <= 0.7) return;
+    var add = Math.min(64, (lim - used - 1) / gs.length); if (add < 1) return;
+    for (var k = 0; k < 3; k++) {   /* 줄이 다시 나뉘어 넘치면 줄여서 다시 */
+      gs.forEach(function (h) { h.style.setProperty("--obg", add.toFixed(1) + "px"); });
+      if (flow.offsetTop + last.offsetTop + last.offsetHeight <= lim) return;
+      add = add / 2;
+    }
+    gs.forEach(function (h) { h.style.removeProperty("--obg"); });
+  }
+  function wrap0(pageEl, pg) {
     var flow = pageEl.querySelector(".ob-flow"); if (!flow) return;
     Array.prototype.slice.call(flow.querySelectorAll(":scope > .ob-shim")).forEach(function (n) { n.remove(); });
     var imgs = (pg && pg.imgs || []).filter(function (m) { return m.wrap !== "over"; });
@@ -197,7 +219,7 @@
     function fits() { return P.pin.scrollHeight <= P.pin.clientHeight + 0.5; }
     function grp(x, gi, cont) {
       var me = x.g.id === curGid, gb = el("div", "ob-tgrp" + (me ? " cur" : "") + (cont ? " cont" : ""));
-      gb.appendChild(el("div", "ob-tg" + (me ? " cur" : ""), '<b>' + (gi + 1) + '. ' + esc(x.g.name) + '</b>' + (me ? '<span class="tnow">지금 이 업무</span>' : '')));
+      gb.appendChild(el("div", "ob-tg" + (me ? " cur" : ""), '<b>' + (gi + 1) + '. ' + esc(x.g.name) + '</b>' ));
       var ol = el("ol", "ob-tl"); gb.appendChild(ol); P.flow.appendChild(gb); return { gb: gb, ol: ol };
     }
     groups.forEach(function (x, gi) {
@@ -449,6 +471,17 @@
     history.pushState(null, "", url(first ? first.id : "")); ST.id = first ? first.id : "";
     draw(first ? first.id : "");
   }
+  /* #382 ② 온보딩북 전체 = 모든 파트(파트 순서 → 큰 업무 순서) */
+  function treeAll() {
+    var to = {}; sorted(DATA.teams || []).forEach(function (t, i) { to[t.id] = i; });
+    var docs = pubDocs();
+    return sorted(DATA.groups).map(function (g) {
+      return { g: g, docs: docs.filter(function (x) { return x.gid === g.id; }).sort(function (a, b) { return (a.no || 0) - (b.no || 0); }) };
+    }).filter(function (x) { return x.docs.length; }).sort(function (a, b) {
+      var ta = to[a.g.team || a.docs[0].team], tb = to[b.g.team || b.docs[0].team]; ta = ta == null ? 999 : ta; tb = tb == null ? 999 : tb;
+      return ta - tb || (a.g.order || 0) - (b.g.order || 0);
+    });
+  }
   function tree() {
     var team = curTeam(), docs = pubDocs().filter(function (x) { return x.team === team; });   /* #346 ⑦ 공개인 세부 업무만(목록 · 인쇄 목차) · #377 고른 파트만 */
     return sorted(DATA.groups).map(function (g) {
@@ -676,6 +709,7 @@
   function onClick(e) {
     if (!ON) return;
     var t = e.target, a;
+    if (d.getElementById("obPrm") && !t.closest("#obPrm, [data-obprint], [data-obpdf]")) prmClose();
     if (!t.closest("#obPm, [data-obpsel]")) { var pm2 = d.getElementById("obPm"); if (pm2) { pm2.remove(); var sb = d.querySelector("[data-obpsel]"); if (sb) sb.setAttribute("aria-expanded", "false"); } }
     if ((a = t.closest(".ob-gh"))) {
       var gid = a.parentNode.dataset.g, open = a.getAttribute("aria-expanded") !== "true", grp = a.parentNode, sub = grp.querySelector(".ob-sub");
@@ -715,8 +749,11 @@
     if ((a = t.closest("[data-obdot]"))) { go(+a.dataset.obdot); return; }
     if ((a = t.closest("[data-obstep]"))) { go(ST.cur + (+a.dataset.obstep)); return; }
     if (t.closest("[data-obbig]")) { ST.big = !ST.big; drawDoc(findDoc(ST.id)); return; }
-    if (t.closest("[data-obprint]")) { printDoc(); return; }
-    if ((a = t.closest("[data-obpdf]"))) { pdfDoc(a); return; }
+    if ((a = t.closest("[data-obscope]"))) { var mm = d.getElementById("obPrm"); if (mm) { mm.querySelectorAll("[data-obscope]").forEach(function (x) { var on = x === a; x.classList.toggle("on", on); x.setAttribute("aria-checked", on); }); } return; }
+    if ((a = t.closest("[data-obgo]"))) { var m2 = d.getElementById("obPrm"), sc2 = (m2.querySelector("[data-obscope].on") || {}).dataset; sc2 = sc2 ? sc2.obscope : "g"; try { localStorage.setItem("ob-print-scope", sc2); } catch (er) {} var kind = m2.dataset.kind, src = PRM.btn; prmClose(); if (kind === "pdf") pdfDoc(src, sc2); else printDoc(sc2); return; }
+    if ((a = t.closest("[data-obprint]"))) { prmOpen(a, "print"); return; }
+    if ((a = t.closest("[data-obpdf]"))) { if (!PDFBUSY) prmOpen(a, "pdf"); return; }
+
     if (t.closest("[data-obback]")) {
       var bx = d.getElementById("obView"); bx.classList.remove("ob-m-page"); zoomable(false); history.pushState(null, "", url());
       /* #324 ⑨ 뒤로: 쪽이 다시 그 줄로 — 목록이 0.36초에 돌아오고 그 줄이 살짝 커졌다 제자리 */
@@ -746,11 +783,20 @@
     setTimeout(function () { tip.remove(); }, 3200);
   }
   /* 인쇄 · PDF 쪽 = 업무 목차(#314) + 지금 업무 쪽. k=1로 화면 밖에 그려서 목차를 나누고 사진 글 흐름을 맞춤 */
-  function buildPrint(f, all) {
-    var p = d.getElementById("obPrint"); if (!p) { p = d.createElement("div"); p.id = "obPrint"; d.body.appendChild(p); }
-    p.className = "ob-measure"; p.innerHTML = "";
-    var groups = tree(), tn = function (dd) { return teamOf(dd).name; }, B = book(p, groups, H.root, tn), tmp = d.createElement("div");
-    groups.filter(function (x) { return all || x.g.id === f.g.id; }).forEach(function (x) {
+  /* #382 ② 인쇄 범위: g = 지금 업무만(번호는 지금 파트 기준) · t = 지금 파트 전체(그 파트 큰 업무만 목차 · 1p부터) · all = 온보딩북 전체(모든 파트) */
+  function printBox() { var p = d.getElementById("obPrint"); if (!p) { p = d.createElement("div"); p.id = "obPrint"; d.body.appendChild(p); } p.className = "ob-measure"; p.innerHTML = ""; return p; }
+  function scopeInfo(f, sc) {
+    var groups = sc === "all" ? treeAll() : tree(), p = printBox(), B = book(p, groups, H.root, function (dd) { return teamOf(dd).name; });
+    var parts = sc === "g" ? groups.filter(function (x) { return x.g.id === f.g.id; }) : groups, pages = 0;
+    parts.forEach(function (x) { x.docs.forEach(function (dd) { pages += Math.max(1, (dd.pages || []).length); }); });
+    p.className = "";
+    return { groups: groups, parts: parts, L: B.L, toc: B.L * parts.length, pages: pages, total: B.L * parts.length + pages };
+  }
+  function buildPrint(f, sc) {
+    sc = sc === true ? "t" : sc || "g";
+    var p = printBox();
+    var groups = sc === "all" ? treeAll() : tree(), tn = function (dd) { return teamOf(dd).name; }, B = book(p, groups, H.root, tn), tmp = d.createElement("div");
+    groups.filter(function (x) { return sc !== "g" || x.g.id === f.g.id; }).forEach(function (x) {
       toc(p, groups, x.g.id, tn, H.root, B.pg, B.starts[x.g.id], B.total);
       x.docs.forEach(function (dd) {
         var ff = { g: x.g, doc: dd }, meta = metaOf(ff), r = B.pg(dd);
@@ -764,9 +810,35 @@
     if (!d.fonts || !d.fonts.load) return Promise.resolve();
     return Promise.all([d.fonts.load('400 16px "Freesentation"', "가"), d.fonts.load('700 16px "Freesentation"', "가")]).catch(function () {});
   }
-  function printDoc() {
+  /* #382 ② [인쇄] · [PDF 받기] 바로 아래 '어디까지 인쇄할까요?' — 3줄(지금 업무만 · 지금 파트 전체 · 온보딩북 전체) · 고른 범위는 이 기기에 기억 · 휴대폰은 아래 시트 */
+  var PRM = { btn: null };
+  function prmClose() { var m = d.getElementById("obPrm"); if (m) m.remove(); if (PRM.btn) { PRM.btn.classList.remove("ob-prmon"); PRM.btn.setAttribute("aria-expanded", "false"); } var sh = d.getElementById("obPrmDim"); if (sh) sh.remove(); d.removeEventListener("keydown", prmKey, true); PRM.btn = null; }
+  function prmKey(e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); var b = PRM.btn; prmClose(); if (b) b.focus(); } }
+  function prmOpen(btn, kind) {
+    var was = PRM.btn; prmClose(); if (was === btn) return;
     var f = findDoc(ST.id); if (!f) return;
-    fontsReady().then(function () { var p0 = buildPrint(f); return fillSite(p0).then(function () { return p0; }); }).then(function (p) {
+    var sc0 = "g"; try { sc0 = localStorage.getItem("ob-print-scope") || "g"; } catch (e) {} if (!/^(g|t|all)$/.test(sc0)) sc0 = "g";
+    var A1 = scopeInfo(f, "g"), A2 = scopeInfo(f, "t"), A3 = scopeInfo(f, "all"), tname = (teamOf(f.doc).name || "지금 파트");
+    var row = function (k, t1, t2) { return '<button type="button" class="ob-prr' + (k === sc0 ? ' on' : '') + '" role="radio" aria-checked="' + (k === sc0) + '" data-obscope="' + k + '"><i class="rd" aria-hidden="true"></i><span class="tx"><b>' + t1 + '</b><span>' + t2 + '</span></span></button>'; };
+    var html = '<div class="ob ob-prm' + (mobile() ? ' sheet' : '') + '" id="obPrm" role="dialog" aria-label="인쇄 범위" data-kind="' + kind + '"><div class="hd">어디까지 인쇄할까요?</div><div class="rl" role="radiogroup">' +
+      row("g", '지금 업무만 — ' + esc(f.g.name), '목차 ' + A1.toc + '장 + ' + A1.pages + '쪽 · 모두 ' + A1.total + '쪽') +
+      row("t", esc(tname) + ' 전체', '목차 ' + A2.toc + '장 + ' + A2.pages + '쪽 · 모두 ' + A2.total + '쪽') +
+      row("all", '온보딩북 전체', '모든 파트 · 목차 ' + A3.toc + '장 포함 모두 ' + A3.total + '쪽') +
+      '</div><button type="button" class="ob-btn ob-b1 go" data-obgo>' + (kind === "pdf" ? svg(ICO.pdf, 17, 2.3) + 'PDF 받기' : svg(ICO.print, 17, 2.3) + '인쇄하기') + '</button></div>';
+    PRM.btn = btn; btn.classList.add("ob-prmon"); btn.setAttribute("aria-expanded", "true");
+    if (mobile()) { d.body.insertAdjacentHTML("beforeend", '<div class="ob-prmdim" id="obPrmDim"></div>' + html); }
+    else {
+      var card = btn.closest(".ob-info") || btn.parentNode, r = card.getBoundingClientRect();
+      d.body.insertAdjacentHTML("beforeend", html);
+      var m = d.getElementById("obPrm"); m.style.left = r.left + "px"; m.style.width = r.width + "px"; m.style.top = (r.bottom + 8) + "px";
+      var mr = m.getBoundingClientRect(); if (mr.bottom > w.innerHeight - 8) m.style.top = Math.max(8, r.top - mr.height - 8) + "px";
+    }
+    d.addEventListener("keydown", prmKey, true);
+    var on = d.querySelector("#obPrm .ob-prr.on"); if (on) on.focus({ preventScroll: true });
+  }
+  function printDoc(sc) {
+    var f = findDoc(ST.id); if (!f) return;
+    fontsReady().then(function () { var p0 = buildPrint(f, sc); return fillSite(p0).then(function () { return p0; }); }).then(function (p) {
       p.className = "";
       d.body.classList.add("ob-printing");
       var done = function () { d.body.classList.remove("ob-printing"); w.removeEventListener("afterprint", done); };
@@ -785,7 +857,7 @@
     else btn.innerHTML = pdfLabel(mob);
     if (st !== "busy") btn.removeAttribute("aria-label");
   }
-  function pdfDoc(btn) {
+  function pdfDoc(btn, sc) {
     if (PDFBUSY) return;
     var f = findDoc(ST.id); if (!f) return;
     PDFBUSY = true; pdfState(btn, "busy", 0, 0);
@@ -793,7 +865,7 @@
     function cur() { return d.querySelector(sel) || btn; }   /* 만드는 중 화면을 다시 그려도 지금 버튼에 표시 */
     var t0 = Date.now();
     Promise.all([pdfPrep(H.root), fontsReady()]).then(function (a) {
-      var p = buildPrint(f); return fillSite(p).then(function () { return [a, p]; });
+      var p = buildPrint(f, sc); return fillSite(p).then(function () { return [a, p]; });
     }).then(function (ap) {
       var a = ap[0], p = ap[1], pages = Array.prototype.slice.call(p.querySelectorAll(".ob-page"));
       markers(p);
