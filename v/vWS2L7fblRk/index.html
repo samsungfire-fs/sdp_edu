@@ -267,7 +267,9 @@
     }
     placeUl(true);
     /* #359 ② 밑줄은 고무줄처럼: 앞쪽 끝이 먼저 새 메뉴까지(0.2초) → 뒤쪽 끝이 따라 붙음(0.3초, 살짝 튕김) · ③ 붙은 뒤 흰 빛 한 줄 · 새 메뉴 글자 톡 */
-    if (band && ul.animate){
+    if (band && ul.animate && ULS){   /* #392 ④ 온보딩북 오갈 때 밑줄은 누르는 순간 출발 — 0.5초 · .34,1.2,.64,1 */
+      ul.animate([{ transform: "translateX(" + band.x + "px)", width: band.w + "px" }, { transform: "translateX(" + ul.dataset.x + "px)", width: ul.dataset.w + "px" }], { duration: 500, easing: "cubic-bezier(.34,1.2,.64,1)" });
+    } else if (band && ul.animate){
       var tx = +ul.dataset.x, tw = +ul.dataset.w, R = tx > band.x, mid = R ? { x: band.x, w: tx + tw - band.x } : { x: tx, w: band.x + band.w - tx };
       ul.animate([{ transform: "translateX(" + band.x + "px)", width: band.w + "px", easing: "cubic-bezier(.4,0,.2,1)" }, { transform: "translateX(" + mid.x + "px)", width: mid.w + "px", offset: .4, easing: "cubic-bezier(.34,1.2,.64,1)" }, { transform: "translateX(" + tx + "px)", width: tw + "px" }], { duration: 500 });
       var sh = document.createElement("i"); sh.className = "menu-shine"; ul.appendChild(sh);
@@ -659,8 +661,8 @@
   function obLoad(){
     if (window.OBView) return Promise.resolve();
     return OB_LOAD || (OB_LOAD = new Promise(function(ok, no){
-      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = ROOT + "assets/onboard.css?v=20261215c"; document.head.appendChild(l);
-      var sc = document.createElement("script"); sc.src = ROOT + "assets/onboard.js?v=20261215d"; sc.onload = function(){ ok(); }; sc.onerror = function(){ OB_LOAD = null; no(); }; document.head.appendChild(sc);
+      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = ROOT + "assets/onboard.css?v=20261215d"; document.head.appendChild(l);
+      var sc = document.createElement("script"); sc.src = ROOT + "assets/onboard.js?v=20261215e"; sc.onload = function(){ ok(); }; sc.onerror = function(){ OB_LOAD = null; no(); }; document.head.appendChild(sc);
     }).then(function(){
       OBView.init({ root: ROOT, isAdm: isAdm, org: function(){ return PV ? (PV.org || "") : (SES && SES.o) || ""; }, reduce: REDUCE, menuUrl: menuUrl, toast: toast, key: function(){ return PV ? PV.key : (SES && SES.k) || ""; },   /* ④ 사진 열기 */
         getJson: PV ? function(u){ return /onboarding\.enc/.test(u) ? Promise.resolve({ pv: 1 }) : getJson(u); } : getJson,
@@ -1293,7 +1295,7 @@
     didRestore = false;
     document.title = TAB_TITLE;
     document.body.classList.toggle("r-page", !r.v && !!r.r);
-    heroGo(r, restoreNext || r.ob ? "still" : "");   /* #140 · #159 배너 머리 · 메뉴 이동 전환 · #374 ② 온보딩북은 배너 · 메뉴 줄 · #app 따라 움직임 없음 */
+    if (!(OBN && OBN.dir === "in")) heroGo(r, restoreNext || r.ob || OBN ? "still" : "");   /* #392 들어가는 동안 배너는 그대로(한 덩어리로 올라감) */   /* #140 · #159 배너 머리 · 메뉴 이동 전환 · #374 ② 온보딩북은 배너 · 메뉴 줄 · #app 따라 움직임 없음 */
     /* 11-23 사용자: 메뉴를 누르는 순간 '뚝' 끊김 — 배너 · 밑줄 움직임을 먼저 시작하고(이번 프레임), 무거운 목록 그리기는 다음 작업에서.
        목록이 나타나는 시각은 누른 순간 기준 그대로(revealAbs) */
     if (split){
@@ -1326,10 +1328,11 @@
   function menuKey(r){ return r.r ? "research" : r.ob ? "onboarding" : (r.m || "all"); }
   function mvK(){ return innerWidth <= 900 ? .5 : 1; }
   /* #359 ⑳ 새 메뉴 화면 카드: 왼쪽 위부터 50ms씩 · 아래 26px · rotateX 22° · 0.96배 → 제자리(0.56초) · 처음 12장만 */
-  function cardsIn(delay){
+  function cardsIn(delay, step){
     if (REDUCE || !document.body.animate) return;
+    step = step || 50;
     [].slice.call($("app").querySelectorAll(".card")).filter(function(c){ var b = c.getBoundingClientRect(); return b.width && b.top < innerHeight; }).slice(0, 12).forEach(function(c, i){
-      c.animate([{ transform: "perspective(900px) translateY(26px) rotateX(22deg) scale(.96)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 560, delay: (delay || 0) + i * 50, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
+      c.animate([{ transform: "perspective(900px) translateY(26px) rotateX(22deg) scale(.96)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 560, delay: (delay || 0) + i * step, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
     });
   }
   var CARDS = null, OBIN = 0;
@@ -1365,6 +1368,101 @@
     if (g.v >= 520 && Math.abs(g.pos - B) < 0.5 && (Math.abs(B - real) < 0.5 || now - g.t0 > 1400)){ bar.style.transform = ""; bar.style.transitionProperty = ""; if (g.hold) document.body.classList.remove("ob-hold"); BG = null; return false; }
     bar.style.transform = "translateY(" + (g.pos - real).toFixed(2) + "px)";
     return true;
+  }
+  /* #392 메뉴 ↔ 온보딩북 = 한 번에 한 화면(두 화면이 동시에 반투명인 순간 0) · 배너 + 메뉴 줄은 한 덩어리 · 온보딩북은 메뉴 줄이 맨 위에 닿은 뒤에만
+     들어갈 때 0~220 지금 화면 나감(아래 12px · 투명) → 220~720 배너 + 메뉴 줄 같이 위로 → 720~1300 온보딩북(왼쪽 칸 왼 24px · 쪽 아래 40px · 14°)
+     나올 때 0~240 온보딩북 나감 → 240~740 배너 + 메뉴 줄 같이 아래로 → 740~ 새 화면 카드 40ms씩 · 배너가 안 보이면(스크롤) 배너 움직임은 건너뜀
+     움직이는 중 또 누르면 지금 자리에서 이어 감(처음으로 튀지 않음). PC만(휴대폰 · 동작 줄이기는 그대로) */
+  var OBN = null, EZN = bez(.16, 1, .3, 1), ULS = false;
+  function obNavOk(){ return !REDUCE && !!document.body.animate && innerWidth > 900; }
+  function hbEls(){ return [HERO, document.querySelector(".bar")].filter(Boolean); }
+  function hbSet(y){
+    hbEls().forEach(function(el){
+      if (el.getAnimations) el.getAnimations().forEach(function(a){ if (!(window.CSSTransition && a instanceof CSSTransition) || a.transitionProperty === "transform") a.cancel(); });
+      el.style.transitionProperty = y == null ? "" : "background-color, box-shadow, border-color, opacity";
+      el.style.transform = y == null ? "" : "translateY(" + y.toFixed(2) + "px)";
+    });
+  }
+  function heroH(){ return HERO && getComputedStyle(HERO).display !== "none" ? HERO.offsetHeight : (OBN && OBN.H) || 0; }
+  function obNav(to, from, y0){
+    var now = performance.now(), prev = OBN, cur = prev ? prev.y : null;
+    if (prev && prev.dir === "in" && to.ob) return;   /* 들어가는 중 같은 곳 */
+    if (prev && prev.dir === "out" && !to.ob && !prev.done.route){ drawMenu(menuKey(to)); return; }   /* 나가는 중 다른 메뉴: 그대로 이어서(곧 새 주소로 그림) */
+    if (prev){ cancelAnimationFrame(prev.raf); if (prev.ghost) gone(prev.ghost, 0); }
+    BG = null;
+    var dir = to.ob ? "in" : "out";
+    var g = OBN = { dir: dir, t0: now, raf: 0, H: 0, y: 0, done: {} };
+    ULS = true; if (dir === "in") drawMenu("onboarding");   /* ④ 밑줄은 누르는 순간 출발 */
+    if (dir === "in"){
+      var Hh = HERO ? HERO.offsetHeight : 0; g.H = Hh || (prev && prev.H) || 0;
+      if (prev && prev.dir === "out" && prev.done.route){   /* 나오다가 다시 들어감: 지금 자리에서 위로 */
+        g.s = cur; g.skipOut = true; g.y = cur;
+      } else if (prev && prev.dir === "out"){   /* 온보딩북이 아직 나가는 중: 그대로 다시 보이기 */
+        g.s = -g.H; g.skipOut = true; g.skipBan = true; g.y = -g.H; g.back = true;
+      } else {
+        g.skipBan = y0 >= Hh - 1; g.s = g.skipBan ? -Hh : -Math.min(y0, Hh); g.y = g.s;
+        var app = $("app");
+        if (app.firstChild){ var gq = ghostMove(app); gq.style.zIndex = "5"; g.ghost = gq;
+          g.ga = gq.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(12px)" }], { duration: 220, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }); gone(gq, 600); }
+      }
+      if (!g.back){
+        document.body.classList.add("ob-wait");
+        if (!g.skipBan){ document.body.classList.add("ob-hold"); }
+        if (window.OBView && OBView.noIntro) OBView.noIntro();
+        if (g.skipBan) document.body.classList.add("ob-skipban");   /* 배너가 안 보이던 자리: 배너는 숨긴 채 맨 위로 — 한 프레임도 안 보이게 */
+        window.scrollTo(0, 0); if (!g.skipBan) hbSet(g.s);
+        if (from !== "ob"){ g.wait = true; requestAnimationFrame(function(){ setTimeout(function(){ if (OBN === g){ route(); g.wait = false; } }, 0); }); }   /* 무거운 그리기는 다음 차례로 — 밑줄 · 지금 화면 나감이 누른 순간 시작 */
+      } else { drawMenu("onboarding"); var ov0 = $("obView"); if (ov0){ g.op = +getComputedStyle(ov0).opacity; ov0.getAnimations().forEach(function(a){ a.cancel(); }); ov0.style.opacity = g.op; } }
+      document.body.classList.remove("ob-navout");
+    } else {
+      g.H = (prev && prev.H) || (HERO ? (function(){ var d0 = getComputedStyle(HERO).display; return d0 === "none" ? 0 : HERO.offsetHeight; })() : 0);
+      g.inRoute = !!prev && ((prev.dir === "in" && !prev.done.reveal) || (prev.dir === "out" && prev.done.route));   /* 들어가다가 온보딩북이 보이기 전에 다시 나옴 · 나오는 중 다른 메뉴 */
+      if (g.inRoute) drawMenu(menuKey(to));
+      if (g.inRoute){ g.s = cur == null ? 0 : cur; g.y = g.s; }
+      else { g.s = null; drawMenu(menuKey(to)); var ov = $("obView"); if (ov){ ov.getAnimations().forEach(function(a){ a.cancel(); }); g.fa = ov.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(12px)" }], { duration: 220, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }); } }   /* 240에 새 화면 — 20ms 여유(한 프레임도 겹치지 않게) */
+    }
+    ULS = false;
+    g.raf = requestAnimationFrame(function f(){ if (OBN !== g) return; if (obNavStep(g)) g.raf = requestAnimationFrame(f); else if (OBN === g) OBN = null; });
+  }
+  function obNavStep(g){
+    var t = performance.now() - g.t0;
+    if (g.dir === "in"){
+      if (g.back){ obReveal(g, true); return false; }
+      if (g.wait || (g.ga && g.ga.playState !== "finished" && g.ga.playState !== "idle")){ g.t1 = null; return true; }   /* 지금 화면이 다 나간 뒤에만(무거운 그리기로 늦게 시작해도) */
+      if (g.t1 == null) g.t1 = g.skipOut ? 0 : Math.max(220, t);
+      var t1 = g.t1, t2 = g.skipBan ? t1 : t1 + 500;
+      if (!g.skipBan && t < t2){ var k = Math.max(0, t - t1) / 500; g.y = g.s + (-g.H - g.s) * EZN(k); hbSet(g.y); return true; }
+      if (!g.done.reveal){ g.done.reveal = true; g.y = -g.H; document.body.classList.remove("ob-hold", "ob-skipban"); hbSet(null); obReveal(g); }
+      return t < t2 + 600;
+    }
+    /* 나올 때 */
+    var r0 = g.inRoute ? 0 : 240;
+    if (t < r0 || (!g.done.route && g.fa && g.fa.playState === "running")) return true;   /* 온보딩북이 다 나간 뒤에만 */
+    if (!g.done.route && g.fa && g.rt == null) g.rt = t;
+    if (g.rt != null) r0 = Math.max(r0, g.rt);
+    if (!g.done.route){
+      g.done.route = true;
+      var app = $("app"); document.body.classList.add("ob-navout");
+      document.body.classList.add("ob-wait"); route(); document.body.classList.remove("ob-hold");   /* 나가는 온보딩북이 다시 보이지 않게(ob-wait는 끝에 뺌) */
+      g.H = HERO && getComputedStyle(HERO).display !== "none" ? HERO.offsetHeight : 0;
+      if (g.s == null) g.s = -g.H;
+      g.y = g.s; hbSet(g.y); window.scrollTo(0, 0);
+    }
+    var k2 = Math.min(1, (t - r0) / 500);
+    if (k2 < 1){ g.y = g.s + (0 - g.s) * EZN(k2); hbSet(g.y); return true; }
+    if (!g.done.cards){ g.done.cards = true; g.y = 0; hbSet(null); document.body.classList.remove("ob-navout", "ob-wait"); cardsIn(0, 40); }
+    return false;
+  }
+  function obReveal(g, back){
+    document.body.classList.remove("ob-wait");
+    var ov = $("obView"); if (!ov || !ov.animate) return;
+    if (back){ var o0 = g.op != null ? g.op : 0; ov.style.opacity = ""; ov.animate([{ opacity: o0, transform: "translateY(" + (12 * (1 - o0)).toFixed(1) + "px)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: "cubic-bezier(.16,1,.3,1)" }); return; }
+    var side = ov.querySelector(".ob-side"), vp = ov.querySelector(".ob-vp"), info = ov.querySelector(".ob-info"), rail = ov.querySelector(".ob-rail"), mp = ov.querySelector(".ob-mp");
+    var o = { duration: 580, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" };
+    if (!side && !vp){ ov.animate([{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }], o); return; }
+    if (side) side.animate([{ transform: "translateX(-24px)", opacity: 0 }, { transform: "none", opacity: 1 }], o);
+    if (vp) vp.animate([{ transform: "perspective(1400px) translateY(40px) rotateX(14deg)", opacity: 0 }, { transform: "none", opacity: 1 }], o);
+    [info, rail, mp].forEach(function(el){ if (el) el.animate([{ transform: "translateY(16px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 580, delay: 60, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" }); });
   }
   /* #374 ③ 온보딩북으로 들어갈 때는 #obView 자기 자신만 방향 넘김(옆 칸 · 쪽 차례 등장은 그 위에 그대로) — 처음엔 온보딩북 파일을 받은 뒤 */
   function obIn(){ var ov = $("obView"); if (!OBIN || !ov) return; var od = OBIN; OBIN = 0; if (ov.animate && !REDUCE) ov.animate([{ transform: "translateX(" + (60 * od * mvK()) + "px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 520, easing: "cubic-bezier(.16,1,.3,1)" }); }
@@ -1404,6 +1502,7 @@
     if (lcard && parse().v){ lecOpen(a, y0, fromUrl); return; }
     /* #177 스크롤을 내린 채 다른 메뉴(목록)로 갈 때: 같은 화면에서 맨 위로 700ms 미끄러지며 보던 목록은 0~250 옅어지며 8px 아래로, 새 목록은 600~ 라인 리빌 */
     var to = parse(), mDir = menuIdx(menuKey(to)) >= menuIdx(mFrom) ? 1 : -1, mMove = !to.v && from !== "video" && menuKey(to) !== mFrom, glide = !to.ob && !REDUCE && y0 > 2 && !restoreNext && (from === "list" || from === "research") && !to.v;
+    if (!to.v && !restoreNext && obNavOk() && (OBN || (to.ob && (from === "list" || from === "research")) || (from === "ob" && !to.ob))){ obNav(to, OBN ? (OBN.dir === "in" ? "ob" : "list") : from, y0); return; }   /* #392 */
     if (!to.v && from !== "video" && !restoreNext) barGlide(barA, !!to.ob);   /* #375 메뉴 줄 = 한 곡선 */
     var oldNodes = glide ? listLeave() : null;
     if (glide) glideAt = Date.now() + 600;

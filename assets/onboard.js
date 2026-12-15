@@ -529,7 +529,7 @@
       '<div class="ob-psw"><button type="button" class="ob-psel" data-obpsel aria-haspopup="listbox" aria-expanded="false"><span class="pi">' + svg(TEAM_IC, 18, 2.2) + '</span><span class="pn">' + esc(ct.name || "파트") + '</span><span class="cv">' + svg('<path d="M6 9l6 6 6-6"/>', 16, 2.6) + '</span></button></div>' +
       '<label class="ob-srch">' + svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>', 18, 2.3) + '<input type="search" id="obQ" placeholder="업무 검색" autocomplete="off" value="' + esc(ST.q) + '" aria-label="업무 검색"></label>' +
       '<div class="ob-cnt" id="obCnt">업무 ' + nDocs + '개</div></div><div class="ob-scroll"><nav class="ob-tree" id="obTree" aria-label="업무"></nav></div></aside>';
-    var intro = INTRO && !rm(); INTRO = false;
+    var intro = INTRO && !rm() && !NOINTRO; INTRO = false; NOINTRO = false;
     box.classList.remove("ob-intro", "ob-mintro"); void box.offsetWidth;
     var mpage = mobile() && box.classList.contains("ob-m-page");
     if (intro) box.classList.add(mpage ? "ob-mintro" : "ob-intro");
@@ -917,5 +917,6 @@
     b.classList.add("leave"); d.body.appendChild(b);
     setTimeout(function () { b.remove(); }, 300);
   }
-  w.OBView = { init: function (hooks) { H = hooks; }, render: render, leave: leave, reset: function () { DATA = null; }, _st: ST };
+  var NOINTRO = false;   /* #392 메뉴에서 들어올 때는 index.html이 왼쪽 칸 · 쪽을 한 번에 들임 */
+  w.OBView = { noIntro: function () { NOINTRO = true; }, init: function (hooks) { H = hooks; }, render: render, leave: leave, reset: function () { DATA = null; }, _st: ST };
 })(window);

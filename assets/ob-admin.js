@@ -57,6 +57,9 @@
     return hit;
   }
   /* #348 ③ 김문주 대표: 소속과 상관없이 9개 파트 모두 보기(보기만) */
+  /* 사용자 12-15 10:35 '일시적으로 영업개발파트 인원은 모든 파트 업무를 고칠 수 있게' — 끝낼 때 SALES_ALL = false (창구 v61 OB_SALES_ALL도 같이) */
+  var SALES_ALL = true;
+  function wide() { return master() || (SALES_ALL && orgTeam((H.who() || {}).org) === "영업개발파트"); }
   function isCeo() { var who = H.who() || {}; return !master() && who.name === "김문주"; }
   function myTeam() { var n = orgTeam((H.who() || {}).org); if (!n) return null; return M.teams.filter(function (t) { return orgTeam(t.name) === n; })[0] || null; }
   function stamp(iso) { if (!iso) return "—"; var t = new Date(iso); if (isNaN(t)) return "—"; var p = function (n) { return ("0" + n).slice(-2); }; return p(t.getMonth() + 1) + "." + p(t.getDate()) + " " + p(t.getHours()) + ":" + p(t.getMinutes()); }
@@ -347,7 +350,7 @@
   /* 업무는 파트마다 따로(사용자 12-14 15:15 ~ 15:22 '각 팀마다 고유의 업무 · 관리자 페이지는 내 소속 파트만') — 업무 주인 파트 = g.team, 없으면(예전 것) 안의 세부 업무 파트 */
   function groupTeam(g) { if (!g) return ""; if (g.team) return g.team; var x = M.docs.filter(function (z) { return z.gid === g.id; })[0]; return x ? x.team : ""; }
   /* 주인 파트가 남아 있지 않은 예전 빈 업무는 소희수 프로에게만(지우거나 세부 업무를 넣으면 그 파트 것) — 새 업무는 만든 파트를 늘 기억 */
-  function groupsFor(team) { var boss = master(); return M.groups.filter(function (g) { var t = groupTeam(g); return t ? t === team : boss; }); }
+  function groupsFor(team) { var boss = wide(); return M.groups.filter(function (g) { var t = groupTeam(g); return t ? t === team : boss; }); }
   function place(doc, gid, n) {
     var gg = groupOf(gid); if (gg && !gg.team && doc.team) gg.team = doc.team;
     var oldG = doc.gid, list = docsIn(gid, doc), moved = [];
@@ -585,13 +588,14 @@
       /* #368 ① 일반 관리자: 내 파트 카드(업무 0개여도 늘) · #377 ① 그 아래 '다른 파트 — 보기만 해요' + 나머지 파트 카드(보기만 · 접힌 채 시작) */
       var allM = M.docs.filter(function (x) { return x.team === mine.id; }), op = openSet(), others = sorted(M.teams).filter(function (t) { return t.id !== mine.id; });
       if (op[mine.id] === undefined) op[mine.id] = true;
-      scope = '<span class="ob-me">' + svg(IC.team, 15, 2.3) + esc(mine.name) + '</span><span class="ob-me-sub">모든 파트 업무를 볼 수 있어요 · 고치는 건 내 파트만 돼요.</span>';
+      var wd = wide();
+      scope = '<span class="ob-me">' + svg(IC.team, 15, 2.3) + esc(mine.name) + '</span><span class="ob-me-sub">' + (wd ? '지금은 모든 파트 업무를 고칠 수 있어요(영업개발파트 임시).' : '모든 파트 업무를 볼 수 있어요 · 고치는 건 내 파트만 돼요.') + '</span>';
       ST.none = !M.docs.length;
       cntTxt = '파트 ' + M.teams.length + '개 · 세부 업무 ' + M.docs.length + '개';
       var mc = teamCard(mine, q, !!op[mine.id], false, false), oh = 0;
-      var oc = others.map(function (t) { var c = teamCard(t, q, !!op[t.id], true, false); oh += c.n; return c.h; }).join("");
+      var oc = others.map(function (t) { var c = teamCard(t, q, !!op[t.id], !wd, false); oh += c.n; return c.h; }).join("");
       body = q && !mc.n && !oh ? '<div class="oa-empty"><b>찾는 업무가 없어요</b><span>다른 단어로 검색해 보세요.</span><button type="button" class="ob-btn ob-b2" data-oa="qclr">검색어 지우기</button></div>'
-        : mc.h + (oc ? '<p class="oa-oth">다른 파트 — 보기만 해요</p>' + oc : '');
+        : mc.h + (oc ? '<p class="oa-oth">' + (wd ? '다른 파트' : '다른 파트 — 보기만 해요') + '</p>' + oc : '');
     }
     var focusQ = d.activeElement && d.activeElement.id === "oaQ", selS = focusQ ? d.activeElement.selectionStart : 0;
     V.innerHTML = '<div class="oa" id="obAdm"><div class="oa-hd"><div class="oa-ht"><div class="oa-tt"><h1 class="k-h1">온보딩북</h1><span class="ob-chip ob-test">테스트 중 · 관리자만</span>' +
@@ -670,13 +674,13 @@
   function edLoad() {
     if (w.OBEdit) return Promise.resolve();
     return EDL || (EDL = new Promise(function (ok, no) {
-      ["assets/onboard.css?v=20261215c", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
+      ["assets/onboard.css?v=20261215d", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
       var sc = d.createElement("script"); sc.src = "assets/ob-edit.js?v=" + SELF_V; sc.onload = ok; sc.onerror = function () { EDL = null; no(new Error("load")); }; d.head.appendChild(sc);
     }));
   }
   function edApi() {
     return { get M() { return M; }, H: H, save: save, remoteDoc: remoteDoc, body: body, touch: touch, status: status, isDirty: isDirty, isLive: isLive, publishDoc: publishDoc, publishDocs: publishDocs, pushShape: pushShape, pushTitle: pushTitle, setOff: setOff, forget: forget, forgetGroup: function (id) { GONE["g:" + id] = 1; }, revert: revert, visBtn: visBtn, ro: function () { return !!ST.ro; }, teamOf: teamOf, groupOf: groupOf, docsIn: docsIn, place: place, sorted: sorted, groupsFor: groupsFor, groupTeam: groupTeam, master: master, when: when,
-      ownerField: ownerField, ownerWire: ownerWire, telFix: telFix, myTeam: function () { return ensureMyTeam() && myTeam(); }, uid: uid, now: now, me: me, partOf: partOf,
+      ownerField: ownerField, ownerWire: ownerWire, telFix: telFix, myTeam: function () { return ensureMyTeam() && myTeam(); }, wide: wide, uid: uid, now: now, me: me, partOf: partOf,
       keepOrig: keepOrig, imgFetch: function (path) { return H.repoRead ? H.repoRead(path).then(function (f) { if (!f) throw new Error("noimg"); return JSON.parse(f.text); }) : Promise.reject(new Error("norepo")); }, people: people, peopleNow: function () { return PEOPLE; }, roster: roster, partHtml: partHtml, isShut: isShut, setShut: setShut, RANKS: RANKS,
       back: function (flash) { ST.flash = flash || ""; draw(); if (!flash) w.scrollTo(0, 0); refresh().then(function () { if (V && !V.hidden && !(w.OBEdit && w.OBEdit.isOpen()) && !d.querySelector("#modalBox .oa-mw")) draw(); }); },
       pvOver: function (o) { PVOVER = o || null; }, pageRev: function () { return (R && R.pageRev) || ""; }, draftPull: draftPull, draftPut: draftPut, draftDel: draftDel, draftRetry: draftRetry, lockOp: lockOp, drMeta: function (id) { return DR[id] || null; }, drSt: function () { return DRS.st; }, drOn: drOk, tourReady: function () { return tourRemote(); },

@@ -475,3 +475,8 @@ body .ob-tth{font-weight:800 !important}
 @keyframes obPrmUpIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 [data-theme="dark"] .ob-prm:not(.sheet){border-color:#2A3150;box-shadow:0 22px 44px -18px rgba(0,0,0,.7)}
 [data-theme="dark"] .ob-prm .tl{border-color:#2A3150}
+
+/* #392 메뉴 ↔ 온보딩북: 배너 + 메뉴 줄이 맨 위에 닿기 전에는 온보딩북을 그리지 않음 · 나올 때 새 화면은 배너가 내려온 뒤 */
+body.ob-wait #obView{visibility:hidden}
+body.ob-skipban .hero{display:none}
+body.ob-navout #app,body.ob-navout .foot{visibility:hidden}
