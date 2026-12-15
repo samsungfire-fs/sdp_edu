@@ -63,7 +63,7 @@
     all.forEach(function (x) { if (x && x.id !== doc.id && x.gid === doc.gid && !x.off && x.pages && x.pages.length && ((x.no || 0) < me || ((x.no || 0) === me && String(x.id) < String(doc.id)))) n++; });
     return n;
   }
-  function docNo(g, doc, all) { var nm = String(g && g.name || "OB").replace(/[^0-9A-Za-z가-힣]/g, ""), n = pubNo(doc, all); return "OB-" + (nm.slice(0, 2) || "OB") + "-" + (n ? ("0" + n).slice(-2) : "—"); }
+  function docNo(g, doc, all) { var nm = String(g && (g.code || g.name) || "OB").replace(/[^0-9A-Za-z가-힣]/g, ""), n = pubNo(doc, all); return "OB-" + (nm.slice(0, 2) || "OB") + "-" + (n ? ("0" + n).slice(-2) : "—"); }
   function day(s) { if (!s) return "—"; var m = String(s).match(/(\d{4})-(\d\d)-(\d\d)/); return m ? m[1] + "." + m[2] + "." + m[3] : String(s); }
   function nn(n) { return ("0" + (n || 1)).slice(-2); }
   /* 담당자 = 이름 + 내선(#317): 이름은 굵게, ' · 내선 1234'는 보통 굵기 · 흐린 글자. 내선이 비면 이름만 */
@@ -75,7 +75,7 @@
   }
   function ownerHtml(doc, cls) {
     var os = owners(doc);
-    if (!os.length) return cls === "ext" ? '<span class="onm">—</span>' : "—";
+    if (!os.length) return "";   /* #399 담당자가 없으면 값은 빈칸(이름표만) */
     return os.map(function (o) {
       var nm = esc(o.name) + (o.rank ? " " + esc(o.rank) : ""), tel = o.tel ? esc(o.tel) : o.ext ? "내선 " + esc(o.ext) : "";
       if (cls === "ext") return '<span class="ob-ow"><span class="onm">' + nm + '</span>' + (tel ? '<span class="ext tl">' + tel + '</span>' : "") + '</span>';   /* 담당 카드: PC는 두 줄, 휴대폰은 한 줄(CSS) */
@@ -118,7 +118,7 @@
   var IMGURL = {}, IMGP = {};
   function imgHtml(m) {
     var u = m.src || IMGURL[m.id] || "";
-    return '<div class="ob-img' + (m.wrap === "over" ? ' over' : '') + '" data-img="' + esc(m.id || "") + '" style="left:' + (+m.x || 0) + 'px;top:' + (+m.y || 0) + 'px;width:' + (+m.w || 100) + 'px;height:' + (+m.h || 100) + 'px;z-index:' + (2 + (m.z || 0)) + '">' +
+    return '<div class="ob-img' + (m.wrap === "over" ? ' over' : '') + (m.rd ? ' rd' : '') + '" data-img="' + esc(m.id || "") + '" style="left:' + (+m.x || 0) + 'px;top:' + (+m.y || 0) + 'px;width:' + (+m.w || 100) + 'px;height:' + (+m.h || 100) + 'px;z-index:' + (2 + (m.z || 0)) + '">' +
       (u || m.f ? '<img' + (u ? ' src="' + esc(u) + '"' : '') + (m.f ? ' data-obf="' + esc(m.f) + '"' : '') + ' alt="" draggable="false">' : '') + '</div>';
   }
   function b64e(u) { var s = "", i; for (i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }

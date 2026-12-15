@@ -51,9 +51,10 @@ body .ob-page .ob-n, body .ob-page .ob-h .ob-n, body .ob-page th .ob-n{font-weig
 .ob-flow::after{content:"";display:block;clear:both}
 .ob-h{font-size:var(--ob-title);line-height:1.45;margin:0 0 10px}
 .ob-p{font-size:var(--ob-body);line-height:1.85;margin:0 0 12px;min-height:1.85em}
-.ob-ul,.ob-ol{font-size:var(--ob-body);line-height:1.85;margin:0 0 12px;padding-left:22.7px}
-.ob-ul li,.ob-ol li{margin:0 0 6px}
-.ob-ul ul,.ob-ol ol,.ob-ul ol,.ob-ol ul{margin:6px 0 0;padding-left:22.7px}
+.ob-ul,.ob-ol{font-size:var(--ob-body);line-height:1.6;margin:0 0 12px;padding-left:22.7px}   /* #400 ② 목록 행간 1.85 → 1.6 · 항목 사이 6 → 3px */
+.ob-ul li,.ob-ol li{margin:0 0 3px}
+.ob-ul ul,.ob-ol ol,.ob-ul ol,.ob-ol ul{margin:3px 0 4px;padding-left:22.7px}
+.ob-ul li li,.ob-ol li li,.ob-ul ol li,.ob-ol ul li{margin:0 0 1px}
 .ob-ul{list-style:disc}.ob-ul ul{list-style:circle}.ob-ul ul ul{list-style:square}
 .ob-ol{list-style:decimal}.ob-ol ol{list-style:lower-alpha}.ob-ol ol ol{list-style:lower-roman}
 .ob-tbl{width:100%;border-collapse:collapse;font-size:var(--ob-body);line-height:1.6;margin:8px 0 14px;table-layout:fixed}
@@ -84,6 +85,7 @@ body .ob-page .ob-n, body .ob-page .ob-h .ob-n, body .ob-page th .ob-n{font-weig
 /* 사진: 쪽에 떠 있는 층(쪽 안 좌표) · 글 흐름은 보이지 않는 자리 잡기 상자(.ob-shim)로 */
 .ob-img{position:absolute;border-radius:2px;overflow:hidden;background:#F4F6FB;box-shadow:0 0 0 1px #E3E6EE}
 .ob-img img{display:block;width:100%;height:100%;object-fit:cover}
+.ob-img.rd{border-radius:6px}   /* #399 인사총무파트 화면 사진 = 모서리 6 · 테두리 1px #E3E6EE */
 .ob-shim{visibility:hidden;pointer-events:none}
 
 /* ===== 자료실 보기 화면 ===== */

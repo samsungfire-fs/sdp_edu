@@ -466,6 +466,7 @@ body.oe-thdrag,body.oe-thdrag *{cursor:grabbing !important;user-select:none}
 .oe-ps .ob-img:hover{box-shadow:0 0 0 calc(1.5px * var(--ik,1)) rgba(0,60,220,.45)}
 .oe-ps .ob-img.oe-on{overflow:visible;box-shadow:0 0 0 calc(2px * var(--ik,1)) #003CDC}
 .oe-ps .ob-img.oe-on img{border-radius:2px}
+.oe-ps .ob-img.rd.oe-on img{border-radius:6px}   /* #399 */
 .oe-ps .ob-img.oe-drag{opacity:.92}
 .oe-ih{position:absolute;width:calc(14px * var(--ik,1));height:calc(14px * var(--ik,1));margin:calc(-7px * var(--ik,1));border-radius:50%;background:#fff;box-shadow:0 0 0 calc(2px * var(--ik,1)) #003CDC,0 2px 6px rgba(0,0,0,.25);z-index:2;animation:oeSv .16s cubic-bezier(.23,1,.32,1) both}
 .oe-ih.nw{left:0;top:0;cursor:nwse-resize}.oe-ih.ne{left:100%;top:0;cursor:nesw-resize}.oe-ih.sw{left:0;top:100%;cursor:nesw-resize}.oe-ih.se{left:100%;top:100%;cursor:nwse-resize}

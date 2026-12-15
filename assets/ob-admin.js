@@ -328,13 +328,16 @@
   w.addEventListener("pagehide", function () { DRS.unloading = true; });
   /* ---------- #398 같은 파트 실시간 — 창구 '바뀜 번호'를 보이는 동안 1초마다(가벼운 요청) · 바뀌었을 때만 내용 받기 ·
      탭이 안 보이면 멈춤 · 여러 탭은 BroadcastChannel로 나눠 줌 · 창구가 늦으면 2초 → 5초로 늘렸다 다시 줄임 ---------- */
-  var RT = { v: -1, t: 0, ms: 1000, on: false, busy: false, dead: false, cid: Math.random().toString(36).slice(2, 10), locks: {}, bc: null };
+  var RT = { v: -1, t: 0, ms: 1000, act: Date.now(), on: false, busy: false, dead: false, cid: Math.random().toString(36).slice(2, 10), locks: {}, bc: null };
   function rtLive() { return !!(V && M && drOk() && /^#\/onboarding/.test(location.hash || "") && (!V.hidden || (w.OBEdit && w.OBEdit.isOpen()))); }
   function rtStart() {
     if (RT.on) return; RT.on = true;
     try { RT.bc = new BroadcastChannel("ob-rt"); RT.bc.onmessage = function (e) { if (e.data && e.data.ev && d.visibilityState !== "visible") rtApply(e.data.ev); }; } catch (e) {}
     d.addEventListener("visibilitychange", function () { if (d.visibilityState === "visible") { clearTimeout(RT.t); RT.t = setTimeout(rtTick, 50); } });
     w.addEventListener("hashchange", function () { clearTimeout(RT.t); RT.t = setTimeout(rtTick, 300); });
+    var wake = function () { var was = Date.now() - RT.act > 300000; RT.act = Date.now(); if (was && !RT.busy) { clearTimeout(RT.t); RT.t = setTimeout(rtTick, 50); } };
+    ["pointerdown", "keydown", "wheel", "touchstart"].forEach(function (k) { d.addEventListener(k, wake, true); });
+    var mmT = 0; d.addEventListener("mousemove", function () { var t = Date.now(); if (t - mmT > 2000) { mmT = t; wake(); } }, true);
     rtTick();
   }
   function rtLocks(lk) { RT.locks = {}; var t = Date.now(); Object.keys(lk || {}).forEach(function (id) { var o = lk[id]; if (!o.mine) RT.locks[id] = { by: o.by, until: t + (o.left || 90000) }; }); }
@@ -342,7 +345,7 @@
     clearTimeout(RT.t);
     if (!RT.on || d.visibilityState !== "visible" || !rtLive()) return;   /* 안 보이면 멈춤 — 돌아오면 바로 한 번 */
     if (RT.busy) return; RT.busy = true;
-    var t0 = Date.now(), first = RT.v < 0, call = RT.dead ? H.gate("obDraftList") : first ? H.gate("obDraftList") : H.gate("obPing", { since: RT.v });
+    var t0 = Date.now(), first = RT.v < 0, wt = w.OBEdit && w.OBEdit.isOpen() && w.OBEdit.isRo && w.OBEdit.isRo() ? w.OBEdit.curId() : "", call = RT.dead ? H.gate("obDraftList") : first ? H.gate("obDraftList") : H.gate("obPing", { since: RT.v, watch: wt });
     call.then(function (r) {
       RT.busy = false;
       if (r && r.ok && (first || RT.dead)) {
@@ -352,13 +355,18 @@
       } else if (r && r.ok && r.v === undefined) { RT.dead = true;
       } else if (r && r.ok) {
         if (r.gap) { RT.v = -1; }
-        else { var ev = r.ev || []; RT.v = r.v; if (ev.length) { rtApply(ev); try { if (RT.bc) RT.bc.postMessage({ ev: ev }); } catch (e) {} } }
+        else { var ev = r.ev || []; RT.v = r.v; if (ev.length) { (r.dr ? rtDr(r.dr) : Promise.resolve([])).then(function (pre) { rtApply(ev, pre); }); try { if (RT.bc) RT.bc.postMessage({ ev: ev }); } catch (e) {} } }
       } else if (r && r.error === "unknown") RT.dead = true;
-      var dt = Date.now() - t0; RT.ms = RT.dead ? 5000 : !r || !r.ok ? Math.min(5000, Math.max(2000, RT.ms * 2)) : dt > 6000 ? 5000 : Math.max(150, 1000 - dt);   /* 창구 한 번 왕복이 2~3초라 1초 간격 = 받자마자 다음(한 번에 하나만) · 6초 넘게 걸리면 5초로 */
+      var dt = Date.now() - t0, idle = Date.now() - RT.act > 300000;
+      RT.ms = RT.dead ? 5000 : !r || !r.ok ? Math.min(5000, Math.max(2000, RT.ms * 2)) : idle ? 15000 : dt > 6000 ? 5000 : Math.max(150, 1000 - dt);   /* 5분 동안 안 만진 화면 = 15초에 한 번(돌아오면 바로) */   /* 창구 한 번 왕복이 2~3초라 1초 간격 = 받자마자 다음(한 번에 하나만) · 6초 넘게 걸리면 5초로 */
       RT.t = setTimeout(rtTick, RT.ms);
     }, function () { RT.busy = false; RT.ms = Math.min(5000, Math.max(2000, RT.ms * 2)); RT.t = setTimeout(rtTick, RT.ms); });
   }
-  function rtApply(ev) {
+  function rtDr(z) {   /* v63 보고 있는 세부 업무의 글이 확인 답에 같이 옴 — 한 번 덜 왕복 */
+    DR[z.id] = { id: z.id, team: z.team, by: z.by, at: z.at, base: z.base, eds: z.eds, mine: z.mine };
+    return SC.box.open(JSON.parse(z.data), H.key()).then(function (o) { return applyDraft(z, o) ? [z.id] : []; }, function () { return []; });
+  }
+  function rtApply(ev, pre) {
     var pulls = {}, freed = [], up = [], shape = false, t = Date.now();
     ev.forEach(function (e) {
       if (e.c && e.c === RT.cid) return;   /* 내 화면이 보낸 것 */
@@ -372,11 +380,26 @@
     var ids = Object.keys(pulls), open = w.OBEdit && w.OBEdit.isOpen(), cur = open && w.OBEdit.curId ? w.OBEdit.curId() : "";
     var p = Promise.resolve();
     if (up.length || shape) p = p.then(rtRemote);
-    if (ids.length) p = p.then(function () { return draftPull(open && cur ? cur : null); });
+    var gone = ev.some(function (e) { return e.k === "x" && e.c !== RT.cid; }), got = [];
+    var mineOpen = open && cur && !(w.OBEdit.isRo && w.OBEdit.isRo());   /* 내가 고치는 세부 업무는 받지 않음 */
+    pre = pre || []; got = pre.slice();
+    var want = ids.filter(function (id) { return !(mineOpen && id === cur) && pre.indexOf(id) < 0; });
+    if (gone) p = p.then(function () { return draftPull(mineOpen ? cur : null); });
+    else if (want.length) p = p.then(function () { return rtGet(want).then(function (g) { got = got.concat(g); }); });   /* 목록 다시 묻지 않고 바뀐 것만 바로(한 번 왕복) */
     p.then(function () {
       if (up.length) { var by = up[up.length - 1].by; H.toast(pro0(by) + "가 업로드했어요"); }
-      rtRepaint({ ids: ids, freed: freed, up: !!up.length });
+      rtRepaint({ ids: ids, got: got, freed: freed, up: !!up.length });
     }).catch(function () {});
+  }
+  function rtGet(ids) {
+    return H.gate("obDraftGet", { ids: ids.slice(0, 30) }).then(function (r) {
+      var list = (r && r.ok && r.drafts) || [], key = H.key(), got = [];
+      return list.reduce(function (p, z) { return p.then(function () {
+        var x = M && M.docs.filter(function (q) { return q.id === z.id; })[0]; if (x && x._uns) return;   /* 이 컴퓨터에만 있는 고친 것 = 그대로 */
+        DR[z.id] = { id: z.id, team: z.team, by: z.by, at: z.at, base: z.base, eds: z.eds, mine: z.mine };
+        return SC.box.open(JSON.parse(z.data), key).then(function (o) { if (applyDraft(z, o)) got.push(z.id); }).catch(function () {});
+      }); }, Promise.resolve()).then(function () { stash(); return got; });
+    }, function () { return []; });
   }
   function pro0(n) { var ps = (PEOPLE || []).filter(function (z) { return z.name === n; }), r = ps.length === 1 ? ps[0].rank : "프로"; return n + " " + (/^(파트장|대표|단장)$/.test(r) ? r : "프로"); }
   function rtRemote() {   /* 남이 업로드 · 목록을 바꿈 → 저장소 최신본(편집 화면이 열려 있어도) */
@@ -476,7 +499,7 @@
     return v;
   }
   /* #352 ⑤ 관리자 목록 담당자 칸: 첫 사람 + 아래 작은 글 '외 N명'(1명이면 [파트]) */
-  function whoOwn(x) { var os = owns(x); if (!os.length) return '<span class="on">—</span>'; return '<span class="on">' + esc(os[0].name) + '</span>' + (os.length > 1 ? '<span class="pt">외 ' + (os.length - 1) + '명</span>' : partHtml(os[0].name, os[0].tel)); }
+  function whoOwn(x) { var os = owns(x); if (!os.length) return '<span class="on"></span>'; return '<span class="on">' + esc(os[0].name) + '</span>' + (os.length > 1 ? '<span class="pt">외 ' + (os.length - 1) + '명</span>' : partHtml(os[0].name, os[0].tel)); }
   function partHtml(name, tel, cls) { var v = partOf(name, tel); return v ? '<span class="' + (cls || "pt") + '">[' + esc(v) + ']</span>' : ''; }
   var RANKS = ["프로", "파트장", "단장", "대표"];
   function telFix(v) {   /* 숫자만 치면 02-2174-2309 꼴로 */
@@ -759,7 +782,7 @@
   function edLoad() {
     if (w.OBEdit) return Promise.resolve();
     return EDL || (EDL = new Promise(function (ok, no) {
-      ["assets/onboard.css?v=20261215f", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
+      ["assets/onboard.css?v=20261215g", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
       var sc = d.createElement("script"); sc.src = "assets/ob-edit.js?v=" + SELF_V; sc.onload = ok; sc.onerror = function () { EDL = null; no(new Error("load")); }; d.head.appendChild(sc);
     }));
   }
@@ -774,6 +797,7 @@
   function openEditor(x, teamId) {
     V.innerHTML = '<div class="oa-wait">편집 화면 불러오는 중…</div>';
     var id = x && x.id;
+    if (x && x.team && drOk() && !isCeo()) lockOp(x, "hold");   /* #398 같은 파트에 '고치는 중'을 화면이 뜨기 전에 먼저 알림(남이 잡고 있으면 편집 화면이 다시 확인해 보기만으로) */
     Promise.all([edLoad(), refresh()]).then(function () { return draftPull(); }).then(function () { if (id) x = M.docs.filter(function (z) { return z.id === id; })[0] || null; if (id && !x) { draw(); return H.toast("그사이 다른 관리자가 지운 세부 업무예요"); } w.OBEdit.open(x, edApi(), V, x ? null : { team: teamId }); }, function () { draw(); H.toast("편집 화면을 불러오지 못했어요. 새로고침해 주세요"); });
   }
 
