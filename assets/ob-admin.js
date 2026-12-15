@@ -418,11 +418,24 @@
   }
   function rtRepaint(o) {
     if (w.OBEdit && w.OBEdit.isOpen()) { if (w.OBEdit.rtSync) w.OBEdit.rtSync(o); return; }
-    if (!V || V.hidden || d.querySelector("#modalBox .oa-mw")) return;
-    if ((ST.edLoading && Date.now() - ST.edLoading < 20000) || V.querySelector(".oa-wait")) return;   /* 편집 화면을 여는 중 */
+    if (!canDraw()) return;   /* 편집 화면을 여는 중 · 창이 떠 있음 */
     if (RT.ptr) { clearTimeout(RT.rpT); RT.rpT = setTimeout(function () { rtRepaint(o); }, 800); return; }   /* 누르고 끄는 중이면 뗀 뒤에 */
     var ae = d.activeElement; if (ae && V.contains(ae) && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && ae.id !== "oaQ") return;   /* 고치는 칸이 있으면 다음에 */
     var y = w.scrollY; draw(); if (Math.abs(w.scrollY - y) > 2) w.scrollTo(0, y);
+  }
+  /* 12-15 새 버전이 올라왔는데 예전 코드로 남아 있는 탭(실시간 · 잠금이 예전 방식) — 3분마다 확인해서 목록 화면이면 바로, 편집 중이면 목록으로 나갈 때 새로 고침 */
+  var VER = { t: 0, stale: false };
+  function verWatch() {
+    if (VER.t) return;
+    var mine = (function () { var sc = d.querySelector('script[src*="admin.js?v="]'); var m = sc && sc.src.match(/admin\.js\?v=(\w+)/); return m ? m[1] : ""; })(); if (!mine) return;
+    var chk = function () {
+      if (d.visibilityState !== "visible") return;
+      fetch("admin.html?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
+        var m = t.match(/admin\.js\?v=(\w+)/); if (!m || m[1] === mine) return;
+        VER.stale = true; if (canDraw() && !(d.activeElement && /^(INPUT|TEXTAREA)$/.test(d.activeElement.tagName))) location.reload();
+      }).catch(function () {});
+    };
+    VER.t = setInterval(chk, 180000); d.addEventListener("visibilitychange", function () { if (d.visibilityState === "visible") chk(); });
   }
   function rtBump(k, ids, team) { if (!drOk() || RT.dead) return; H.gate("obBump", { k: k, ids: ids || [], team: team || "", cid: RT.cid }).catch(function () {}); }
   function ago(iso) { iso = String(iso || ""); if (/T\d\d:\d\d/.test(iso) && !/(Z|[+-]\d\d:?\d\d)$/.test(iso)) iso += "+09:00"; var t = new Date(iso).getTime();   /* 창구 시각 = 한국 시간(오프셋 없음) */ if (!t) return ""; var s0 = Math.max(0, (Date.now() - t) / 1000); if (s0 < 60) return "방금"; if (s0 < 3600) return Math.floor(s0 / 60) + "분 전"; if (s0 < 86400) return Math.floor(s0 / 3600) + "시간 전"; var dd = new Date(t); return (dd.getMonth() + 1) + "/" + dd.getDate(); }
@@ -787,7 +800,7 @@
   function edLoad() {
     if (w.OBEdit) return Promise.resolve();
     return EDL || (EDL = new Promise(function (ok, no) {
-      ["assets/onboard.css?v=20261215h", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
+      ["assets/onboard.css?v=20261215m", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
       var sc = d.createElement("script"); sc.src = "assets/ob-edit.js?v=" + SELF_V; sc.onload = ok; sc.onerror = function () { EDL = null; no(new Error("load")); }; d.head.appendChild(sc);
     }));
   }
@@ -795,17 +808,21 @@
     return { get M() { return M; }, H: H, save: save, remoteDoc: remoteDoc, body: body, touch: touch, status: status, isDirty: isDirty, isLive: isLive, publishDoc: publishDoc, publishDocs: publishDocs, pushShape: pushShape, pushTitle: pushTitle, setOff: setOff, forget: forget, forgetGroup: function (id) { GONE["g:" + id] = 1; }, revert: revert, visBtn: visBtn, ro: function () { return !!ST.ro; }, teamOf: teamOf, groupOf: groupOf, docsIn: docsIn, place: place, sorted: sorted, groupsFor: groupsFor, groupTeam: groupTeam, master: master, when: when,
       ownerField: ownerField, ownerWire: ownerWire, telFix: telFix, myTeam: function () { return ensureMyTeam() && myTeam(); }, wide: wide, uid: uid, now: now, me: me, partOf: partOf,
       keepOrig: keepOrig, imgFetch: function (path) { return H.repoRead ? H.repoRead(path).then(function (f) { if (!f) throw new Error("noimg"); return JSON.parse(f.text); }) : Promise.reject(new Error("norepo")); }, people: people, peopleNow: function () { return PEOPLE; }, roster: roster, partHtml: partHtml, isShut: isShut, setShut: setShut, RANKS: RANKS,
-      back: function (flash) { ST.flash = flash || ""; draw(); if (!flash) w.scrollTo(0, 0); refresh().then(function () { if (V && !V.hidden && !(w.OBEdit && w.OBEdit.isOpen()) && !d.querySelector("#modalBox .oa-mw")) draw(); }); },
+      back: function (flash) { ST.flash = flash || ""; draw(); if (!flash) w.scrollTo(0, 0); refresh().then(function () { if (canDraw()) draw(); }); if (VER.stale) setTimeout(function () { if (canDraw()) location.reload(); }, 300); },
       pvOver: function (o) { PVOVER = o || null; }, liveOf: liveOf, rtOn: function () { return RT.on && !RT.dead; }, pageRev: function () { return (R && R.pageRev) || ""; }, draftPull: draftPull, draftPut: draftPut, draftDel: draftDel, draftRetry: draftRetry, lockOp: lockOp, drMeta: function (id) { return DR[id] || null; }, drSt: function () { return DRS.st; }, drOn: drOk, tourReady: function () { return tourRemote(); },
       rankOf: function (nm, rk) { if (rk) return rk; var ps = (PEOPLE || []).filter(function (z) { return z.name === nm; }); return ps.length === 1 ? ps[0].rank : "프로"; } };   /* #387 ② 새 기록 = 저장할 때 남긴 직급(사번 · 소속으로 찾은 것) · 예전 기록 = 이름으로(동명이인은 '프로') */
   }
+  /* 12-15 사용자 '편집을 누르면 목록으로 되돌아감 · 다시 편집으로' — 늦게 끝난 불러오기가 목록을 다시 그리지 않게: 편집 화면이 열렸거나 여는 중이면 그리지 않음 */
+  function canDraw() { return !!(V && !V.hidden && !(w.OBEdit && w.OBEdit.isOpen()) && !ST.edLoading && !V.querySelector(".oa-wait.ed") && !d.querySelector("#modalBox .oa-mw")); }
   function openEditor(x, teamId) {
-    V.innerHTML = '<div class="oa-wait">편집 화면 불러오는 중…</div>'; ST.edLoading = Date.now();   /* 12-15 사용자 '편집을 누르면 목록으로 되돌아감' — 불러오는 동안 실시간 목록 다시 그리기 멈춤 */
     var id = x && x.id;
     if (x && x.team && drOk() && !isCeo()) lockOp(x, "hold");   /* #398 같은 파트에 '고치는 중'을 화면이 뜨기 전에 먼저 알림(남이 잡고 있으면 편집 화면이 다시 확인해 보기만으로) */
-    Promise.all([edLoad(), refresh()]).then(function () { return draftPull(); }).then(function () { if (id) x = M.docs.filter(function (z) { return z.id === id; })[0] || null; if (id && !x) { ST.edLoading = 0; draw(); return H.toast("그사이 다른 관리자가 지운 세부 업무예요"); } ST.edLoading = 0; w.OBEdit.open(x, edApi(), V, x ? null : { team: teamId }); }, function () { ST.edLoading = 0; draw(); H.toast("편집 화면을 불러오지 못했어요. 새로고침해 주세요"); });
+    /* 12-15 사용자 '편집이 바로 안 들어가짐' — 목록에 이미 있는 내용으로 바로 염(저장소 · 창구를 기다리지 않음). 작성 중 글은 편집 화면이 잠금 뒤 그 세부 업무만 받아 옴 · 남이 올린 것은 실시간으로 */
+    var go = function () { ST.edLoading = 0; if (id) x = M.docs.filter(function (z) { return z.id === id; })[0] || null; if (id && !x) { draw(); return H.toast("그사이 다른 관리자가 지운 세부 업무예요"); } w.OBEdit.open(x, edApi(), V, x ? null : { team: teamId }); };
+    if (w.OBEdit && M) return go();
+    V.innerHTML = '<div class="oa-wait ed">편집 화면 불러오는 중…</div>'; ST.edLoading = Date.now();
+    (M ? edLoad() : Promise.all([edLoad(), refresh()])).then(go, function () { ST.edLoading = 0; draw(); H.toast("편집 화면을 불러오지 못했어요. 새로고침해 주세요"); });
   }
-
 
   /* ---------- 이벤트 ---------- */
   function onClick(e) {
@@ -843,7 +860,7 @@
       if (!bound) { bound = true; d.addEventListener("click", onClick); d.addEventListener("input", onInput); }
       if (w.OBEdit && w.OBEdit.isOpen() && V.querySelector("#obEd")) return;   /* 편집 중에 다른 메뉴에 갔다 오면 편집 화면 그대로 */
       if (!M) V.innerHTML = '<div class="oa-wait">온보딩북 불러오는 중…</div>';
-      (M ? refresh() : load()).then(function () { draw(); rtStart(); Promise.all([people().catch(function () {}), roster()]).then(function () { PART = {}; if (V && !V.hidden && !d.querySelector("#modalBox .oa-mw")) draw(); }); }, function (e) {
+      (M ? refresh() : load()).then(function () { if (canDraw() || V.querySelector(".oa-wait:not(.ed)")) draw(); rtStart(); verWatch(); Promise.all([people().catch(function () {}), roster()]).then(function () { PART = {}; if (canDraw()) draw(); }); }, function (e) {
         V.innerHTML = '<div class="oa-wait">' + (e && e.message === "nokey" ? "사이트 열쇠가 없어서 온보딩북을 열 수 없어요. 사번으로 다시 로그인해 주세요." : "온보딩북을 불러오지 못했어요. 새로고침해 주세요.") + '</div>';
       });
     },

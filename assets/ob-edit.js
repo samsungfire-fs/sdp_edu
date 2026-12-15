@@ -435,7 +435,7 @@
     if (t - E.drFirst >= 3000) { E.drFirst = 0; draftNow(); return; }   /* 사용자 12-15 13:00 '안전한 선에서 최대한 빠르게' — 손 멈춤 1.2초 · 치는 중 3초마다 */
     E.drT = setTimeout(function () { E.drFirst = 0; draftNow(); }, Math.min(1200, 3000 - (t - E.drFirst)));
   }
-  function draftNow() { clearTimeout(E && E.drT); if (!E || !E.doc || E.ro || !A.draftPut) return Promise.resolve(false); flush(); var x = E.doc; if (!unsaved(x) && !x._uns) return Promise.resolve(true); return A.draftPut(x).then(function (ok) { if (E) { dbx(); dotsSync(); } return ok; }); }
+  function draftNow() { clearTimeout(E && E.drT); if (!E || !E.doc || E.ro || !A.draftPut) return Promise.resolve(false); flush(); var x = E.doc; if (!unsaved(x) && !x._uns) { var m0 = A.drMeta && A.drMeta(x.id); if (m0 && m0.mine && A.draftDel) A.draftDel(x, true); return Promise.resolve(true); }   /* 12-15 고친 걸 다시 원래대로 되돌리면 남아 있던 자동 저장도 지움 */ return A.draftPut(x).then(function (ok) { if (E) { dbx(); dotsSync(); } return ok; }); }
   function saveList() { var cur0 = E && E.doc; return pendingDocs().filter(function (x) { var m = A.drMeta ? A.drMeta(x.id) : null; return x === cur0 || x._mine || x._uns || (m && m.mine) || (!m && !x._drAt); }); }   /* ⑦ 지금 보는 것 + 내가 고친 것(남이 고쳐 놓고 내가 안 연 것은 그대로) */
   function lockFree() {
     if (!E) return; clearInterval(E.lkT); clearInterval(E.roT); clearTimeout(E.drT);
@@ -577,8 +577,8 @@
     var lbl = function () { var n = on.filter(Boolean).length; return n + "개 업로드하고 나가기"; };
     qDlg({ cls: "oe-lvq", icon: IC.info, title: "업로드 안 한 업무가 있어요", desc: "자동 저장 돼서 나가도 유지되지만,<br>업로드를 해야 RC가 볼 수 있어요.",
       body: '<p class="oe-qh">업로드할 업무만 골라 주세요</p><div class="oe-ql">' + rows + '</div>', no: "나중에", ok: lbl(), okIc: IC.up,
-      onNo: function () { draftNow().then(function () { return keep(); }).then(go, go); },
-      onOk: function () { var pick = L.filter(function (x, i) { return on[i]; }); doSave(false, pick).then(function (ok) { if (ok) draftNow().then(function () { return keep(); }).then(go, go); }); },
+      onNo: function () { draftNow(); keep(); go(); },   /* 12-15 '목록으로 돌아갈 때 너무 느림' — 자동 저장은 뒤에서 마저 하고 바로 나감 */
+      onOk: function () { var pick = L.filter(function (x, i) { return on[i]; }); doSave(false, pick).then(function (ok) { if (ok) { draftNow(); keep(); go(); } }); },
       wire: function (mb, ob) {
         mb.querySelector(".oe-ql").addEventListener("click", function (e) {
           var r = e.target.closest("[data-qi]"); if (!r) return; var i = +r.dataset.qi; on[i] = !on[i];
@@ -1882,7 +1882,7 @@
   /* #402 ① · #403 ④ 묻는 창(폭 360 · 모서리 20 · 제목 18 · 설명 14 두 줄 · 버튼 아래 꽉 1 : 1.7 · 높이 46) */
   function qDlg(o) {
     var t = o.raw ? o.title : esc(o.title).replace(/&lt;br&gt;/g, "<br>");
-    A.H.modal.show('<div class="oa-mw oe-q' + (o.cls ? ' ' + o.cls : '') + '"><span class="mi' + (o.danger ? ' dg' : '') + '">' + svg(o.icon || IC.info, 22, 2.3) + '</span><h3 id="modalT">' + t + '</h3>' + (o.desc ? '<p>' + o.desc + '</p>' : '') + (o.body || '') +
+    A.H.modal.show('<div class="oa-mw oe-q' + (o.cls ? ' ' + o.cls : '') + '"><h3 id="modalT">' + t + '</h3>' + (o.desc ? '<p>' + o.desc + '</p>' : '') + (o.body || '') +
       '<div class="bt"><button type="button" class="bb g rp" data-oqx>' + (o.noIc ? svg(o.noIc, 16, 2.2) : '') + o.no + '</button><button type="button" class="bb p rp' + (o.danger ? ' er' : '') + '" data-oqo' + (o.focusOk ? ' data-ok' : '') + '>' + (o.okIc ? svg(o.okIc, 16, 2.4) : '') + '<span class="ql">' + o.ok + '</span></button></div></div>', "");
     var mb = d.getElementById("modalBox"), cx = mb.querySelector("[data-oqx]"), ob = mb.querySelector("[data-oqo]");
     cx.addEventListener("click", function () { A.H.modal.close(); if (o.onNo) o.onNo(); });
