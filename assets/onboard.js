@@ -1347,7 +1347,7 @@
     Array.prototype.forEach.call(sw.childNodes, function (n) { fly.appendChild(n.cloneNode(true)); });
     fly.insertAdjacentHTML("beforeend", '<div class="oc-flc" style="transform:scale(' + (b.width / 300).toFixed(4) + ')">' + cvCard() + '</div>');
     fly.style.transform = "translate(" + (fx - b.left).toFixed(1) + "px," + (fy - b.top).toFixed(1) + "px) scale(" + (fw / b.width).toFixed(4) + ") rotate(-3deg)";
-    d.body.appendChild(fly); f0.style.visibility = "hidden"; sw.style.visibility = "hidden";
+    d.body.appendChild(fly); f0.style.visibility = "hidden"; sw.style.opacity = "0.001";   /* 12-16 사용자 PC 측정: 끝에 진짜 쪽을 그때 처음 그리느라 0.28초 멈춤 → 날아오는 동안 미리 그려 두게 visibility 대신 거의 투명 */
     box.classList.remove("ob-cvon"); box.classList.add("ob-cvlv"); el.classList.add("oc-out");
     void fly.offsetWidth;
     setTimeout(function () { fly.classList.add("oc-go"); fly.style.transform = "none"; fly.style.boxShadow = "0 18px 40px -24px rgba(11,16,48,.35)"; }, 120);
@@ -1358,7 +1358,7 @@
       [d.getElementById("obInfo"), d.getElementById("obRail")].forEach(function (x) { if (x && !x.hidden) x.animate([{ transform: "translateY(16px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 580, delay: 60, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" }); });
       placeInd(true);
     }, 520);
-    setTimeout(function () { sw.style.visibility = ""; fly.remove(); end(); }, 1060);
+    setTimeout(function () { sw.style.opacity = ""; fly.remove(); end(); }, 1060);
   }
   var NOINTRO = false;   /* #392 메뉴에서 들어올 때는 index.html이 왼쪽 칸 · 쪽을 한 번에 들임 */
   w.OBView = { noIntro: function () { NOINTRO = true; }, init: function (hooks) { H = hooks; cvFonts(); setTimeout(cvPrep, 1200); }, render: render, leave: leave, reset: function () { DATA = null; if (CV.el) delete CV.el.dataset.fill; }, coverIn: coverIn, coverClose: coverClose, coverPre: coverPre, prefetch: function () { if (!H || mobile()) return; cvPrep(); if (DATA) cvFill(); else load().then(function () { cvFill(); }); }, isCover: function () { return CV.want || CV.on; }, _st: ST, _cv: CV };

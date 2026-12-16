@@ -1208,7 +1208,8 @@
   }
   function rplMark(ib) { Array.prototype.forEach.call(d.querySelectorAll("#oePgs .ob-img.oe-rpl"), function (x) { if (x !== ib) { x.classList.remove("oe-rpl"); var t = x.querySelector(".oe-rplt"); if (t) t.remove(); } }); if (ib && !ib.classList.contains("oe-rpl")) { ib.classList.add("oe-rpl"); var t2 = d.createElement("span"); t2.className = "oe-rplt"; t2.textContent = "놓으면 이 사진을 바꿔요"; ib.appendChild(t2); } }
   function imClose() { var m0 = d.getElementById("oeIm"); if (m0) m0.remove(); d.removeEventListener("mousedown", imOut, true); d.removeEventListener("keydown", imKey, true); w.removeEventListener("scroll", imClose, true); }
-  function imOut(e) { if (!e.target.closest("#oeIm")) imClose(); }
+  var LP = { t: 0, at: 0 };   /* 사진 길게 누르기(손가락) — 메뉴를 연 직후 손을 떼며 오는 mousedown으로 바로 닫히지 않게 */
+  function imOut(e) { if (Date.now() - LP.at < 800) return; if (!e.target.closest("#oeIm")) imClose(); }
   function imKey(e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); imClose(); } }
   function imMenu(pi, id, cx, cy) {
     imClose(); var m = imgOf(pi, id); if (!m) return; var ro = !!(E.ro && !E.ro.free);
@@ -2468,8 +2469,18 @@
     ed.addEventListener("pointerdown", imgDown, true);
     ed.addEventListener("contextmenu", function (e) {   /* #396 ① 사진에서 오른쪽 버튼(휴대폰은 길게 누르기) */
       var box = e.target.closest && e.target.closest("#oePgs .ob-img"); if (!box) return;
-      e.preventDefault(); var pw = box.closest(".oe-pw"); imMenu(pw ? +pw.dataset.i : E.selPi || 0, box.dataset.img, e.clientX, e.clientY);
+      e.preventDefault(); if (Date.now() - LP.at < 900) return;   /* 길게 누르기로 이미 연 메뉴(안드로이드는 contextmenu도 옴) */
+      var pw = box.closest(".oe-pw"); imMenu(pw ? +pw.dataset.i : E.selPi || 0, box.dataset.img, e.clientX, e.clientY);
     });
+    /* 12-16 확인: iPhone · iPad(사파리)는 길게 눌러도 contextmenu가 안 와서 메뉴가 안 떴음 — 손가락으로 0.5초 누르고 있으면(8px 안 움직임) 같은 메뉴(보드 OB-Image-Menu ④) */
+    function lpOff() { clearTimeout(LP.t); LP.t = 0; }
+    ed.addEventListener("pointerdown", function (e) {
+      if (e.pointerType !== "touch") return; var box = e.target.closest && e.target.closest("#oePgs .ob-img"); if (!box) return;
+      lpOff(); LP.x = e.clientX; LP.y = e.clientY;
+      LP.t = setTimeout(function () { LP.t = 0; if (!box.isConnected) return; LP.at = Date.now(); var pw = box.closest(".oe-pw"); imMenu(pw ? +pw.dataset.i : E.selPi || 0, box.dataset.img, LP.x, LP.y); }, 500);
+    }, true);
+    ed.addEventListener("pointermove", function (e) { if (LP.t && (Math.abs(e.clientX - LP.x) > 8 || Math.abs(e.clientY - LP.y) > 8)) lpOff(); }, true);
+    ["pointerup", "pointercancel"].forEach(function (k) { ed.addEventListener(k, lpOff, true); });
     ed.addEventListener("paste", function (e) {   /* #396 ③ 사진을 고른 채 Ctrl+V(복사한 그림) = 바꾸기 */
       if (!E || !E.selId || (E.ro && !E.ro.free)) return;
       var f = Array.prototype.filter.call((e.clipboardData && e.clipboardData.files) || [], function (x) { return /^image\//.test(x.type); })[0]; if (!f) return;

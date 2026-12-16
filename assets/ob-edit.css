@@ -927,8 +927,9 @@ body .oe-q h3{font-weight:800 !important}
 .oe-vwf{height:76px;padding:0 20px 0 22px;gap:10px}
 
 /* 보드 OB-Draft-States 오른쪽 상자 머리: 노랑 = 주황 점 · 파랑(남이 고치는 중) = 초록 점 · 빨강 = 되돌림 아이콘 */
-.oe-dbx b{display:flex;align-items:center;gap:7px}
-.oe-dbx:not(.er) b::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:#F5A524}
+.oe-dbx b{display:flex;align-items:flex-start;gap:7px}   /* 좁은 화면에서 두 줄이 돼도 점 · 아이콘은 첫 줄 옆 */
+.oe-dbx:not(.er) b::before{content:"";flex:none;width:8px;height:8px;margin-top:7px;border-radius:50%;background:#F5A524}
+.oe-dbx.er b svg{margin-top:3px}
 .oe-dbx.bl b::before{background:#22C55E;box-shadow:0 0 0 3px rgba(34,197,94,.18)}
 .oe-dbx.er b svg{flex:none}
 .oe-pnro{display:none;margin-left:auto;font-style:normal;font-size:12.5px;color:var(--t3);white-space:nowrap}
@@ -936,3 +937,6 @@ body .oe-q h3{font-weight:800 !important}
 /* 편집 화면 왼쪽 좁은 목록(보드 OB-Editor-Live · Shared): 세부 업무 이름이 먼저 — '자동 저장' 글은 빼고(노란 점이 알려 줌), 고치는 중은 사람 동그라미만(이름은 손 올리면) */
 #oeDl .oe-lv:not(.on){display:none}
 #oeDl .oe-lv.on{font-size:0;gap:0;padding:1px;background:transparent}
+
+/* 휴대폰 · 태블릿: 사진 길게 누르기 = 사진 메뉴(사파리 기본 저장 말풍선 대신) */
+#oePgs .ob-img,#oePgs .ob-img img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
