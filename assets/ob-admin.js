@@ -64,6 +64,7 @@
   function wide() { return master() || (SALES_ALL && orgTeam((H.who() || {}).org) === "영업개발파트"); }
   /* #444 이 파트를 고칠 수 있는지: 마스터 · 영업개발 임시 = 모두, 아니면 내 파트 + (테스트 동안) 받은 파트 */
   function canTeam(tid) { if (wide()) return true; var t = (M && M.teams || []).filter(function (z) { return z.id === tid; })[0], mt = myTeam(); if (!t) return false; if (mt && mt.id === tid) return true; if (OWN_EDIT_ONLY || isCeo()) return false; var gv = (H.who() || {}).obv; return gv === "*" || (Array.isArray(gv) && gv.map(orgTeam).indexOf(orgTeam(t.name)) > -1); }
+  function grantedTeams() { var gv = (H.who() || {}).obv, all = gv === "*", got = Array.isArray(gv) ? gv.map(orgTeam) : []; if (master() || isCeo()) return []; return sorted(M && M.teams || []).filter(function (t) { return all || got.indexOf(orgTeam(t.name)) > -1; }).sort(function (a, b) { var ia = PARTS.indexOf(orgTeam(a.name)), ib = PARTS.indexOf(orgTeam(b.name)); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); }); }   /* #448 받은 파트(소속 없음일 때) */
   function isCeo() { var who = H.who() || {}; return !master() && who.name === "김문주"; }
   function myTeam() { var n = orgTeam((H.who() || {}).org); if (!n) return null; return M.teams.filter(function (t) { return orgTeam(t.name) === n; })[0] || null; }
   function stamp(iso) { if (!iso) return "—"; var t = new Date(iso); if (isNaN(t)) return "—"; var p = function (n) { return ("0" + n).slice(-2); }; return p(t.getMonth() + 1) + "." + p(t.getDate()) + " " + p(t.getHours()) + ":" + p(t.getMinutes()); }
@@ -724,6 +725,14 @@
         '<div><span class="t">파트 목록</span><span class="v">9개 파트가 처음부터 다 있어요.<br>더 볼 파트는 <b>설정 › 온보딩북</b>에서 정해요.</span></div>' +
         '<div><span class="t">김문주 대표</span><span class="v">소속과 상관없이<br><b>9개 파트를 모두</b> 봐요.<br>보기만 해요.</span></div>' +
         '<div><span class="t">소속이 비어 있음</span><span class="v">목록 대신 이 글이 보여요.<br><b>“소속 파트가 비어 있어요.<br>소희수 프로에게 문의해 주세요.”</b></span></div></div></div>';
+    } else if (!mine && grantedTeams().length) {
+      /* #448 ③ 소속 파트 없음(직접 지정 포함) + 설정 › 온보딩북에서 받은 파트 = 받은 파트만 */
+      var op2 = openSet(), gt = grantedTeams(), sd2 = M.docs.filter(function (x) { return gt.some(function (t) { return t.id === x.team; }); }), gh = 0;
+      scope = '<span class="ob-me-sub">받은 파트만 보여요.</span>';
+      ST.none = !sd2.length;
+      cntTxt = '파트 ' + gt.length + '개 · 세부 업무 ' + sd2.length + '개';
+      var gc = gt.map(function (t) { var c = teamCard(t, q, !!op2[t.id], OWN_EDIT_ONLY, false); gh += c.n; return c.h; }).join("");
+      body = q && !gh ? '<div class="oa-empty"><b>찾는 업무가 없어요</b><span>다른 단어로 검색해 보세요.</span><button type="button" class="ob-btn ob-b2" data-oa="qclr">검색어 지우기</button></div>' : gc;
     } else if (!mine) {
       /* #347 ③ 소속 글이 비어 있을 때만 */
       scope = '<span class="ob-me-sub">회원 정보의 소속으로 파트가 정해져요.</span>';

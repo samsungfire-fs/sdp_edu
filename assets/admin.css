@@ -2689,7 +2689,8 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
 .pv2 .op-srch{position:relative; flex:1; min-width:200px; max-width:420px}
 .pv2 .op-srch svg{position:absolute; left:16px; top:50%; transform:translateY(-50%); color:var(--k-t3); pointer-events:none}
 .pv2 .op-srch .k-in{width:100%; height:46px; border-radius:10px; padding-left:44px; font-size:15px; background:var(--k-s1); box-shadow:inset 0 0 0 1px var(--k-ln)}
-.pv2 .op-bar #opFold{margin-left:auto; height:40px; font-size:14px; padding:0 14px}
+.pv2 .op-bar #opAddB{margin-left:auto; height:40px; font-size:14px; padding:0 14px; gap:6px}
+.pv2 .op-bar #opFold{height:40px; font-size:14px; padding:0 14px}
 .pv2 .op-list{display:flex; flex-direction:column; gap:12px}
 .pv2 .op-pc{background:var(--k-s1); border-radius:18px; box-shadow:inset 0 0 0 1px var(--k-ln)}
 .pv2 .op-pc-h{all:unset; box-sizing:border-box; display:flex; align-items:center; gap:10px; width:100%; height:58px; padding:0 20px; font-size:16px; font-weight:800; color:var(--k-t1); cursor:pointer; border-radius:18px}
@@ -2704,7 +2705,7 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
 .pv2 .k-pill.er2{background:var(--k-erb); color:var(--k-er)}
 .pv2 .op-pb{border-radius:0 0 18px 18px}
 .pv2 .op-pb[hidden]{display:none}
-.pv2 .op-r{display:grid; grid-template-columns:220px 120px 380px 90px minmax(0,1fr); align-items:center; gap:16px; min-height:58px; padding:9px 20px; box-shadow:inset 0 1px 0 var(--k-ln); font-size:15px; color:var(--k-t1); position:relative}
+.pv2 .op-r{display:grid; grid-template-columns:200px 110px 220px 360px 80px minmax(0,1fr); align-items:center; gap:16px; min-height:58px; padding:9px 20px; box-shadow:inset 0 1px 0 var(--k-ln); font-size:15px; color:var(--k-t1); position:relative}
 .pv2 .op-r.th{min-height:40px; padding-top:0; padding-bottom:0; font-size:12.5px; color:var(--k-t3)}
 .pv2 .op-r .nm{display:flex; align-items:baseline; gap:8px; min-width:0}
 .pv2 .op-r .nm>span:first-child{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
@@ -2736,8 +2737,37 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
 .pv2 .op-mi.dis .bx{opacity:.5}
 .pv2 .op-mi em{margin-left:auto; font-style:normal; font-size:12px; color:var(--k-t3)}
 .pv2 .op-sep{height:1px; background:var(--k-ln); margin:5px 8px; flex:none}
-.pv2 .op-more{all:unset; box-sizing:border-box; display:flex; align-items:center; justify-content:center; gap:4px; width:100%; height:44px; box-shadow:inset 0 1px 0 var(--k-ln); font-size:13.5px; color:var(--k-t2); cursor:pointer}
-.pv2 .op-more:hover{color:var(--k-t1)}
+/* #448 소속 파트 드롭다운 · 직접 지정 칩 · #449 직원 추가 상자 · 직접 등록 칩 · 빼기 */
+.pv2 .op-sel .tg{flex:none; font-size:11.5px; font-weight:400; color:var(--k-act); background:var(--k-acs); border-radius:5px; padding:2px 6px 3px; line-height:1}
+.pv2 .op-sel.nopart .v{color:var(--k-wa)}
+.pv2 .op-mn.org{width:260px}
+.pv2 .op-r .op-man{flex:none; align-self:center; font-size:11.5px; color:var(--k-t2); background:var(--k-s2); border-radius:5px; padding:2px 6px 3px; line-height:1}
+.pv2 .op-r .op-x{display:flex; justify-content:flex-end}
+.pv2 .op-rm{height:32px; padding:0 10px; border:0; border-radius:8px; background:transparent; box-shadow:inset 0 0 0 1px var(--k-ln2); color:var(--k-er); font:inherit; font-size:13px; cursor:pointer; transition:transform .12s ease, background-color .16s ease}
+.pv2 .op-rm:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){ .pv2 .op-rm:hover{background:var(--k-erb)} }
+.pv2 .op-rm:focus-visible{outline:2px solid var(--k-ac); outline-offset:2px}
+.pv2 .op-add{background:var(--k-s1); border-radius:18px; box-shadow:inset 0 0 0 1.5px var(--k-ac); padding:18px 20px; display:flex; flex-direction:column; gap:12px; margin-bottom:12px}
+.pv2 .op-add[hidden]{display:none}
+.pv2 .op-add-h{display:flex; align-items:center; gap:10px; font-size:16px; font-weight:800; color:var(--k-t1)}
+.pv2 .op-add-h .ic{width:32px; height:32px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; background:var(--k-acs); color:var(--k-act); flex:none}
+.pv2 .op-add-h .x{margin-left:auto; width:32px; height:32px; border:0; border-radius:8px; background:transparent; color:var(--k-t3); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:background-color .16s ease, transform .12s ease}
+.pv2 .op-add-h .x:active{transform:scale(.94)}
+@media (hover:hover) and (pointer:fine){ .pv2 .op-add-h .x:hover{background:var(--k-s2); color:var(--k-t1)} }
+.pv2 .op-add-r{display:grid; grid-template-columns:150px 150px 130px 200px minmax(0,1fr) auto; gap:10px; align-items:end}
+.pv2 .op-f{display:flex; flex-direction:column; gap:6px; min-width:0}
+.pv2 .op-f>span{font-size:12.5px; color:var(--k-t3)}
+.pv2 .op-f .k-in{height:44px; border-radius:10px; font-size:15px; padding:0 14px; width:100%; box-sizing:border-box}
+.pv2 .op-f .k-sel{height:44px; width:100%; border:0; border-radius:10px; background-color:var(--k-in); color:var(--k-t1); font:inherit; font-size:15px; padding-left:14px; outline:none; box-shadow:inset 0 0 0 1px transparent; transition:box-shadow 160ms ease}
+.pv2 .op-f .k-sel:focus-visible{box-shadow:inset 0 0 0 2px var(--k-ac), 0 0 0 4px var(--k-acs)}
+.pv2 .op-add-r #opaGo{height:44px; font-size:14.5px; padding:0 18px; gap:6px}
+.pv2 .op-add-m{min-height:44px; display:flex; align-items:center; min-width:0}
+.pv2 .op-ast{display:inline-flex; align-items:center; gap:6px; font-size:13.5px; font-weight:800; min-width:0}
+.pv2 .op-ast.ok{color:var(--k-ok)}
+.pv2 .op-ast.wa{color:var(--k-wa)}
+.pv2 .op-ast.er{color:var(--k-er)}
+.pv2 .op-ast[data-goto]{cursor:pointer; text-decoration:underline; text-underline-offset:3px; text-decoration-thickness:1px}
+.pv2 .op-ast[data-goto]:focus-visible{outline:2px solid var(--k-ac); outline-offset:2px; border-radius:4px}
 .pv2 .op-nf{padding:40px 20px; text-align:center; font-size:15px; color:var(--k-t2); background:var(--k-s1); border-radius:18px; box-shadow:inset 0 0 0 1px var(--k-ln)}
 /* 바꾼 줄: 옅은 파랑이 2.4초에 사라짐(opacity만) */
 .pv2 .op-r.op-fl::before{content:""; position:absolute; inset:0; background:var(--k-acs); pointer-events:none; animation:opFade 2.4s cubic-bezier(0.23,1,0.32,1) var(--fd,0ms) both}
@@ -2745,7 +2775,7 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
 .pv2 .op-r .op-c{z-index:2}
 .pv2 .op-r .op-c:has(.op-mn){z-index:40}
 @keyframes opFade{from{opacity:1}to{opacity:0}}
-@media (max-width:1180px){ .pv2 .op-r{grid-template-columns:180px 100px minmax(0,1fr) 70px} .pv2 .op-r>span:last-child{display:none} }
+@media (max-width:1280px){ .pv2 .op-r{grid-template-columns:160px 96px minmax(0,.8fr) minmax(0,1fr) 64px auto; gap:12px} .pv2 .op-add-r{grid-template-columns:repeat(4,minmax(0,1fr))} .pv2 .op-add-m{grid-column:1/4} }
 @media (max-width:760px){
   .pv2 .op-sum{grid-template-columns:repeat(2,minmax(0,1fr))}
   .pv2 .op-r.th{display:none}
@@ -2753,5 +2783,14 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
   .pv2 .op-r .sb{grid-row:1; grid-column:2}
   .pv2 .op-r .op-c,.pv2 .op-r .op-mst{grid-column:1/-1}
   .pv2 .op-r .dt{display:none}
+  .pv2 .op-r .op-x:empty{display:none}
+  .pv2 .op-r .op-x{grid-column:1/-1}
   .pv2 .op-mn{width:min(320px, calc(100vw - 64px))}
+  .pv2 .op-add-r{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pv2 .op-add-m{grid-column:1/-1; min-height:24px}
+  .pv2 .op-add-r #opaGo{grid-column:1/-1}
+  .pv2 .op-bar{flex-wrap:wrap; gap:8px}
+  .pv2 .op-srch{flex:1 1 100%; max-width:none}
+  .pv2 .op-bar #opAddB{margin-left:0; flex:1}
+  .pv2 .op-bar #opFold{flex:1}
 }

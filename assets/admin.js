@@ -2860,8 +2860,8 @@
       }
     }
     function enterWith(r, keep){
-      adminSes = { sid: r.sid || (sidGet() || {}).sid, sabun: r.sabun, name: r.name, master: !!r.master, exp: r.exp, keep: !!keep, org: r.org || "", keepRule: r.keepRule, obOnly: !!r.obOnly, obv: r.obv == null ? null : r.obv };   /* #444 obv = 설정 › 온보딩북에서 받은 파트(창구 v66) */
-      sidSet({ sid: adminSes.sid, exp: r.exp, keep: !!keep, p: { sabun: r.sabun, name: r.name, master: !!r.master, org: r.org || "", keepRule: r.keepRule, obOnly: !!r.obOnly } }, keep);
+      adminSes = { sid: r.sid || (sidGet() || {}).sid, sabun: r.sabun, name: r.name, master: !!r.master, exp: r.exp, keep: !!keep, org: r.org || "", keepRule: r.keepRule, obOnly: !!r.obOnly, obv: r.obv == null ? null : r.obv, obp: r.obp || "" };   /* #448 obp = 직접 지정한 소속 파트(창구 v67) */   /* #444 obv = 설정 › 온보딩북에서 받은 파트(창구 v66) */
+      sidSet({ sid: adminSes.sid, exp: r.exp, keep: !!keep, p: { sabun: r.sabun, name: r.name, master: !!r.master, org: r.org || "", keepRule: r.keepRule, obOnly: !!r.obOnly, obp: r.obp || "" } }, keep);
       if (GATE_URL) LS.set("sdp-gate-url", GATE_URL);
       keepSession(r.secrets.ghToken, r.secrets.apiKey, false); setDKey(r.secrets.dataKey);
       useTheme(r.theme);
@@ -2930,7 +2930,7 @@
       if (saved.exp && String(saved.exp).slice(0, 19) <= kstNow()) return false;
       GATE_URL = url; gateInfo = { ok:true, hasSecrets:true };
       var p = saved.p, ready = !!(token && DKEY);
-      adminSes = { sid: saved.sid, sabun: p.sabun, name: p.name, master: !!p.master, exp: saved.exp, keep: !!saved.keep, org: p.org || "", keepRule: p.keepRule, obOnly: !!p.obOnly };
+      adminSes = { sid: saved.sid, sabun: p.sabun, name: p.name, master: !!p.master, exp: saved.exp, keep: !!saved.keep, org: p.org || "", keepRule: p.keepRule, obOnly: !!p.obOnly, obp: p.obp || "" };
       /* 11-12 새로고침 바로: 저장된 로그인이 있으면 '확인 중' 화면 없이 바로 들어가고, 확인은 뒤에서.
          새 탭이라 열쇠(토큰 · 데이터 열쇠)가 아직 없으면 화면만 먼저 열고 확인이 끝나는 대로 목록을 불러옴 */
       enterApp(!ready);
@@ -2938,8 +2938,8 @@
         if (r.ok && !r.must && !ready && r.secrets){ keepSession(r.secrets.ghToken, r.secrets.apiKey, false); setDKey(r.secrets.dataKey); ready = true; load(); }
         if (r.ok && !r.must){
           adminSes.master = !!r.master; adminSes.name = r.name; adminSes.org = r.org || ""; adminSes.exp = r.exp; adminSes.keepRule = r.keepRule; adminSes.obOnly = !!r.obOnly;
-          var obv0 = JSON.stringify(adminSes.obv == null ? null : adminSes.obv); adminSes.obv = r.obv == null ? null : r.obv; if (JSON.stringify(adminSes.obv) !== obv0 && window.OBAdmin && OBAdmin.redraw) OBAdmin.redraw();   /* #444 */
-          sidSet({ sid: saved.sid, exp: r.exp, keep: !!saved.keep, p: { sabun: r.sabun, name: r.name, master: !!r.master, org: r.org || "", keepRule: r.keepRule, obOnly: !!r.obOnly } }, !!saved.keep);
+          var obv0 = JSON.stringify([adminSes.obv == null ? null : adminSes.obv, adminSes.obp || ""]); adminSes.obv = r.obv == null ? null : r.obv; if (r.obp != null) adminSes.obp = r.obp; if (JSON.stringify([adminSes.obv, adminSes.obp || ""]) !== obv0 && window.OBAdmin && OBAdmin.redraw) OBAdmin.redraw();   /* #444 */
+          sidSet({ sid: saved.sid, exp: r.exp, keep: !!saved.keep, p: { sabun: r.sabun, name: r.name, master: !!r.master, org: r.org || "", keepRule: r.keepRule, obOnly: !!r.obOnly, obp: adminSes.obp || "" } }, !!saved.keep);
           if (r.secrets && r.secrets.ghToken && r.secrets.ghToken !== token) keepSession(r.secrets.ghToken, r.secrets.apiKey, false);
           if (r.secrets && r.secrets.dataKey && r.secrets.dataKey !== DKEY) setDKey(r.secrets.dataKey);
           paintMe(); Route.master(); useTheme(r.theme);   /* #439 ② 다른 기기에서 바꾼 모드도 */
@@ -3206,23 +3206,28 @@
     }
     $("sGhSave").addEventListener("click", function(){ saveKey("gh"); });
     $("sKeySave").addEventListener("click", function(){ saveKey("api"); });
-    /* ---- #438 · #440 · #442 마스터 설정 › 온보딩북: 본사 직원이 어느 파트 업무를 볼 수 있는지(창구 v65 '온보딩북권한' 탭) ----
-       본사 직원(#309 기준) 모두를 파트별 카드로 · 사람마다 드롭다운 · 누르는 즉시 저장(본인 파트만 = 시트 줄 지움) */
+    /* ---- #438 · #440 · #442 · #448 · #449 마스터 설정 › 온보딩북(창구 v67 '온보딩북권한' 탭) ----
+       본사 직원(#309 기준) + 직접 등록한 사람을 파트별 카드로 · 사람마다 소속 파트 · 볼 수 있는 파트 드롭다운 · 누르는 즉시 저장 */
     var OP_PARTS = ["영업개발파트", "마케팅파트", "경영지원파트", "인사총무파트", "준법지원파트", "계약관리파트", "리스크관리파트", "시스템파트", "하이브리드추진단"], OP_NONE = "소속 파트 없음";
-    var OP = { rows: null, master: {}, rank: {}, just: {}, flash: {}, q: {}, busy: {}, open: {}, more: {}, filt: "all", find: "", menu: null, inited: false };
+    var OP_RANKS = ["사원", "주임", "대리", "과장", "차장", "부장", "프로", "팀장", "파트장", "대표"];
+    var OP = { rows: null, master: {}, rank: {}, just: {}, flash: {}, q: {}, busy: {}, open: {}, filt: "all", find: "", menu: null, inited: false, gone: {} };
     var OP_CK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     var OP_DN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
     function opRM(){ return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches; }
     function opTeam(org){ var p = String(org || "").split(">").map(function(z){ return z.trim(); }).filter(Boolean), t = (p[p.length - 1] || "").replace(/\s+/g, ""); if (/[^A-Za-z]P$/.test(t)) t = t.slice(0, -1) + "파트"; if (t === "고객관리센터") t = "마케팅파트"; return t; }
     function opHQ(org){ var p = String(org || "").split(">").map(function(z){ return z.trim(); }).filter(Boolean); if (!p.length) return false; return /파트$/.test(p[p.length - 1]) || OP_PARTS.indexOf(opTeam(org)) > -1 || (p.length === 1 && p[0].replace(/\s+/g, "") === "삼성화재금융서비스"); }
-    /* 사람 한 명의 상태: own = 본인 파트(9개 중) · all · parts(본인 파트 뺀 것) */
+    function opMemIx(){ var r = window.__scMem; if (!r || !r.m) return null; if (r._opix) return r._opix; var ix = {}; r.m.forEach(function(a){ if (a[0]) ix[String(a[0])] = a; }); return (r._opix = ix); }
+    /* 사람 한 명: roster = 사번 명단 소속 파트 · own = 본인 파트(직접 지정 > 명단) · ovr = 직접 지정 · man = 직접 등록 · all · parts(본인 파트 뺀 것) */
     function opPeople(){
-      var r = window.__scMem; if (!r || !r.m) return null;
+      var r = window.__scMem; if (!r || !r.m || !OP.rows) return null;
       if (OP.people && OP.people._src === r && OP.people._rows === OP.rows) return OP.people;
       var perm = {}; (OP.rows || []).forEach(function(x){ perm[x.sabun] = x; });
-      var L = [];
-      r.m.forEach(function(a){ if (!a[0] || !a[3] || !opHQ(a[2])) return; var own = opTeam(a[2]); if (OP_PARTS.indexOf(own) < 0) own = "";
-        var x = perm[a[0]] || {}; L.push({ sabun: String(a[0]), name: a[1] || "", org: a[2] || "", own: own, master: !!OP.master[a[0]], all: !!x.all, parts: (x.parts || []).filter(function(p){ return p !== own; }), at: x.at || "" }); });
+      var L = [], seen = {};
+      var mk = function(sb, name, org, man){ var x = perm[sb] || {}, roster = man ? "" : opTeam(org); if (OP_PARTS.indexOf(roster) < 0) roster = "";
+        var ovr = x.part || "", own = ovr ? (ovr === OP_NONE ? "" : ovr) : roster;
+        return { sabun: sb, name: name || x.name || "", org: org || "", roster: roster, ovr: ovr, own: own, man: !!man, mrank: x.rank || "", master: !!OP.master[sb], all: !!x.all, parts: (x.parts || []).filter(function(p){ return p !== own; }), at: x.at || "" }; };
+      r.m.forEach(function(a){ if (!a[0] || !a[3] || !opHQ(a[2])) return; var sb = String(a[0]); seen[sb] = 1; L.push(mk(sb, a[1] || "", a[2] || "", false)); });
+      (OP.rows || []).forEach(function(x){ if (x.man && !seen[x.sabun]){ seen[x.sabun] = 1; L.push(mk(x.sabun, x.name, "", true)); } });
       L._src = r; L._rows = OP.rows; OP.people = L; return L;
     }
     function opKind(x){ if (x.master || x.all || x.parts.length) return "wide"; return x.own ? "own" : "none"; }
@@ -3232,54 +3237,53 @@
       if (x.parts.length) return { c: "", h: (x.own ? '<i>본인 파트 +</i> ' : '') + esc(x.parts.join(" · ")), t: (x.own ? "본인 파트 + " : "") + x.parts.join(" · ") };
       return x.own ? { c: "", h: "본인 파트만" } : { c: " nop", h: "볼 수 있는 파트 없음" };
     }
+    function opTake(r){ OP.master = {}; var rows = []; (r.list || []).forEach(function(x){ if (x.master){ OP.master[x.sabun] = 1; if (x.part) rows.push({ sabun: x.sabun, part: x.part, all: false, parts: [] }); } else rows.push(x); }); OP.rows = rows; OP.people = null; }
     function opShow(){
       if (!adminSes || !adminSes.master) return;
       var p0 = OP.rows ? null : $("opList"); if (p0 && !p0.firstChild) p0.innerHTML = '<div class="k-empty"><b>' + SPIN + '불러오는 중…</b></div>';
       var jobs = [memLoad(), gateFetch({ action:"obPermList", sid: adminSes.sid }).then(function(r){
         if (!r.ok) throw new Error(r.error || "fail");
         if (Object.keys(OP.busy).length) return;
-        OP.master = {}; var rows = []; (r.list || []).forEach(function(x){ if (x.master) OP.master[x.sabun] = 1; else rows.push(x); }); OP.rows = rows;
+        opTake(r);
       })];
       if (!OP.rankDone) jobs.push(gateFetch({ action:"obPeople", sid: adminSes.sid }).then(function(r){ OP.rankDone = 1; (r && r.people || []).forEach(function(z){ if (z[0] && z[1]) (OP.rank[z[0]] = OP.rank[z[0]] || []).push({ rank: z[1], org: z[3] || "" }); }); }, function(){}));
-      Promise.all(jobs).then(function(){ opDraw(); }, function(e){ if (!OP.rows) $("opList").innerHTML = '<div class="k-empty"><b>' + (String(e && e.message) === "unknown" ? "사번 목록 코드를 새 버전(v65)으로 배포해야 돼요" : "목록을 불러오지 못했어요") + '</b></div>'; });
+      Promise.all(jobs).then(function(){ opDraw(); }, function(e){ if (!OP.rows) $("opList").innerHTML = '<div class="k-empty"><b>' + (String(e && e.message) === "unknown" ? "사번 목록 코드를 새 버전(v67)으로 배포해야 돼요" : "목록을 불러오지 못했어요") + '</b></div>'; });
     }
-    function opRank(x){ var c = OP.rank[x.name]; if (!c) return ""; if (c.length > 1){ var k = c.filter(function(z){ return opTeam(z.org) === x.own; }); if (k.length === 1) return k[0].rank; return ""; } return c[0].rank; }
+    function opRank(x){ if (x.man) return x.mrank; var c = OP.rank[x.name]; if (!c) return ""; if (c.length > 1){ var k = c.filter(function(z){ return opTeam(z.org) === x.own; }); if (k.length === 1) return k[0].rank; return ""; } return c[0].rank; }
     function opMark(t){ var q = OP.find; if (!q) return esc(t); var i = String(t).indexOf(q); if (i < 0) return esc(t); return esc(t.slice(0, i)) + '<mark class="op-hit">' + esc(q) + '</mark>' + esc(t.slice(i + q.length)); }
+    function opRowHtml(x){
+      var cell, lb, rk = opRank(x);
+      var pc = '<div class="op-c"><button type="button" class="op-sel op-pt' + (x.own ? '' : ' nopart') + '" data-opt="' + esc(x.sabun) + '" aria-haspopup="listbox" aria-expanded="false"><span class="v">' + esc(x.own || OP_NONE) + '</span>' + (x.ovr && !x.man ? '<span class="tg">직접 지정</span>' : '') + OP_DN + '</button></div>';
+      if (x.master) cell = '<div class="op-mst"><span class="k-pill ac s">마스터</span>모든 파트</div>';
+      else { lb = opLabel(x); cell = '<div class="op-c"><button type="button" class="op-sel' + lb.c + '" data-ops="' + esc(x.sabun) + '" aria-haspopup="listbox" aria-expanded="false"' + (lb.t ? ' title="' + esc(lb.t) + '"' : '') + '><span class="v">' + lb.h + '</span>' + OP_DN + '</button></div>'; }
+      var fl = OP.flash[x.sabun] && Date.now() - OP.flash[x.sabun] < 2400 ? ' op-fl" style="--fd:-' + (Date.now() - OP.flash[x.sabun]) + 'ms' : '';
+      return '<div class="op-r' + fl + '" data-opr="' + esc(x.sabun) + '"><span class="nm"><span>' + opMark(x.name) + '</span>' + (rk ? '<span class="rk">' + esc(rk) + '</span>' : '') + (x.man ? '<span class="op-man">직접 등록</span>' : '') + '</span><span class="sb">' + opMark(x.sabun) + '</span>' +
+        pc + cell + '<span class="dt">' + esc(x.master ? "—" : opDay(x)) + '</span><span class="op-x">' + (x.man ? '<button type="button" class="op-rm" data-opx="' + esc(x.sabun) + '">빼기</button>' : '') + '</span></div>';
+    }
     function opDraw(keepMenu){
-      var L = opPeople(); if (!L || !OP.rows) return;
+      var L = opPeople(); if (!L) return;
       if (!keepMenu) opMenuClose(true);
       var n = { all: L.length, own: 0, wide: 0, none: 0 }; L.forEach(function(x){ n[opKind(x)]++; });
-      var sum = [["all", "본사 직원"], ["own", "본인 파트만"], ["wide", "다른 파트 포함"], ["none", "볼 수 있는 파트 없음"]].map(function(c){
+      $("opSum").innerHTML = [["all", "본사 직원"], ["own", "본인 파트만"], ["wide", "다른 파트 포함"], ["none", "볼 수 있는 파트 없음"]].map(function(c){
         return '<button type="button" data-opf="' + c[0] + '" aria-pressed="' + (OP.filt === c[0]) + '"' + (c[0] === "none" ? ' class="er"' : '') + '><span class="k">' + c[1] + '</span><span class="v">' + nf(n[c[0]]) + '<small>명</small></span></button>'; }).join("");
-      $("opSum").innerHTML = sum;
-      var q = OP.find, ql = q.toLowerCase();
-      var groups = OP_PARTS.concat([OP_NONE]).map(function(pn){ return { pn: pn, all: L.filter(function(x){ return (x.own || OP_NONE) === pn; }) }; });
-      var html = "", shown = 0;
-      groups.forEach(function(g){
-        if (!g.all.length) return;
-        var rows = g.all.filter(function(x){ return (OP.filt === "all" || opKind(x) === OP.filt) && (!q || x.name.toLowerCase().indexOf(ql) > -1 || x.sabun.indexOf(q) > -1); });
+      var q = OP.find, ql = q.toLowerCase(), html = "";
+      OP_PARTS.concat([OP_NONE]).forEach(function(pn){
+        var all = L.filter(function(x){ return (x.own || OP_NONE) === pn; }); if (!all.length) return;
+        var rows = all.filter(function(x){ return (OP.filt === "all" || opKind(x) === OP.filt) && (!q || x.name.toLowerCase().indexOf(ql) > -1 || x.sabun.indexOf(q) > -1); });
         if ((OP.filt !== "all" || q) && !rows.length) return;
         rows.sort(function(a, b){ return (b.master - a.master) || ((opKind(b) === "wide") - (opKind(a) === "wide")) || a.name.localeCompare(b.name, "ko"); });
-        shown += rows.length;
-        var wide = g.all.filter(function(x){ return opKind(x) === "wide"; }).length, none = g.all.filter(function(x){ return opKind(x) === "none"; }).length;
-        var open = q ? true : !!OP.open[g.pn], max = OP.more[g.pn] || q ? rows.length : 7;
-        html += '<section class="op-pc' + (open ? '' : ' fold') + (g.pn === OP_NONE ? ' op-nop' : '') + '" data-opg="' + esc(g.pn) + '"><button type="button" class="op-pc-h" aria-expanded="' + open + '">' + OP_DN + '<span class="pn">' + esc(g.pn) + '</span><span class="n">' + nf(g.all.length) + '명</span><span class="sm2">' +
+        var wide = all.filter(function(x){ return opKind(x) === "wide"; }).length, none = all.filter(function(x){ return opKind(x) === "none"; }).length, open = q ? true : !!OP.open[pn];
+        html += '<section class="op-pc' + (open ? '' : ' fold') + (pn === OP_NONE ? ' op-nop' : '') + '" data-opg="' + esc(pn) + '"><button type="button" class="op-pc-h" aria-expanded="' + open + '">' + OP_DN + '<span class="pn">' + esc(pn) + '</span><span class="n">' + nf(all.length) + '명</span><span class="sm2">' +
           (wide ? '<span class="k-pill s in2">다른 파트 포함 ' + wide + '</span>' : '') + (none ? '<span class="k-pill s er2">볼 수 있는 파트 없음 ' + none + '</span>' : '') + '</span></button>' +
-          '<div class="op-pb"' + (open ? '' : ' hidden') + '><div class="op-r th"><span>이름</span><span>사번</span><span>볼 수 있는 파트</span><span>바꾼 날</span><span></span></div>' +
-          rows.slice(0, max).map(function(x){
-            var cell; if (x.master) cell = '<div class="op-mst"><span class="k-pill ac s">마스터</span>모든 파트</div>';
-            else { var lb = opLabel(x); cell = '<div class="op-c"><button type="button" class="op-sel' + lb.c + '" data-ops="' + esc(x.sabun) + '" aria-haspopup="listbox" aria-expanded="false"' + (lb.t ? ' title="' + esc(lb.t) + '"' : '') + '><span class="v">' + lb.h + '</span>' + OP_DN + '</button></div>'; }
-            var rk = opRank(x);
-            return '<div class="op-r' + (OP.flash[x.sabun] && Date.now() - OP.flash[x.sabun] < 2400 ? ' op-fl" style="--fd:-' + (Date.now() - OP.flash[x.sabun]) + 'ms' : '') + '" data-opr="' + esc(x.sabun) + '"><span class="nm"><span>' + opMark(x.name) + '</span>' + (rk ? '<span class="rk">' + esc(rk) + '</span>' : '') + '</span><span class="sb">' + opMark(x.sabun) + '</span>' + cell + '<span class="dt">' + esc(x.master ? "—" : opDay(x)) + '</span><span></span></div>';
-          }).join("") + (rows.length > max ? '<button type="button" class="op-more" data-opmore="' + esc(g.pn) + '">' + nf(rows.length - max) + '명 더 보기' + OP_DN + '</button>' : '') + '</div></section>';
+          '<div class="op-pb"' + (open ? '' : ' hidden') + '><div class="op-r th"><span>이름</span><span>사번</span><span>소속 파트</span><span>볼 수 있는 파트</span><span>바꾼 날</span><span></span></div>' +   /* #448 ⑥ 더 보기 없음 — 모두 */
+          rows.map(opRowHtml).join("") + '</div></section>';
       });
       if (!html){
         var rc = q && window.__scMem && window.__scMem.m.some(function(a){ return a[0] && ((a[1] || "").indexOf(q) > -1 || String(a[0]).indexOf(q) > -1); });
         html = '<div class="op-nf">' + (q ? (rc ? "본사 직원만 여기 나와요." : "찾는 사람이 없어요.") : "이 조건에 맞는 사람이 없어요.") + '</div>';
       }
       $("opList").innerHTML = html;
-      var allOpen = OP_PARTS.concat([OP_NONE]).every(function(pn){ return OP.open[pn]; });
-      $("opFold").textContent = allOpen ? "모두 접기" : "모두 펴기";
+      $("opFold").textContent = OP_PARTS.concat([OP_NONE]).every(function(pn){ return OP.open[pn]; }) ? "모두 접기" : "모두 펴기";
     }
     function opToast(msg){
       var t = $("toast");
@@ -3287,43 +3291,59 @@
       t.classList.add("show", "act"); clearTimeout(toastT); toastT = setTimeout(function(){ t.classList.remove("show"); }, 1600);
     }
     function opRowOf(sb){ return (opPeople() || []).filter(function(x){ return x.sabun === sb; })[0] || null; }
-    /* 같은 사람을 빨리 여러 번 눌러도 마지막 값만 차례로 저장 · 본인 파트만 = 시트 줄 지움 */
+    /* 같은 사람을 빨리 여러 번 눌러도 마지막 값만 차례로 저장(창구가 남길 게 없으면 줄을 지움) */
     function opSave(sb){
       if (OP.busy[sb]) return; var x = OP.q[sb]; if (!x) return; delete OP.q[sb]; OP.busy[sb] = 1;
-      var del = !x.all && !x.parts.length;
-      gateFetch(del ? { action:"obPermDel", sid: adminSes.sid, sabun: sb } : { action:"obPermSet", sid: adminSes.sid, sabun: sb, all: x.all, parts: x.parts }).then(function(r){
+      var body = { action:"obPermSet", sid: adminSes.sid, sabun: sb, all: x.all, parts: x.parts }; if (x.part !== undefined) body.part = x.part;
+      gateFetch(body).then(function(r){
         delete OP.busy[sb];
         if (!r.ok) throw new Error(r.error || "fail");
         if (OP.q[sb]) return opSave(sb);
-        if (!Object.keys(OP.busy).length && r.list){ var rows = []; r.list.forEach(function(z){ if (!z.master) rows.push(z); }); OP.rows = rows; OP.people = null; opDraw(true); opMenuSync(); }
+        if (!Object.keys(OP.busy).length && r.list){ opTake(r); opDraw(true); opMenuSync(); }
         opToast("저장 완료");
       }).catch(function(){ delete OP.busy[sb]; kmsg("opMsg", "er", "저장하지 못했어요. 잠시 뒤 다시 해 주세요."); opShow(); });
     }
+    /* 바뀐 값을 화면 자료에 먼저 넣음(행 자료 = OP.rows) */
+    function opPut(sb, o){
+      var row = (OP.rows || []).filter(function(z){ return z.sabun === sb; })[0];
+      if (!row){ row = { sabun: sb, all: false, parts: [], part: "" }; OP.rows = (OP.rows || []).concat([row]); } else OP.rows = OP.rows.slice();
+      Object.keys(o).forEach(function(k){ row[k] = o[k]; }); row.at = new Date(Date.now() + 324e5).toISOString().slice(0, 19);
+      OP.people = null; OP.just[sb] = Date.now(); OP.flash[sb] = Date.now();
+    }
     function opSet(sb, all, parts){
       var x = opRowOf(sb); if (!x || x.master) return;
-      x.all = all; x.parts = parts.slice(); x.at = new Date(Date.now() + 324e5).toISOString().slice(0, 19); OP.just[sb] = Date.now(); OP.flash[sb] = Date.now();
-      var row = (OP.rows || []).filter(function(z){ return z.sabun === sb; })[0];
-      if (!all && !parts.length) OP.rows = (OP.rows || []).filter(function(z){ return z.sabun !== sb; });
-      else if (row){ row.all = all; row.parts = parts.slice(); row.at = x.at; } else OP.rows = (OP.rows || []).concat([{ sabun: sb, all: all, parts: parts.slice(), at: x.at }]);
-      var keepPeople = OP.people; OP.people = keepPeople; keepPeople._rows = OP.rows;   /* 사람 목록은 그대로(방금 바꾼 값 유지) */
+      opPut(sb, { all: all, parts: parts.slice() });
       opDraw(true); opMenuSync(); kmsg("opMsg");
-      OP.q[sb] = { all: all, parts: parts.slice() }; opSave(sb);
+      var q0 = OP.q[sb] || {}; OP.q[sb] = { all: all, parts: parts.slice(), part: q0.part }; opSave(sb);
     }
-    /* 드롭다운: 버튼 아래 6px · 폭 320 · 열 때 0.16초(opacity · 위로 4px · .98) · 닫을 때 0.12초 opacity · 화면 아래쪽이면 위로 */
-    function opMenuHtml(x){
+    /* #448 소속 파트 바꾸기: 본인 파트가 새 파트로 · 따로 켠 파트는 그대로(새 본인 파트는 거기서 빠짐) · 줄은 지금 카드에서 접히며 빠지고 새 카드에 들어감 */
+    function opSetPart(sb, val){
+      var x = opRowOf(sb); if (!x) return;
+      var ovr = val === "@roster" || (!x.man && val === (x.roster || OP_NONE)) ? "" : val, newOwn = ovr ? (ovr === OP_NONE ? "" : ovr) : x.roster;
+      if ((ovr || "") === (x.ovr || "")) return;
+      var parts = x.parts.filter(function(p){ return p !== newOwn; }), row = $("opList").querySelector('[data-opr="' + sb + '"]');
+      var go = function(){ opPut(sb, { part: ovr, all: x.all, parts: parts }); OP.open[newOwn || OP_NONE] = true; opDraw(); var el = $("opList").querySelector('[data-opr="' + sb + '"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", behavior: opRM() ? "auto" : "smooth" }); };
+      opMenuClose(true);
+      if (row && row.animate && !opRM()){ row.style.transformOrigin = "50% 0"; row.animate([{ opacity: 1, transform: "scaleY(1)" }, { opacity: 0, transform: "scaleY(.6)" }], { duration: 200, easing: "ease-in" }).onfinish = go; } else go();
+      kmsg("opMsg"); OP.q[sb] = { all: x.all, parts: parts, part: ovr }; opSave(sb);
+    }
+    /* 드롭다운: 버튼 아래 6px · 열 때 0.16초(opacity · 위로 4px · .98) · 닫을 때 0.12초 opacity · 화면 아래쪽이면 위로 */
+    function opMenuHtml(x, kind){
+      var it = function(on, rd, txt, data, dis, em){ return '<div class="op-mi' + (on ? ' on' : '') + (dis ? ' dis' : '') + '" role="option" aria-selected="' + on + '"' + (dis ? ' aria-disabled="true"' : '') + ' tabindex="-1"' + data + '><span class="bx' + (rd ? ' rd' : '') + '">' + (!rd && on ? OP_CK : '') + '</span>' + txt + (em ? '<em>' + esc(em) + '</em>' : '') + '</div>'; };
+      if (kind === "pt") return OP_PARTS.concat([OP_NONE]).map(function(pn){ return it((x.own || OP_NONE) === pn, true, esc(pn), ' data-opv="pt" data-p="' + esc(pn) + '"'); }).join("") +
+        (x.ovr && !x.man ? '<div class="op-sep" role="separator"></div>' + it(false, true, "사번 명단대로", ' data-opv="pt" data-p="@roster"', false, x.roster || OP_NONE) : '');
       var ownOnly = !x.all && !x.parts.length;
-      var it = function(on, rd, txt, data, dis, em){ return '<div class="op-mi' + (on ? ' on' : '') + (dis ? ' dis' : '') + '" role="option" aria-selected="' + on + '"' + (dis ? ' aria-disabled="true"' : '') + ' tabindex="-1"' + data + '><span class="bx' + (rd ? ' rd' : '') + '">' + (!rd && on ? OP_CK : '') + '</span>' + txt + (em ? '<em>' + em + '</em>' : '') + '</div>'; };
       return it(ownOnly, true, x.own ? "본인 파트만" : "볼 수 있는 파트 없음", ' data-opv="own"') + it(x.all, true, "모든 파트", ' data-opv="all"') + '<div class="op-sep" role="separator"></div>' +
         OP_PARTS.map(function(pn){ var own = pn === x.own; return it(own || x.all || x.parts.indexOf(pn) > -1, false, esc(pn), ' data-opv="p" data-p="' + esc(pn) + '"', own, own ? "본인 파트" : ""); }).join("");
     }
     function opMenuOpen(btn, focusFirst){
       opMenuClose(true);
-      var sb = btn.dataset.ops, x = opRowOf(sb); if (!x) return;
-      var mn = document.createElement("div"); mn.className = "op-mn"; mn.setAttribute("role", "listbox"); mn.setAttribute("aria-multiselectable", "true"); mn.dataset.opm = sb; mn.innerHTML = opMenuHtml(x);
+      var kind = btn.dataset.opt ? "pt" : "pv", sb = btn.dataset.opt || btn.dataset.ops, x = opRowOf(sb); if (!x) return;
+      var mn = document.createElement("div"); mn.className = "op-mn" + (kind === "pt" ? " org" : ""); mn.setAttribute("role", "listbox"); if (kind === "pv") mn.setAttribute("aria-multiselectable", "true"); mn.dataset.opm = sb; mn.innerHTML = opMenuHtml(x, kind);
       btn.parentNode.appendChild(mn); btn.classList.add("open"); btn.setAttribute("aria-expanded", "true");
       var br = btn.getBoundingClientRect(), up = br.bottom + 6 + mn.offsetHeight > innerHeight - 8 && br.top - 6 - mn.offsetHeight > 70;
-      if (up){ mn.classList.add("up"); }
-      OP.menu = { sb: sb, el: mn, btn: btn, i: -1 };
+      if (up) mn.classList.add("up");
+      OP.menu = { sb: sb, el: mn, btn: btn, i: -1, kind: kind };
       if (!opRM()) mn.animate([{ opacity: 0, transform: "translateY(" + (up ? 4 : -4) + "px) scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 160, easing: "cubic-bezier(0.23,1,0.32,1)" });
       if (focusFirst) opMenuMove(1);
     }
@@ -3335,10 +3355,10 @@
     }
     /* 저장해서 줄이 다시 그려져도 메뉴는 열린 채 — 새 버튼에 다시 붙임 */
     function opMenuSync(){
-      var m = OP.menu; if (!m) return; var x = opRowOf(m.sb), btn = $("opList").querySelector('[data-ops="' + m.sb + '"]');
+      var m = OP.menu; if (!m) return; var x = opRowOf(m.sb), btn = $("opList").querySelector((m.kind === "pt" ? '[data-opt="' : '[data-ops="') + m.sb + '"]');
       if (!x || !btn){ opMenuClose(true); return; }
       if (!m.el.isConnected || m.btn !== btn){ btn.parentNode.appendChild(m.el); m.btn = btn; btn.classList.add("open"); btn.setAttribute("aria-expanded", "true"); }
-      m.el.innerHTML = opMenuHtml(x); if (m.i > -1) opMenuMove(0);
+      m.el.innerHTML = opMenuHtml(x, m.kind); if (m.i > -1) opMenuMove(0);
     }
     function opMenuMove(d){
       var m = OP.menu; if (!m) return; var its = m.el.querySelectorAll(".op-mi"); if (!its.length) return;
@@ -3347,7 +3367,9 @@
     }
     function opPick(it){
       var m = OP.menu; if (!m || !it || it.classList.contains("dis")) return; var x = opRowOf(m.sb); if (!x) return;
-      var v = it.dataset.opv, all = x.all, parts = x.parts.slice();
+      var v = it.dataset.opv;
+      if (v === "pt"){ opSetPart(m.sb, it.dataset.p); return; }
+      var all = x.all, parts = x.parts.slice();
       if (v === "own"){ all = false; parts = []; }
       else if (v === "all"){ all = true; parts = []; }
       else {
@@ -3360,8 +3382,61 @@
       var its = m.el.querySelectorAll(".op-mi"); m.i = Array.prototype.indexOf.call(its, it);
       opSet(m.sb, all, parts);
     }
+    /* #449 직원 추가(사번 · 이름 · 직급 · 소속 파트) — 연달아 넣기 좋게 상자는 열린 채 */
+    var opAddT = null;
+    function opAddState(){
+      var sb = $("opaS").value.replace(/\D/g, ""), nm = $("opaN").value.trim(), st = $("opaSt"), go = $("opaGo");
+      go.disabled = true; st.className = "op-ast"; st.innerHTML = ""; st.removeAttribute("data-goto"); st.removeAttribute("role"); st.removeAttribute("tabindex");
+      if (!sb) return;
+      if (sb.length !== 8){ st.classList.add("er"); st.textContent = "사번 8자리 입력"; return; }
+      var ix = opMemIx(), a = ix && ix[sb], had = opRowOf(sb);
+      if (had){ st.classList.add("wa"); st.textContent = "이미 있는 사번 · " + had.name + "(" + (had.own || OP_NONE) + ")"; st.dataset.goto = sb; st.setAttribute("role", "button"); st.tabIndex = 0; return; }
+      if (a){ if (!opHQ(a[2])){ st.classList.add("er"); st.textContent = "본사 직원만 추가 가능"; return; } st.classList.add("wa"); st.textContent = "이미 있는 사번 · " + a[1] + "(" + (OP_PARTS.indexOf(opTeam(a[2])) > -1 ? opTeam(a[2]) : OP_NONE) + ")"; st.dataset.goto = sb; st.setAttribute("role", "button"); st.tabIndex = 0; return; }
+      if (!nm) return;
+      st.classList.add("ok"); st.innerHTML = OP_CK + "추가 가능"; go.disabled = false;
+    }
+    function opAddOpen(){
+      var box = $("opAdd"); if (!box.hidden){ $("opaS").focus(); return; }
+      box.hidden = false; $("opaS").value = ""; $("opaN").value = ""; $("opaR").value = "사원"; $("opaP").value = OP_PARTS[0]; opAddState();
+      if (!opRM()) box.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(0.23,1,0.32,1)" });
+      $("opaS").focus();
+    }
+    function opAddClose(){ var box = $("opAdd"); if (box.hidden) return; if (opRM()){ box.hidden = true; return; } box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 }).onfinish = function(){ box.hidden = true; }; }
+    function opAddGo(){
+      var go = $("opaGo"); if (go.disabled) return;
+      var sb = $("opaS").value.replace(/\D/g, ""), man = { name: $("opaN").value.trim(), rank: $("opaR").value, part: $("opaP").value };
+      go.disabled = true; var gh = go.innerHTML; go.innerHTML = SPIN + "추가하는 중…";
+      gateFetch({ action:"obPermSet", sid: adminSes.sid, sabun: sb, man: man }).then(function(r){
+        go.innerHTML = gh;
+        if (!r.ok){ var st = $("opaSt"); st.className = "op-ast er"; st.textContent = ({ exists: "이미 있는 사번" + (r.name ? " · " + r.name : ""), already: "이미 있는 사번", noname: "이름을 넣어 주세요", busy: "잠시 뒤 다시 해 주세요", unknown: "사번 목록 코드를 새 버전(v67)으로 배포해야 돼요" })[r.error] || "추가하지 못했어요"; return; }
+        opTake(r); OP.just[sb] = OP.flash[sb] = Date.now(); OP.open[man.part === OP_NONE ? OP_NONE : man.part] = true; opDraw();
+        var el = $("opList").querySelector('[data-opr="' + sb + '"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", behavior: opRM() ? "auto" : "smooth" });
+        $("opaS").value = ""; $("opaN").value = ""; opAddState(); var st2 = $("opaSt"); st2.className = "op-ast ok"; st2.innerHTML = OP_CK + esc(man.name) + " 추가 완료";
+        clearTimeout(opAddT); opAddT = setTimeout(function(){ if ($("opaSt").textContent.indexOf("추가 완료") > -1) opAddState(); }, 1600);
+        $("opaS").focus();
+      }).catch(function(){ go.innerHTML = gh; opAddState(); kmsg("opMsg", "er", "추가하지 못했어요. 잠시 뒤 다시 해 주세요."); });
+    }
+    function opGoto(sb){
+      var x = opRowOf(sb); if (!x) return; OP.find = ""; $("opFind").value = ""; OP.filt = "all"; OP.open[x.own || OP_NONE] = true; OP.flash[sb] = Date.now(); opDraw();
+      var el = $("opList").querySelector('[data-opr="' + sb + '"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: "center", behavior: opRM() ? "auto" : "smooth" });
+    }
     function opInit(){
       if (OP.inited) return; OP.inited = true;
+      $("opaR").innerHTML = OP_RANKS.map(function(r){ return '<option>' + r + '</option>'; }).join("");
+      $("opaP").innerHTML = OP_PARTS.concat([OP_NONE]).map(function(p){ return '<option>' + p + '</option>'; }).join("");
+      $("opAddB").addEventListener("click", opAddOpen);
+      $("opaX").addEventListener("click", opAddClose);
+      $("opaGo").addEventListener("click", opAddGo);
+      $("opaSt").addEventListener("click", function(){ if (this.dataset.goto) opGoto(this.dataset.goto); });
+      $("opaSt").addEventListener("keydown", function(e){ if ((e.key === "Enter" || e.key === " ") && this.dataset.goto){ e.preventDefault(); opGoto(this.dataset.goto); } });
+      $("opaS").addEventListener("input", function(){ var v = this.value.replace(/\D/g, "").slice(0, 8); if (v !== this.value) this.value = v; if (v.length === 8) memLoad().then(opAddState); opAddState(); });
+      $("opaN").addEventListener("input", opAddState);
+      var order = ["opaS", "opaN", "opaR", "opaP"];
+      $("opAdd").addEventListener("keydown", function(e){
+        if (e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); opAddClose(); $("opAddB").focus(); return; }
+        if (e.key !== "Enter" || e.isComposing) return; var i = order.indexOf(e.target.id); if (i < 0) return; e.preventDefault();
+        if (i < order.length - 1) $(order[i + 1]).focus(); else opAddGo();
+      });
       $("opSum").addEventListener("click", function(e){ var b = e.target.closest("[data-opf]"); if (!b) return; OP.filt = b.dataset.opf; opDraw(); });
       $("opFind").addEventListener("input", function(){ OP.find = this.value.trim(); opDraw(); });
       $("opFind").addEventListener("keydown", function(e){ if (e.key === "Enter" && !e.isComposing){ e.preventDefault(); var b = $("opList").querySelector("[data-ops]"); if (b){ opMenuOpen(b, true); } } });
@@ -3369,8 +3444,26 @@
       $("opList").addEventListener("click", function(e){
         var b;
         if ((b = e.target.closest(".op-mi"))){ opPick(b); return; }
-        if ((b = e.target.closest("[data-ops]"))){ if (OP.menu && OP.menu.btn === b) opMenuClose(); else opMenuOpen(b); return; }
-        if ((b = e.target.closest("[data-opmore]"))){ OP.more[b.dataset.opmore] = 1; opDraw(); return; }
+        if ((b = e.target.closest("[data-ops], [data-opt]"))){ if (OP.menu && OP.menu.btn === b) opMenuClose(); else opMenuOpen(b); return; }
+        if ((b = e.target.closest("[data-opx]"))){   /* #449 ⑤ 직접 등록한 사람 빼기 — 묻지 않고 · 되돌리기 5초 */
+          var sb = b.dataset.opx, z = opRowOf(sb), rowd = (OP.rows || []).filter(function(q){ return q.sabun === sb; })[0]; if (!z || !rowd) return;
+          var keep = { name: rowd.name, rank: rowd.rank, part: rowd.part || OP_NONE, all: !!rowd.all, parts: (rowd.parts || []).slice() }, row = b.closest(".op-r");
+          var gone = function(){ OP.rows = (OP.rows || []).filter(function(q){ return q.sabun !== sb; }); OP.people = null; opDraw(); };
+          if (row && row.animate && !opRM()){ row.style.transformOrigin = "50% 0"; row.animate([{ opacity: 1, transform: "scaleY(1)" }, { opacity: 0, transform: "scaleY(.6)" }], { duration: 200, easing: "ease-in" }).onfinish = gone; } else gone();
+          OP.busy[sb] = 1;
+          gateFetch({ action:"obPermDel", sid: adminSes.sid, sabun: sb }).then(function(r){
+            delete OP.busy[sb]; if (!r.ok) throw new Error(r.error || "fail");
+            if (!Object.keys(OP.busy).length){ opTake(r); opDraw(); }
+            toastAct("빼냈어요", function(){
+              OP.busy[sb] = 1;
+              gateFetch({ action:"obPermSet", sid: adminSes.sid, sabun: sb, man: { name: keep.name, rank: keep.rank, part: keep.part } }).then(function(r2){
+                if (!r2.ok) throw new Error(); if (!keep.all && !keep.parts.length){ delete OP.busy[sb]; return r2; }
+                return gateFetch({ action:"obPermSet", sid: adminSes.sid, sabun: sb, all: keep.all, parts: keep.parts }).then(function(r3){ delete OP.busy[sb]; return r3; });
+              }).then(function(r4){ if (r4 && r4.ok){ opTake(r4); OP.flash[sb] = Date.now(); opDraw(); opToast(keep.name + " 되돌림"); } }).catch(function(){ delete OP.busy[sb]; kmsg("opMsg", "er", "되돌리지 못했어요. 다시 추가해 주세요."); });
+            });
+          }).catch(function(){ delete OP.busy[sb]; kmsg("opMsg", "er", "빼지 못했어요. 잠시 뒤 다시 해 주세요."); opShow(); });
+          return;
+        }
         if ((b = e.target.closest(".op-pc-h"))){
           var sec = b.parentNode, pn = sec.dataset.opg, body = sec.querySelector(".op-pb"), open = !OP.open[pn]; if (OP.find) return;
           OP.open[pn] = open; opMenuClose(true); sec.classList.toggle("fold", !open); b.setAttribute("aria-expanded", open);
@@ -3378,10 +3471,10 @@
           if (open){ body.hidden = false; if (!opRM()){ var h = body.scrollHeight; clip(body.animate([{ height: "0px", opacity: 0 }, { height: h + "px", opacity: 1 }], { duration: 240, easing: "cubic-bezier(0.23,1,0.32,1)" })); } }
           else if (opRM()) body.hidden = true;
           else { var h2 = body.scrollHeight; clip(body.animate([{ height: h2 + "px", opacity: 1 }, { height: "0px", opacity: 0 }], { duration: 240, easing: "cubic-bezier(0.23,1,0.32,1)" }), function(){ if (!OP.open[pn]) body.hidden = true; }); }
-          var allOpen = OP_PARTS.concat([OP_NONE]).every(function(z){ return OP.open[z]; }); $("opFold").textContent = allOpen ? "모두 접기" : "모두 펴기";
+          $("opFold").textContent = OP_PARTS.concat([OP_NONE]).every(function(z){ return OP.open[z]; }) ? "모두 접기" : "모두 펴기";
         }
       });
-      document.addEventListener("mousedown", function(e){ if (OP.menu && !e.target.closest(".op-mn") && !e.target.closest("[data-ops]")) opMenuClose(); }, true);
+      document.addEventListener("mousedown", function(e){ if (OP.menu && !e.target.closest(".op-mn") && !e.target.closest("[data-ops], [data-opt]")) opMenuClose(); }, true);
       document.addEventListener("keydown", function(e){
         var m = OP.menu; if (!m) return;
         if (e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); var bt = m.btn; opMenuClose(); if (bt && bt.isConnected) bt.focus(); return; }
@@ -4105,7 +4198,7 @@
 
   /* ---------- #303 온보딩북: 화면 코드(onboard.js · ob-admin.js)는 [온보딩북]을 처음 열 때만 받음 ---------- */
   var OBAdm = (function(){
-    var P = null, V = "20261216h";
+    var P = null, V = "20261216i";
     function js(src){ return new Promise(function(ok, no){ var e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = function(){ no(new Error("load")); }; document.head.appendChild(e); }); }
     function css(href){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); return new Promise(function(ok){ l.onload = ok; l.onerror = ok; }); }
     function load(){
@@ -4114,7 +4207,7 @@
     var hooks = {
       esc: esc, toast: toast, modal: Modal, reduce: REDUCE,
       key: function(){ return DKEY; },
-      who: function(){ return adminSes ? { name: adminSes.name || "", sabun: adminSes.sabun || "", org: adminSes.org || "", master: !!adminSes.master, obv: adminSes.obv == null ? [] : adminSes.obv } : {}; },   /* #325 소속 팀 · 마스터 */
+      who: function(){ return adminSes ? { name: adminSes.name || "", sabun: adminSes.sabun || "", org: adminSes.obp ? (adminSes.obp === "소속 파트 없음" ? "" : adminSes.obp) : adminSes.org || "", master: !!adminSes.master, obv: adminSes.obv == null ? [] : adminSes.obv } : {}; },   /* #325 소속 팀 · 마스터 */
       isMaster: function(){ return Route.isMaster(); },
       /* #346 [저장] = 자료실에 바로 반영 — 저장소 파일 읽기(sha 포함 · 1MB 넘으면 blob으로) · 쓰기(사이트 반영 표시와 같이) */
       repoRead: function(path){

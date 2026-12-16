@@ -667,7 +667,7 @@
       var l = document.createElement("link"); l.rel = "stylesheet"; l.href = ROOT + "assets/onboard.css?v=20261216h"; l.onload = one; l.onerror = one; document.head.appendChild(l);
       var sc = document.createElement("script"); sc.src = ROOT + "assets/onboard.js?v=20261216h"; sc.onload = one; sc.onerror = function(){ OB_LOAD = null; no(); }; document.head.appendChild(sc);
     }).then(function(){
-      OBView.init({ root: ROOT, isAdm: isAdm, org: function(){ return PV ? (PV.org || "") : (SES && SES.o) || ""; }, perm: function(){ return PV || !SES || SES.m ? "*" : SES.v == null ? [] : SES.v; },   /* #438 */ reduce: REDUCE, menuUrl: menuUrl, toast: toast, key: function(){ return PV ? PV.key : (SES && SES.k) || ""; },   /* ④ 사진 열기 */
+      OBView.init({ root: ROOT, isAdm: isAdm, org: function(){ return PV ? (PV.org || "") : SES && SES.p ? (SES.p === "소속 파트 없음" ? "-" : SES.p) : (SES && SES.o) || ""; },   /* #448 직접 지정 > 사번 명단 · 없음 = 받은 파트만 */ perm: function(){ return PV || !SES || SES.m ? "*" : SES.v == null ? [] : SES.v; },   /* #438 */ reduce: REDUCE, menuUrl: menuUrl, toast: toast, key: function(){ return PV ? PV.key : (SES && SES.k) || ""; },   /* ④ 사진 열기 */
         getJson: PV ? function(u){ return /onboarding\.enc/.test(u) ? Promise.resolve({ pv: 1 }) : getJson(u); } : getJson,
         open: PV ? function(){ return Promise.resolve(PV.model()); } : function(wr){ return SES && SES.k ? SC.box.open(wr, SES.k) : Promise.resolve(null); } });
     }));
@@ -1826,7 +1826,7 @@
   /* 11-19 사용자: 로그인한 기기를 기억 — 로그인 표는 이 기기(localStorage)에 남아 껐다 켜도 이어짐(브라우저에 '지우지 말아 달라'고도 부탁).
      회원 = 다음 새벽 5시까지, 관리자 · 마스터 = 30일(사이트를 열 때마다 다시 30일 — 사번 목록 코드 v25). 시각이 지나면 열려 있던 화면도 바로 로그인 화면으로 */
   function keepStore(){ try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); } catch (e){} }
-  function sesFrom(r){ return { t: r.t, s: r.sabun, n: r.name, a: r.admin ? 1 : 0, m: r.master ? 1 : 0, e: r.exp, k: r.key, gk: r.gk || "", o: r.org || "", v: r.obv == null ? (SES && SES.v) : r.obv }; }   /* #438 v = 온보딩북 볼 수 있는 파트('*' · 파트 목록) — 창구 v65부터 */
+  function sesFrom(r){ return { t: r.t, s: r.sabun, n: r.name, a: r.admin ? 1 : 0, m: r.master ? 1 : 0, e: r.exp, k: r.key, gk: r.gk || "", o: r.org || "", v: r.obv == null ? (SES && SES.v) : r.obv, p: r.obp == null ? (SES && SES.p) || "" : r.obp }; }   /* #448 p = 설정 › 온보딩북에서 직접 지정한 소속 파트(창구 v67) */   /* #438 v = 온보딩북 볼 수 있는 파트('*' · 파트 목록) — 창구 v65부터 */
   /* #438 ⑦ 권한을 바꾸면 다음에 온보딩북을 열 때(또는 새로고침) 바로 — 페이지를 열 때 · 온보딩북에 들어갈 때(1분에 한 번) 조용히 다시 받음 */
   var obvAt = 0;
   function obvFetch(){
@@ -1834,8 +1834,9 @@
     var t0 = SES.t;
     gate({ action: "siteObv", t: t0 }).then(function(r){
       if (!r || !r.ok || r.obv == null || !SES || SES.t !== t0) return;
-      if (JSON.stringify(r.obv) === JSON.stringify(SES.v)) return;
-      SES.v = r.obv; sesSet(SES);
+      var p1 = r.obp == null ? SES.p || "" : r.obp;
+      if (JSON.stringify(r.obv) === JSON.stringify(SES.v) && p1 === (SES.p || "")) return;
+      SES.v = r.obv; SES.p = p1; sesSet(SES);
       if (window.OBView && !document.body.classList.contains("ob-on")) OBView.reset();   /* 읽는 중이면 다음에 들어올 때 */
       else if (window.OBView) OBView.permLater();
     }).catch(function(){});
