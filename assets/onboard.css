@@ -717,9 +717,9 @@ body.ob-on .bar .tm{position:absolute;right:24px;top:50%;margin-top:-20px;z-inde
 #obView.sd-s .ob-psel,#obView.sd-s .ob-srch{height:38px;font-size:13.5px}
 #obView.sd-s .ob-srch input{font-size:13.5px}
 #obView.if-c #obInfo{width:236px}
-#obView.if-c #obInfo .ds,#obView.if-c #obInfo .ob-kv{display:none}
+#obView.if-c #obInfo .ds{display:none}
+#obView.if-c #obInfo .ob-kv{font-size:13px}   /* #420 ③ 작은 카드에서도 담당자 · 마지막 수정은 보임 */
 #obView.if-c #obInfo .ob-btns .ob-btn{height:38px;font-size:13px}
-#obView.if-h #obInfo{opacity:0;visibility:hidden;pointer-events:none}
 /* 확대 막대(#416): 쪽 점 세로줄과 같은 가운데 선 · 화면 아래 20px · 세로 56 */
 .ob-zc{position:absolute;bottom:20px;left:0;z-index:6;display:flex;flex-direction:column;align-items:center;gap:2px;width:56px;padding:6px 0;border-radius:16px;background:var(--s1);box-shadow:0 0 0 1px var(--ln2),0 16px 36px -18px rgba(11,16,48,.45);color:var(--t2);transition:left .32s var(--ez)}
 .ob-zc .zb3{position:relative;width:44px;height:38px;border:0;border-radius:11px;background:transparent;color:var(--t1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;font:inherit;transition:background .15s ease,color .15s ease,transform .12s ease}
@@ -739,3 +739,9 @@ body .ob-zc .zn input{width:28px;border:0;outline:0;padding:0;background:transpa
 #obView.ob-intro .ob-zc{animation:obIn .6s var(--ez) .9s both}
 }
 @media (prefers-reduced-motion:reduce){#obView .ob-side,#obView #obInfo,#obView .ob-rail,.ob-zc{transition:none}}
+
+/* #420 ① 쪽 점 · 확대 막대 = 화면 오른쪽 끝 96px 줄 가운데에 고정(확대 · 한 쪽씩 · 이어 보기 어느 때도 안 움직임) */
+#obView .ob-rail{left:auto !important;right:20px;top:auto !important;bottom:273px;width:56px;transform:none;transition:none}
+.ob-zc{left:auto;right:20px;bottom:20px}
+#obView #obInfo{transition:top 320ms var(--ez),left .32s var(--ez),width .32s var(--ez),opacity .2s ease}
+.ob-big .ob-slot:first-child{padding-top:20px}   /* #421 ② 첫 쪽 위끝도 메뉴 줄 아래 20px */

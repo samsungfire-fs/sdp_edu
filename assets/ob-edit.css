@@ -826,7 +826,8 @@ body .oe-av{font-weight:800 !important}
 [data-theme="dark"] .oe-robar{background:#171C30;color:#E6E9F2;box-shadow:0 0 0 1px #2A3150}
 [data-theme="dark"] .oe-robar .tx{color:#A9B2D6}[data-theme="dark"] .oe-robar .tx b{color:#FFFFFF}
 [data-theme="dark"] .oe-av{background:#1A2550;color:#A9BCFF}[data-theme="dark"] .oe-av i{box-shadow:0 0 0 2px #171C30}
-.oe-ro #oeTb,.oe-ro .oe-twbw,.oe-ro #oeMt,.oe-ro .oe-bs,.oe-ro .oe-ttools,.oe-ro #oeImgC,.oe-ro .oe-ped,.oe-ro .oe-pc{display:none !important}
+.oe-ro #oeTb,.oe-ro .oe-twbw,.oe-ro #oeMt,.oe-ro .oe-bs,.oe-ro .oe-ttools,.oe-ro #oeImgC,.oe-ro .oe-ped.oe-hint,.oe-ro .oe-pc{display:none !important}
+.oe-ro .oe-ped{pointer-events:none;cursor:default}   /* 보기만: 세부 업무 이름 · 설명은 그대로 보이고 누르지만 못 함(보드 OB-Editor-Live) */
 .oe-ro .oe-mini,.oe-ro .oe-padd,.oe-ro .oe-di.cur .oe-pen{opacity:.4;pointer-events:none}
 .oe-ro #oePgs .oe-flow{cursor:default;caret-color:transparent}
 .oe-ro .oe-save.st-ro{opacity:.75}
@@ -893,3 +894,45 @@ body .oe-q h3{font-weight:800 !important}
 #oeDl .oe-no{display:inline-block}
 #oeMt.oe-mt{transition:left .12s ease,top .12s ease}
 @media (prefers-reduced-motion:reduce){#oeMt.oe-mt{transition:none}}
+
+/* 이전 버전 보기 — 보드 OB-Version(12-16 다시 맞춤): 머리 아이콘 · 왼쪽 300 · 회색 카드(칩 왼쪽) · 위 안내 · 아래 노랑 설명 · 아래 줄 76 */
+.oe-vwh{height:68px;padding:0 18px 0 22px}
+.oe-vwh .ic{flex:none;width:34px;height:34px;border-radius:10px;background:var(--acs);color:var(--act);display:flex;align-items:center;justify-content:center}
+.oe-vwb{grid-template-columns:300px 1fr}
+.oe-vwl{gap:8px;padding:18px 16px}
+.oe-vwl .cap{margin:0 4px 4px;font-size:13px;color:var(--t3)}
+#oeVwL{display:flex;flex-direction:column;gap:8px}
+.oe-vwl .tip{margin:auto 4px 0;padding-top:12px;font-size:12.5px;line-height:1.6;color:var(--t3)}
+.oe-vwl .tip mark{background:#FFE58A;color:#1A1D29;border-radius:2px;padding:0 2px}
+.oe-vcard{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;gap:0 12px;padding:12px 14px;border:0;border-radius:14px;background:var(--s2);box-shadow:none;transition:box-shadow .16s ease,background .16s ease}
+.oe-vcard:hover{box-shadow:inset 0 0 0 1.5px var(--ln2)}
+.oe-vcard.on{background:var(--acs);box-shadow:inset 0 0 0 2px var(--ac)}
+.oe-vcard:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--ac)}
+.oe-vcard:focus{outline:none}
+.oe-vcard .tg{align-self:start;margin-top:1px;height:24px;padding:0 9px;border-radius:7px;background:var(--s1);color:var(--t2);font-size:12px;line-height:24px;font-variant-numeric:tabular-nums}
+.oe-vcard .tg{font-weight:800 !important}
+.oe-vcard.on .tg{background:var(--ac);color:#fff}
+.oe-vcard.now .tg{color:var(--act)}
+.oe-vcard.now.on .tg{color:#fff}
+.oe-vcard .tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.oe-vcard .tx b{display:flex;align-items:center;gap:6px;font-size:14.5px;color:var(--t1)}
+.oe-vcard .tx .d{font-size:12.5px;color:var(--t2)}
+.oe-vcard .tx em{margin-top:3px;font-style:normal;font-size:12px;color:#8A5A00}
+.oe-vcard .tx em{font-weight:800 !important}
+[data-theme="dark"] .oe-vcard .tx em{color:#F5C66A}
+.oe-vcard.now .tx em{color:var(--t3)}
+.oe-vcard.now .tx em{font-weight:400 !important}
+.oe-vcard .tx .oe-vrv{position:static}
+.oe-vwp{background:var(--desk, var(--s2));padding:24px 0}
+.oe-vwf{height:76px;padding:0 20px 0 22px;gap:10px}
+
+/* 보드 OB-Draft-States 오른쪽 상자 머리: 노랑 = 주황 점 · 파랑(남이 고치는 중) = 초록 점 · 빨강 = 되돌림 아이콘 */
+.oe-dbx b{display:flex;align-items:center;gap:7px}
+.oe-dbx:not(.er) b::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:#F5A524}
+.oe-dbx.bl b::before{background:#22C55E;box-shadow:0 0 0 3px rgba(34,197,94,.18)}
+.oe-dbx.er b svg{flex:none}
+.oe-pnro{display:none;margin-left:auto;font-style:normal;font-size:12.5px;color:var(--t3);white-space:nowrap}
+.oe-ro .oe-pnro{display:inline-flex;align-self:center}
+/* 편집 화면 왼쪽 좁은 목록(보드 OB-Editor-Live · Shared): 세부 업무 이름이 먼저 — '자동 저장' 글은 빼고(노란 점이 알려 줌), 고치는 중은 사람 동그라미만(이름은 손 올리면) */
+#oeDl .oe-lv:not(.on){display:none}
+#oeDl .oe-lv.on{font-size:0;gap:0;padding:1px;background:transparent}
