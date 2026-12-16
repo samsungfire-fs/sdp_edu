@@ -760,9 +760,12 @@
   function menuFollow(gid, prevGid) {
     Array.prototype.forEach.call(d.querySelectorAll(".ob-si"), function (x) { x.setAttribute("aria-current", x.dataset.ob === ST.id); });
     Array.prototype.forEach.call(d.querySelectorAll(".ob-gh"), function (x) { x.classList.toggle("cur", x.parentNode.dataset.g === gid); });
-    /* #421 ⑤ 지나온 업무는 저절로 접지 않음(접기는 사람이 업무 줄을 누를 때만) */
+    /* #447 ① 다른 큰 업무로 넘어가면 바로 전에 보던 큰 업무만 접고 새 큰 업무를 펼침(사람이 직접 펼친 다른 업무는 그대로) · 같은 큰 업무 안에선 아무것도 안 함 */
+    var bigChg = !!prevGid && prevGid !== gid;
+    if (bigChg && ST.open[prevGid] && !ST.q) { delete ST.auto[prevGid]; grpSet(prevGid, false); }
     if (!ST.open[gid] && !ST.q) { ST.auto[gid] = true; grpSet(gid, true); }
-    placeInd(false); setTimeout(menuShow, rm() ? 0 : 340);
+    placeInd(false);
+    if (bigChg) setTimeout(menuShow, rm() ? 0 : 340);   /* ② 메뉴 스크롤은 큰 업무가 바뀔 때만 */
   }
   /* 고른 업무 표시(#316 ③): 줄마다 바탕을 껐다 켜지 않고, 판 하나가 옮겨 감 */
   function placeInd(instant) {
@@ -812,18 +815,18 @@
     return { W: W, H: Hh, TB: TB, k: k, pw: pw, ph: PH * k, left: left, side: 320, card: 272, cardL: cardL, rail: Math.min(W - 62, left + pw + 24) };
   }
   /* #414 · #416 확대 = A4 실제 크기(794px) 대비 % — 쪽 맞춤(한 쪽씩) · 폭 맞춤(처음) · 50 ~ 최대(메뉴 216 · 카드 숨김일 때 남은 칸, 200까지) */
-  var RC = 84 + 24, ZOP = [[320, 272], [260, 272], [260, 236], [216, 236]];   /* #424 ③ 카드 오른쪽 끝 = 화면 − 24 · 쪽 점 자리 84 · #420 ③ 카드 안 숨김 */
+  var RC = 84 + 24, ZOP = [[320, 272], [260, 272], [216, 272]];   /* #446 카드 · 막대는 늘 272 — 크게 키울 땐 메뉴만 줄임 */   /* #424 ③ 카드 오른쪽 끝 = 화면 − 24 · 쪽 점 자리 84 · #420 ③ 카드 안 숨김 */
   function pctP() { var TB = barH(), W = w.innerWidth, Hh = w.innerHeight - TB, room = W - RC - 272 - 24 - 348; return Math.min((Hh - 32) / PH, room / PW) * 100; }
   function pctW() { return Math.max(50, Math.floor((w.innerWidth - RC - 272 - 24 - (320 + 28)) / PW * 100)); }   /* #424 1440 ≈ 86% */
-  function pctMax() { return Math.max(Math.ceil(pctP()), Math.min(200, Math.floor((w.innerWidth - RC - 236 - 24 - (216 + 28)) / PW * 100))); }   /* #424 1440 ≈ 104% */
+  function pctMax() { return Math.max(Math.ceil(pctP()), Math.min(200, Math.floor((w.innerWidth - RC - 272 - 24 - (216 + 28)) / PW * 100))); }   /* #446 1440 = 99% */
   function pctNow() { var p = ST.pct === "p" ? pctP() : ST.pct === "w" ? pctW() : (+ST.pct || pctW()); return Math.min(pctMax(), Math.max(pctP(), p)); }
   function bigNow() { return !mobile(); }   /* #425 ① 한 쪽씩 넘기기 없앰 — PC는 모든 확대에서 이어 붙인 보통 스크롤(한 쪽 맞춤은 크기일 뿐) */
   function zcHtml() {
     var b = function (cls, title, aria, ic, em) { return '<button type="button" class="zb3 ' + cls + '" data-zc="' + cls + '" title="' + title + '" aria-label="' + aria + '">' + ic + (em ? '<em>' + em + '</em>' : '') + '</button>'; };
     return '<div class="ob-zc" id="obZc" role="toolbar" aria-label="확대">' + b("zdn", "작게 (Ctrl + -)", "작게", svg('<path d="M5 12h14"/>', 16, 2.8)) +
       '<label class="zn" title="숫자를 치고 Enter"><input type="number" id="obZn" min="' + Math.round(pctP()) + '" max="' + pctMax() + '" step="10" value="90" aria-label="확대 %"><span>%</span></label>' +
-      b("zup", "크게 (Ctrl + +)", "크게", svg('<path d="M5 12h14M12 5v14"/>', 16, 2.8)) + '<i class="dv"></i>' +   /* #424 ① 순서 [−] [%] [+] | [가로] [한 쪽] */
-      b("zw", "가로 맞춤 — 메뉴와 카드 사이를 꽉 채워 보기", "가로 맞춤", svg(ICO.zoom, 17, 2.3), "가로") + b("zp", "한 쪽 맞춤 — 한 쪽이 화면에 다 들어오게", "한 쪽 맞춤", svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', 17, 2.3), "한 쪽") + '</div>';
+      b("zup", "크게 (Ctrl + +)", "크게", svg('<path d="M5 12h14M12 5v14"/>', 16, 2.8)) +   /* #445 두 줄: [−] [n %] [+] / [확대] [쪽맞춤] */
+      b("zw", "확대 — 메뉴와 카드 사이를 꽉 채워 보기", "확대", svg(ICO.zoom, 17, 2.3), "확대") + b("zp", "쪽맞춤 — 한 쪽이 화면에 다 들어오게", "쪽맞춤", svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', 17, 2.3), "쪽맞춤") + '</div>';
   }
   function zcSync() {   /* 숫자 · 지금 상태 — 자리는 #420 ① 오른쪽 끝 줄에 고정(CSS right:20px · bottom:20px) */
     var zc = d.getElementById("obZc"); if (!zc) return;
@@ -838,7 +841,7 @@
   /* #424 ① 확대 막대 = 오른쪽 카드 바로 밑(12px) · 가로 · 카드와 같은 폭 · 카드 높이가 바뀌면 0.32초 따라감 */
   function zcPlace() {
     var zc = d.getElementById("obZc"), info = d.getElementById("obInfo"); if (!zc || !info || mobile()) return;
-    var cw = ST.big ? (geo().card || 272) : 272; zc.classList.toggle("nar", cw < 272); zc.style.width = cw + "px";
+    var cw = 272; zc.style.width = cw + "px";   /* #446 늘 272 */
     zc.style.left = (w.innerWidth - 24 - cw) + "px"; zc.style.top = Math.round(info.offsetTop + info.offsetHeight + 12) + "px";
   }
   function drawDoc(f) {
@@ -1057,7 +1060,7 @@
   function menuShow() {   /* 메뉴 밖이면 저절로 굴러서 보이게 */
     var sc = d.querySelector("#obView .ob-scroll"), a = d.querySelector('.ob-si[aria-current="true"]'), row = a && a.offsetParent ? a : d.querySelector(".ob-gh.cur"); if (!sc || !row) return;
     var r = row.getBoundingClientRect(), b = sc.getBoundingClientRect();
-    if (r.top < b.top + 8 || r.bottom > b.bottom - 8) sc.scrollTo({ top: sc.scrollTop + (r.top - b.top) - b.height / 2 + r.height / 2, behavior: rm() ? "auto" : "smooth" });
+    if (r.top < b.top + b.height * 0.25 || r.bottom > b.bottom - b.height * 0.25) sc.scrollTo({ top: sc.scrollTop + (r.top - b.top) - b.height * 0.38, behavior: rm() ? "auto" : "smooth" });   /* #447 ② 위 25% ~ 아래 25% 밖이면 위에서 38% 자리로 */
   }
   /* #417 쪽이 바뀔 때 위에 뜨던 '다음 · 이전 업무' 알약 없앰 — 메뉴 표시 · 오른쪽 카드로만 */
 
