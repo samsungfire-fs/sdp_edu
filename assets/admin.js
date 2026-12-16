@@ -3386,12 +3386,13 @@
     var opAddT = null;
     function opAddState(){
       var sb = $("opaS").value.replace(/\D/g, ""), nm = $("opaN").value.trim(), st = $("opaSt"), go = $("opaGo");
-      go.disabled = true; st.className = "op-ast"; st.innerHTML = ""; st.removeAttribute("data-goto"); st.removeAttribute("role"); st.removeAttribute("tabindex");
+      go.disabled = true; st.className = "op-ast"; st.innerHTML = ""; st.title = ""; st.removeAttribute("data-goto"); st.removeAttribute("role"); st.removeAttribute("tabindex");
       if (!sb) return;
       if (sb.length !== 8){ st.classList.add("er"); st.textContent = "사번 8자리 입력"; return; }
       var ix = opMemIx(), a = ix && ix[sb], had = opRowOf(sb);
       if (had){ st.classList.add("wa"); st.textContent = "이미 있는 사번 · " + had.name + "(" + (had.own || OP_NONE) + ")"; st.dataset.goto = sb; st.setAttribute("role", "button"); st.tabIndex = 0; return; }
-      if (a){ if (!opHQ(a[2])){ st.classList.add("er"); st.textContent = "본사 직원만 추가 가능"; return; } st.classList.add("wa"); st.textContent = "이미 있는 사번 · " + a[1] + "(" + (OP_PARTS.indexOf(opTeam(a[2])) > -1 ? opTeam(a[2]) : OP_NONE) + ")"; st.dataset.goto = sb; st.setAttribute("role", "button"); st.tabIndex = 0; return; }
+      if (a && opHQ(a[2]) && a[3]){ st.classList.add("wa"); st.textContent = "이미 있는 사번 · " + a[1] + "(" + (OP_PARTS.indexOf(opTeam(a[2])) > -1 ? opTeam(a[2]) : OP_NONE) + ")"; st.dataset.goto = sb; st.setAttribute("role", "button"); st.tabIndex = 0; return; }
+      if (a){ st.classList.add("wa", "blk"); st.innerHTML = "사번 명단 소속 " + esc(a[2] || "없음") + ' <span class="nw">· 본사 직원으로 추가</span>'; st.title = a[2] || ""; go.disabled = !nm; return; }   /* #450 명단에 있지만 본사 직원으로 안 잡힌 사번 — 마스터가 넣으면 본사 직원 · 직접 등록 */
       if (!nm) return;
       st.classList.add("ok"); st.innerHTML = OP_CK + "추가 가능"; go.disabled = false;
     }
@@ -4198,7 +4199,7 @@
 
   /* ---------- #303 온보딩북: 화면 코드(onboard.js · ob-admin.js)는 [온보딩북]을 처음 열 때만 받음 ---------- */
   var OBAdm = (function(){
-    var P = null, V = "20261216i";
+    var P = null, V = "20261216j";
     function js(src){ return new Promise(function(ok, no){ var e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = function(){ no(new Error("load")); }; document.head.appendChild(e); }); }
     function css(href){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); return new Promise(function(ok){ l.onload = ok; l.onerror = ok; }); }
     function load(){

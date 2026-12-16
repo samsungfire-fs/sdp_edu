@@ -2762,8 +2762,10 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
 .pv2 .op-f .k-sel:focus-visible{box-shadow:inset 0 0 0 2px var(--k-ac), 0 0 0 4px var(--k-acs)}
 .pv2 .op-add-r #opaGo{height:44px; font-size:14.5px; padding:0 18px; gap:6px}
 .pv2 .op-add-m{min-height:44px; display:flex; align-items:center; min-width:0}
-.pv2 .op-ast{display:inline-flex; align-items:center; gap:6px; font-size:13.5px; font-weight:800; min-width:0}
+.pv2 .op-ast{display:inline-flex; align-items:center; gap:6px; font-size:13.5px; font-weight:800; min-width:0; line-height:1.4; word-break:keep-all; overflow-wrap:anywhere}
 .pv2 .op-ast.ok{color:var(--k-ok)}
+.pv2 .op-ast.blk{display:block}
+.pv2 .op-ast .nw{white-space:nowrap}
 .pv2 .op-ast.wa{color:var(--k-wa)}
 .pv2 .op-ast.er{color:var(--k-er)}
 .pv2 .op-ast[data-goto]{cursor:pointer; text-decoration:underline; text-underline-offset:3px; text-decoration-thickness:1px}
