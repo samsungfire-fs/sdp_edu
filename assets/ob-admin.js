@@ -59,7 +59,11 @@
   /* #348 ③ 김문주 대표: 소속과 상관없이 9개 파트 모두 보기(보기만) */
   /* 사용자 12-15 10:35 '일시적으로 영업개발파트 인원은 모든 파트 업무를 고칠 수 있게' — 끝낼 때 SALES_ALL = false (창구 v61 OB_SALES_ALL도 같이) */
   var SALES_ALL = true;
+  /* #444 ③ 정식 오픈 전에 켬: 마스터 포함 모두 본인 파트만 고침(받은 파트 = 보기만). 지금(테스트)은 꺼 둠 — 창구 OB_OWN_EDIT_ONLY와 같이 */
+  var OWN_EDIT_ONLY = false;
   function wide() { return master() || (SALES_ALL && orgTeam((H.who() || {}).org) === "영업개발파트"); }
+  /* #444 이 파트를 고칠 수 있는지: 마스터 · 영업개발 임시 = 모두, 아니면 내 파트 + (테스트 동안) 받은 파트 */
+  function canTeam(tid) { if (wide()) return true; var t = (M && M.teams || []).filter(function (z) { return z.id === tid; })[0], mt = myTeam(); if (!t) return false; if (mt && mt.id === tid) return true; if (OWN_EDIT_ONLY || isCeo()) return false; var gv = (H.who() || {}).obv; return gv === "*" || (Array.isArray(gv) && gv.map(orgTeam).indexOf(orgTeam(t.name)) > -1); }
   function isCeo() { var who = H.who() || {}; return !master() && who.name === "김문주"; }
   function myTeam() { var n = orgTeam((H.who() || {}).org); if (!n) return null; return M.teams.filter(function (t) { return orgTeam(t.name) === n; })[0] || null; }
   function stamp(iso) { if (!iso) return "—"; var t = new Date(iso); if (isNaN(t)) return "—"; var p = function (n) { return ("0" + n).slice(-2); }; return p(t.getMonth() + 1) + "." + p(t.getDate()) + " " + p(t.getHours()) + ":" + p(t.getMinutes()); }
@@ -717,26 +721,28 @@
       if (!ceo) body += '<div class="oa-rules"><p class="ob-cap">마스터만 보는 안내 — 다른 관리자는 회원 정보의 소속으로 파트가 정해져요</p><div class="ob-rule r5">' +
         '<div><span class="t">소속이 ○○파트 · ○○P</span><span class="v"><b>그 파트</b> 업무만 보여요.<br>‘영업개발P’도 영업개발파트로 읽어요.</span></div>' +
         '<div><span class="t">소속이 센터 · 추진단</span><span class="v">고객관리센터는 <b>마케팅파트</b>로 봐요.<br>하이브리드추진단은 <b>한 파트</b>로 봐요.</span></div>' +
-        '<div><span class="t">파트 목록</span><span class="v">9개 파트가 처음부터 다 있어요.<br>각자 <b>자기 파트</b>만 보여요.</span></div>' +
+        '<div><span class="t">파트 목록</span><span class="v">9개 파트가 처음부터 다 있어요.<br>더 볼 파트는 <b>설정 › 온보딩북</b>에서 정해요.</span></div>' +
         '<div><span class="t">김문주 대표</span><span class="v">소속과 상관없이<br><b>9개 파트를 모두</b> 봐요.<br>보기만 해요.</span></div>' +
-        '<div><span class="t">소속이 비어 있음</span><span class="v">목록 대신 이 글이 보여요.<br><b>“소속 파트가 비어 있어요.<br>소희수 프로에게 확인을 부탁해 주세요.”</b></span></div></div></div>';
+        '<div><span class="t">소속이 비어 있음</span><span class="v">목록 대신 이 글이 보여요.<br><b>“소속 파트가 비어 있어요.<br>소희수 프로에게 문의해 주세요.”</b></span></div></div></div>';
     } else if (!mine) {
       /* #347 ③ 소속 글이 비어 있을 때만 */
       scope = '<span class="ob-me-sub">회원 정보의 소속으로 파트가 정해져요.</span>';
       srch = ""; ST.noOrg = true;
-      body = '<div class="oa-empty"><b>소속 파트가 비어 있어요.</b><span>소희수 프로에게 확인을 부탁해 주세요.</span></div>';
+      body = '<div class="oa-empty"><b>소속 파트가 비어 있어요.</b><span>소희수 프로에게 문의해 주세요.</span></div>';
     } else {
-      /* #368 ① 일반 관리자: 내 파트 카드(업무 0개여도 늘) · #377 ① 그 아래 '다른 파트 — 보기만 해요' + 나머지 파트 카드(보기만 · 접힌 채 시작) */
-      var allM = M.docs.filter(function (x) { return x.team === mine.id; }), op = openSet(), others = sorted(M.teams).filter(function (t) { return t.id !== mine.id; });
+      /* #368 ① 일반 관리자: 내 파트 카드(업무 0개여도 늘) · #444 그 아래 '다른 파트' + 설정 › 온보딩북에서 받은 파트만(9개 파트 순서) — 테스트 동안은 받은 파트도 고침.
+         OWN_EDIT_ONLY(정식 오픈 전에 켬)면 받은 파트는 보기만. 영업개발파트 임시(SALES_ALL)는 지금처럼 모든 파트 */
+      var op = openSet(), wd = wide(), gv = (H.who() || {}).obv, gotAll = wd || gv === "*", got = Array.isArray(gv) ? gv.map(orgTeam) : [];
+      var others = sorted(M.teams).filter(function (t) { return t.id !== mine.id && (gotAll || got.indexOf(orgTeam(t.name)) > -1); }).sort(function (a, b) { var ia = PARTS.indexOf(orgTeam(a.name)), ib = PARTS.indexOf(orgTeam(b.name)); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
       if (op[mine.id] === undefined) op[mine.id] = true;
-      var wd = wide();
-      scope = '<span class="ob-me">' + svg(IC.team, 15, 2.3) + esc(mine.name) + '</span><span class="ob-me-sub">' + (wd ? '지금은 모든 파트 업무를 고칠 수 있어요(영업개발파트 임시).' : '모든 파트 업무를 볼 수 있어요 · 고치는 건 내 파트만 돼요.') + '</span>';
-      ST.none = !M.docs.length;
-      cntTxt = '파트 ' + M.teams.length + '개 · 세부 업무 ' + M.docs.length + '개';
+      var shown = [mine].concat(others), sd = M.docs.filter(function (x) { return shown.some(function (t) { return t.id === x.team; }); });
+      scope = '<span class="ob-me">' + svg(IC.team, 15, 2.3) + esc(mine.name) + '</span>' + (others.length ? '' : '<span class="ob-me-sub">내 파트 업무만 보여요.</span>');
+      ST.none = !sd.length;
+      cntTxt = '파트 ' + shown.length + '개 · 세부 업무 ' + sd.length + '개';
       var mc = teamCard(mine, q, !!op[mine.id], false, false), oh = 0;
-      var oc = others.map(function (t) { var c = teamCard(t, q, !!op[t.id], !wd, false); oh += c.n; return c.h; }).join("");
+      var oc = others.map(function (t) { var c = teamCard(t, q, !!op[t.id], OWN_EDIT_ONLY, false); oh += c.n; return c.h; }).join("");
       body = q && !mc.n && !oh ? '<div class="oa-empty"><b>찾는 업무가 없어요</b><span>다른 단어로 검색해 보세요.</span><button type="button" class="ob-btn ob-b2" data-oa="qclr">검색어 지우기</button></div>'
-        : mc.h + (oc ? '<p class="oa-oth">' + (wd ? '다른 파트' : '다른 파트 — 보기만 해요') + '</p>' + oc : '');
+        : mc.h + (oc ? '<p class="oa-oth">다른 파트</p>' + oc : '');
     }
     var focusQ = d.activeElement && d.activeElement.id === "oaQ", selS = focusQ ? d.activeElement.selectionStart : 0;
     V.innerHTML = '<div class="oa" id="obAdm"><div class="oa-hd"><div class="oa-ht"><div class="oa-tt"><h1 class="k-h1">온보딩북</h1><span class="ob-chip ob-test">테스트 중 · 관리자만</span>' +
@@ -821,7 +827,7 @@
   }
   function edApi() {
     return { get M() { return M; }, H: H, save: save, remoteDoc: remoteDoc, body: body, touch: touch, status: status, isDirty: isDirty, isLive: isLive, publishDoc: publishDoc, publishDocs: publishDocs, pushShape: pushShape, pushTitle: pushTitle, setOff: setOff, forget: forget, forgetGroup: function (id) { GONE["g:" + id] = 1; }, revert: revert, visBtn: visBtn, ro: function () { return !!ST.ro; }, teamOf: teamOf, groupOf: groupOf, docsIn: docsIn, place: place, sorted: sorted, groupsFor: groupsFor, groupTeam: groupTeam, master: master, when: when,
-      ownerField: ownerField, ownerWire: ownerWire, telFix: telFix, myTeam: function () { return ensureMyTeam() && myTeam(); }, wide: wide, uid: uid, now: now, me: me, partOf: partOf,
+      ownerField: ownerField, ownerWire: ownerWire, telFix: telFix, myTeam: function () { return ensureMyTeam() && myTeam(); }, wide: wide, canTeam: canTeam, uid: uid, now: now, me: me, partOf: partOf,
       keepOrig: keepOrig, imgFetch: function (path) { return H.repoRead ? H.repoRead(path).then(function (f) { if (!f) throw new Error("noimg"); return JSON.parse(f.text); }) : Promise.reject(new Error("norepo")); }, people: people, peopleNow: function () { return PEOPLE; }, isMe: isMe, setMyTel: setMyTel, roster: roster, partHtml: partHtml, isShut: isShut, setShut: setShut, RANKS: RANKS,
       back: function (flash) { ST.flash = flash || ""; draw(); if (!flash) w.scrollTo(0, 0); refresh().then(function () { if (canDraw()) draw(); }); if (VER.stale) setTimeout(function () { if (canDraw()) location.reload(); }, 300); },
       pvOver: function (o) { PVOVER = o || null; }, liveOf: liveOf, rtOn: function () { return RT.on && !RT.dead; }, pageRev: function () { return (R && R.pageRev) || ""; }, draftPull: draftPull, draftPut: draftPut, draftDel: draftDel, draftRetry: draftRetry, lockOp: lockOp, drMeta: function (id) { return DR[id] || null; }, drSt: function () { return DRS.st; }, drOn: drOk, tourReady: function () { return tourRemote(); },
@@ -879,7 +885,7 @@
       var fy = b.getBoundingClientRect().top; draw(); var fb = V.querySelector('[data-oa="' + a + '"]'); if (fb) { w.scrollBy(0, fb.getBoundingClientRect().top - fy); fb.focus({ preventScroll: true }); } return;
     }
     if (a === "tadd") return teamAdd();
-    if (a === "add") { if (!M.teams.length) return master() ? teamAdd() : H.toast("소속 파트가 비어 있어요. 소희수 프로에게 확인을 부탁해 주세요."); return openEditor(null, b.dataset.team); }
+    if (a === "add") { if (!M.teams.length) return master() ? teamAdd() : H.toast("소속 파트가 비어 있어요. 소희수 프로에게 문의해 주세요."); return openEditor(null, b.dataset.team); }
     if (a === "vis") {   /* #346 ② 끄면 저장을 안 눌러도 바로 자료실에서 빠짐 · 켜면 마지막 저장 내용이 바로 보임 */
       var xv = M.docs.filter(function (z) { return z.id === b.dataset.id; })[0]; if (!xv) return;
       var was = !!xv.off; setOff(xv, !was).then(function (ok) { if (!ok) xv.off = was; else H.toast(xv.off ? "'" + (xv.title || "세부 업무") + "'을(를) 비공개로 했어요 · RC에게 안 보여요" : "'" + (xv.title || "세부 업무") + "'이(가) RC에게 보여요"); draw(); var nb3 = V.querySelector('[data-oa="vis"][data-id="' + xv.id + '"]'); if (nb3) nb3.focus({ preventScroll: true }); });
@@ -902,7 +908,7 @@
         V.innerHTML = '<div class="oa-wait">' + (e && e.message === "nokey" ? "사이트 열쇠가 없어서 온보딩북을 열 수 없어요. 사번으로 다시 로그인해 주세요." : "온보딩북을 불러오지 못했어요. 새로고침해 주세요.") + '</div>';
       });
     },
-    _m: function () { return M; }, _reset: function () { M = null; ST.open = null; },
+    _m: function () { return M; }, redraw: function () { if (M && canDraw()) draw(); },   /* #444 받은 파트가 바뀌면 */ _reset: function () { M = null; ST.open = null; },
     /* #319 ① [미리 보기] — 같은 사이트의 자료실 화면(index.html?obpv=1)이 이 창에서 초안을 받아 그대로 그림(저장소 · 창구에는 안 감) */
     _pv: function () {
       if (!M || !H) return null;

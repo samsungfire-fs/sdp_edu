@@ -2534,8 +2534,8 @@
     d.body.classList.add("oe-on");
     var anim = "";
     if (!doc) {
-      var mt = A.myTeam(), team = (A.wide ? A.wide() : A.master()) ? ((opt && opt.team) || (mt && mt.id) || (A.sorted(A.M.teams)[0] || {}).id) : (mt && mt.id);
-      if (!team) { E = null; A.H.toast("소속 파트가 비어 있어요. 소희수 프로에게 확인을 부탁해 주세요."); A.back(); return; }
+      var mt = A.myTeam(), team = (A.wide ? A.wide() : A.master()) ? ((opt && opt.team) || (mt && mt.id) || (A.sorted(A.M.teams)[0] || {}).id) : (opt && opt.team && A.canTeam && A.canTeam(opt.team) ? opt.team : (mt && mt.id));   /* #444 받은 파트에도 새 세부 업무 */
+      if (!team) { E = null; A.H.toast("소속 파트가 비어 있어요. 소희수 프로에게 문의해 주세요."); A.back(); return; }
       E.team = team;
       if ((A.groupsFor ? A.groupsFor(team) : A.M.groups).length) { doc = newDoc(team, opt && opt.gid); E.fresh = doc.id; anim = doc.id; }   /* 업무가 하나도 없으면 빈 화면에서 [+ 새 업무]부터 */
     }
