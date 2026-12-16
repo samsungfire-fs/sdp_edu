@@ -424,7 +424,7 @@
      opts.tm: 두 칸 버튼 묶음(radiogroup, [data-theme-set]) · opts.ic: 해/달 아이콘 버튼
      바뀔 때 누른 자리에서 원이 퍼지며 바뀜(startViewTransition, 지원 안 하면 바로) */
   SC.THEME_KEY = "sdp-theme";
-  /* #379 온보딩북은 라이트가 기본 — 들어가면 ob-theme(없으면 라이트), 안에서 바꾸면 ob-theme에만, 나가면 원래 테마로(0.3초 색 전환) */
+  /* #379 · #439 온보딩북: 한 번도 고른 적 없으면 라이트, 고른 적 있으면 그 값(사이트와 같은 sdp-theme · 계정마다) — 나가면 원래 테마(고른 값)로 0.3초 색 전환. ob-theme은 #439부터 안 씀 */
   SC.OB_THEME_KEY = "ob-theme";
   SC.obTheme = { on: false, prev: "" };
   function thFade(t) {
@@ -435,13 +435,22 @@
   SC.obThemeEnter = function () {
     if (SC.obTheme.on) return;
     var root = document.documentElement, cur = root.getAttribute("data-theme") === "dark" ? "dark" : "light", p = "", o = "";
-    try { p = localStorage.getItem(SC.THEME_KEY) || ""; o = sessionStorage.getItem(SC.OB_THEME_KEY) || ""; } catch (e) {}   /* #415 ② 처음 열면 늘 라이트 — 안에서 바꾼 건 이 탭에서만 기억 */
+    try { p = localStorage.getItem(SC.THEME_KEY) || ""; } catch (e) {}   /* #439 ① 고른 적 있으면 그 값(계정 · 이 기기 마지막 값) — 한 번도 안 골랐으면 온보딩북만 라이트 */
     var boot = root.hasAttribute("data-obt"); root.removeAttribute("data-obt");   /* 온보딩북 주소로 바로 열어 첫 화면부터 온보딩북 테마였으면 원래 테마는 저장값에서 */
     SC.obTheme = { on: true, prev: boot ? (p === "light" ? "light" : "dark") : cur };
-    thFade(o === "dark" ? "dark" : "light");
+    thFade(p === "dark" || p === "light" ? p : "light");
   };
   SC.obThemeLeave = function () { if (!SC.obTheme.on) return; var p = SC.obTheme.prev; SC.obTheme = { on: false, prev: "" }; if (p) thFade(p); };
   SC.obThemeKeep = function (t) { if (!SC.obTheme.on) return false; SC.obTheme.prev = t; return true; };   /* 온보딩북에 있는 동안 계정 테마가 오면 나갈 때 쓰려고 기억만 */
+  /* #439 계정에 저장된 값이 오면(로그인 · 이어 가기) — 이 기기에도 적고, 지금 화면(온보딩북 안이든 밖이든)도 그 모드로 */
+  SC.themeAccount = function (t) {
+    if (t !== "dark" && t !== "light") return;
+    try { localStorage.setItem(SC.THEME_KEY, t); } catch (e) {}
+    var root = document.documentElement;
+    if (root.hasAttribute("data-obt")) { root.setAttribute("data-theme", t); if (SC.themePaint) SC.themePaint(); return; }   /* 아직 첫 그림 전 */
+    if (SC.obTheme.on) SC.obTheme.prev = t;
+    thFade(t);
+  };
   SC.themeUI = function (opts) {
     opts = opts || {};
     var root = document.documentElement, KEY = SC.THEME_KEY;
@@ -478,8 +487,9 @@
     }
     function set(t, e, el) {
       if (t === cur()) return;
-      try { if (SC.obTheme.on) sessionStorage.setItem(SC.OB_THEME_KEY, t); else localStorage.setItem(KEY, t); } catch (er) {}   /* #379 온보딩북 안에서 바꾼 건 온보딩북용으로만(#415 ② 이 탭에서만) */
-      if (SC.obTheme.on) { thFade(t); return; }   /* #415 ① 온보딩북 안: 첫 화면 · 쪽 · 메뉴 · 카드 · 확대 막대가 0.3초에 같이 바뀜 */
+      try { localStorage.setItem(KEY, t); } catch (er) {}   /* #439 ③ 어디서 바꿔도 한 값(사이트 · 관리자 · 온보딩북 · 편집) */
+      if (SC.onThemePick) try { SC.onThemePick(t); } catch (er) {}   /* #439 ① 계정에 저장(사이트 = siteTheme · 관리자 = adminTheme) */
+      if (SC.obTheme.on) { SC.obTheme.prev = t; thFade(t); return; }   /* #415 ① 온보딩북 안: 첫 화면 · 쪽 · 메뉴 · 카드 · 확대 막대가 0.3초에 같이 바뀜 · 나가도 그 모드 */
       var x = e && e.clientX, y = e && e.clientY;
       if (!x && !y && el) { var b = el.getBoundingClientRect(); x = b.left + b.width / 2; y = b.top + b.height / 2; }
       apply(t, x || innerWidth - 40, y || 40);

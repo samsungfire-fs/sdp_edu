@@ -560,8 +560,31 @@
     return LOADING || (LOADING = H.getJson("data/onboarding.enc.json").then(function (wr) {
       if (!wr) return { groups: [], teams: [], docs: [] };
       return H.open(wr).then(function (o) { return o || { groups: [], teams: [], docs: [] }; });
-    }).then(function (o) { DATA = o; LOADING = null; return o; }, function () { LOADING = null; return (DATA = { groups: [], teams: [], docs: [] }); }));
+    }).then(function (o) { DATA = permCut(o); LOADING = null; return DATA; }, function () { LOADING = null; return (DATA = { groups: [], teams: [], docs: [] }); }));
   }
+  /* #438 ⑦ 볼 수 있는 파트만 — 마스터 · '모든 파트' = 다, 아니면 자기 파트 + 마스터 설정 › 온보딩북에서 받은 파트(창구 obv). 메뉴 · 검색 · 이어 읽기 · 인쇄/PDF · 주소 모두 이 목록으로 */
+  var FULL = null, PERM_LATER = false;
+  function orgTeam(org) {
+    var p = String(org || "").split(">").map(function (z) { return z.trim(); }).filter(Boolean), t = (p[p.length - 1] || "").replace(/\s+/g, "");
+    if (/[^A-Za-z]P$/.test(t)) t = t.slice(0, -1) + "파트";
+    if (t === "고객관리센터") t = "마케팅파트";
+    return t;
+  }
+  function permOf() {
+    var p = H.perm ? H.perm() : "*"; if (p === "*") return null;
+    var own = orgTeam(H.org ? H.org() : ""); if (!own) return null;   /* 소속을 못 읽은 사람은 막지 않음(창구와 같은 규칙) */
+    var ok = {}; ok[own] = 1; (Array.isArray(p) ? p : []).forEach(function (n) { ok[orgTeam(n)] = 1; });
+    return ok;
+  }
+  function permCut(o) {
+    FULL = o; var ok = permOf(); if (!ok || !o) return o;
+    var tids = {}; (o.teams || []).forEach(function (t) { if (ok[orgTeam(t.name)]) tids[t.id] = 1; });
+    var docs = (o.docs || []).filter(function (x) { return x && tids[x.team]; }), gids = {}; docs.forEach(function (x) { gids[x.gid] = 1; });
+    var n = {}; Object.keys(o).forEach(function (k) { n[k] = o[k]; });
+    n.teams = (o.teams || []).filter(function (t) { return tids[t.id]; }); n.docs = docs; n.groups = (o.groups || []).filter(function (g) { return gids[g.id]; });
+    return n;
+  }
+  function hiddenDoc(id) { return !!(id && FULL && FULL !== DATA && (FULL.docs || []).some(function (x) { return x && x.id === id; }) && !(DATA.docs || []).some(function (x) { return x && x.id === id; })); }
   /* #377 ① 파트 고르기 — 고른 파트의 업무만 나무에(처음엔 내 파트 · 소속 '○○P'는 ○○파트로) */
   var TEAM_IC = '<circle cx="9" cy="8.5" r="3.4"/><path d="M2.8 19.5c1-3.1 3.4-4.8 6.2-4.8s5.2 1.7 6.2 4.8"/><path d="M15.5 5.6a3.3 3.3 0 0 1 0 6.1M17.6 14.9c1.8.6 3 2.2 3.6 4.6"/>';
   function pubDocs() { return (DATA.docs || []).filter(function (x) { return x && !x.off && x.pages && x.pages.length; }); }
@@ -617,6 +640,7 @@
   function rm() { return !!H.reduce; }
   function later(fn, ms) { return setTimeout(fn, rm() ? 0 : ms); }
 
+  var INIT = false;
   function render(r) {
     var app = d.getElementById("app");
     if (!H.isAdm()) { bootOff(); leave(); return H.menuUrl("all"); }   /* #336 관리자에게만(index.html이 먼저 전체 강의로 보냄) */
@@ -626,6 +650,8 @@
     var fresh = !box;
     if (!box) { app.innerHTML = ""; box = d.createElement("div"); box.id = "obView"; box.className = "ob mo"; d.body.appendChild(box); }   /* #374 ① #app 안이면 #app에 transform이 걸린 동안 좁은 상자에 갇혀 보임 → body에 */
     if (fresh || !ON) { INTRO = true; ST.pct = "w"; }   /* #414 ① 들어올 때마다 폭 맞춤 */
+    if (fresh && !boot && !d.body.classList.contains("ob-pv") && INIT) { ST.open = {}; ST.auto = {}; ST.q = ""; if (r.id) r = { ob: true, id: "" }; }   /* #439 ④ ⑤ 다른 메뉴 · 뒤로/앞으로 가기로 들어오면 늘 첫 화면(표지) — 보던 쪽 · 확대 · 펼친 메뉴 기억 안 함(새로고침 · 주소로 바로 열기는 #435) */
+    INIT = true;   /* 이 페이지에서 처음 그리는 온보딩북(주소로 바로 열기 · 로그인 직후)은 주소 그대로 */
     if (boot && r.id) { INTRO = false; NOINTRO = true; if (pos && pos.pct && !mobile()) ST.pct = pos.pct; }   /* #435 ④ 큰 움직임 없이 — 보던 확대 그대로 */
     ST.big = bigNow();   /* 온보딩북에 들어온 순간 한 번만 차례 등장(#316 ①) */
     /* 뒤로 · 앞으로 가기로 다른 업무 → 화면을 다시 만들지 않고 업무만 바꿈 */
@@ -677,7 +703,7 @@
   }
   function draw(id) {
     var box = d.getElementById("obView"); if (!box) return;
-    var t = tree(), f = findDoc(id);
+    var t = tree(), hid = hiddenDoc(id), f = hid ? null : findDoc(id);
     if (f) ST.id = f.doc.id;
     var nDocs = t.reduce(function (n, x) { return n + x.docs.length; }, 0);
     var ct = curTeam() === ALL ? { name: "전체" } : (DATA.teams || []).filter(function (z) { return z.id === curTeam(); })[0] || {};
@@ -691,8 +717,9 @@
     var mpage = mobile() && box.classList.contains("ob-m-page");
     if (intro) box.classList.add(mpage ? "ob-mintro" : "ob-intro");
     clearTimeout(box._it); box._it = setTimeout(function () { box.classList.remove("ob-intro", "ob-mintro"); }, 2200);
-    if (!nDocs) {
-      box.innerHTML = side + '<div class="ob-empty"><span class="ei">' + svg(ICON.doc, 30, 2) + '</span><b>아직 올라온 업무가 없어요</b><span>업무가 올라오면 여기서 볼 수 있어요.</span></div>';
+    if (!nDocs || hid) {
+      box.innerHTML = side + (hid ? '<div class="ob-empty"><span class="ei">' + svg('<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>', 30, 2) + '</span><b>볼 수 없는 업무예요.</b><span>이 업무는 볼 수 있는 파트가 아니에요.</span></div>'   /* #438 ⑦ */
+        : '<div class="ob-empty"><span class="ei">' + svg(ICON.doc, 30, 2) + '</span><b>아직 올라온 업무가 없어요</b><span>업무가 올라오면 여기서 볼 수 있어요.</span></div>');
       drawTree(); return;
     }
     box.innerHTML = side + '<div class="ob-vp" id="obVp" tabindex="-1"></div><div class="ob-info" id="obInfo"></div><div class="ob-rail" id="obRail"></div><div class="ob-mp" id="obMp"></div>' + (mobile() ? '' : zcHtml());
@@ -1323,6 +1350,7 @@
     CV.want = false; CV.lazy = null; cvHide();
     Array.prototype.forEach.call(d.querySelectorAll(".oc-fly"), function (x) { x.remove(); });
     d.body.classList.remove("ob-on", "ob-barup", "ob-sh");
+    if (PERM_LATER) { PERM_LATER = false; DATA = null; if (CV.el) delete CV.el.dataset.fill; }   /* #438 읽는 중에 권한이 바뀌었으면 나갈 때 다시 만들게 */
     var b = d.getElementById("obView"); if (!b) return;
     /* #324 ② 나올 때: 다음 화면이 그려지는 동안 0.28초 흐려지며 빠짐(#app 밖으로 옮겨 두고 지움) */
     if (rm() || b.classList.contains("leave")) { b.remove(); return; }
@@ -1485,5 +1513,5 @@
     setTimeout(function () { sw.style.opacity = ""; fly.remove(); end(); }, 1060);
   }
   var NOINTRO = false;   /* #392 메뉴에서 들어올 때는 index.html이 왼쪽 칸 · 쪽을 한 번에 들임 */
-  w.OBView = { noIntro: function () { NOINTRO = true; }, init: function (hooks) { H = hooks; cvFonts(); setTimeout(cvPrep, 1200); }, render: render, leave: leave, reset: function () { DATA = null; if (CV.el) delete CV.el.dataset.fill; }, coverIn: coverIn, coverClose: coverClose, coverPre: coverPre, prefetch: function () { if (!H || mobile()) return; cvPrep(); if (DATA) cvFill(); else load().then(function () { cvFill(); }); }, isCover: function () { return CV.want || CV.on; }, _st: ST, _cv: CV };
+  w.OBView = { noIntro: function () { NOINTRO = true; }, init: function (hooks) { H = hooks; cvFonts(); setTimeout(cvPrep, 1200); }, render: render, leave: leave, reset: function () { DATA = null; if (CV.el) delete CV.el.dataset.fill; }, permLater: function () { PERM_LATER = true; }, coverIn: coverIn, coverClose: coverClose, coverPre: coverPre, prefetch: function () { if (!H || mobile()) return; cvPrep(); if (DATA) cvFill(); else load().then(function () { cvFill(); }); }, isCover: function () { return CV.want || CV.on; }, _st: ST, _cv: CV };
 })(window);

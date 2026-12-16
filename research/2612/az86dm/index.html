@@ -17,7 +17,7 @@
 <meta name="description" content="교육자료 1개">
 <meta name="theme-color" content="#000000">
 <style>/* #256 · #263 인트로를 할 첫 진입: 첫 그림부터 한 가지 색 — 아이폰이 앱을 켤 때 먼저 칠하는 완전 검정 #000과 같게(라이트여도) · CSS 파일보다 먼저. #302 인트로 동안(itr-bk)도 body = #000 — iOS 26은 맨 위 시계 · 배터리 띠 색을 body 바탕에서 가져옴 */html.itr-pre,html.itr-pre body,html.itr-bk,html.itr-bk body{background:#000!important}html.itr-pre body>*{visibility:hidden}/* #435 온보딩북 주소로 열면(새로고침 · 바로 열기) 첫 그림부터 온보딩북 — 메인 화면(배너 · 강의 목록 · 아래 안내 줄)은 한 장면도 안 그림 · 바탕 = 읽기 화면 바탕(라이트/다크) · 늦으면 옅은 뼈대 */html.ob-boot,html.ob-boot body{background:#E7EAF3!important}html.ob-boot[data-theme="dark"],html.ob-boot[data-theme="dark"] body{background:#05060A!important}html.ob-boot .hero,html.ob-boot #app,html.ob-boot .foot{display:none!important}html.ob-boot #obView{visibility:hidden}html.ob-boot .bar:has(#menu:empty){visibility:hidden}html.ob-boot body::after{content:"";position:fixed;left:0;right:0;bottom:0;top:59px;z-index:16;pointer-events:none;--k:#EEF1F7;--p:#FFFFFF;background:linear-gradient(var(--k),var(--k)) 16px 83px/288px 44px no-repeat,linear-gradient(var(--k),var(--k)) 16px 139px/288px 46px no-repeat,linear-gradient(var(--k),var(--k)) 16px 235px/288px 140px no-repeat,linear-gradient(var(--p),var(--p)) 0 0/320px 100% no-repeat,linear-gradient(var(--k),var(--k)) 350px 20px/calc(100% - 756px) 100% no-repeat,linear-gradient(var(--k),var(--k)) right 24px top 20px/272px 264px no-repeat,linear-gradient(var(--k),var(--k)) right 24px top 296px/272px 52px no-repeat;animation:obSkV 0s .3s both,obSk .9s ease-in-out .3s infinite alternate}html.ob-boot[data-theme="dark"] body::after{--k:#18204A;--p:#0E1533}@media (min-width:901px){html.ob-boot{overflow:hidden}}@media (min-width:901px) and (max-width:1180px){html.ob-boot body::after{background:linear-gradient(var(--k),var(--k)) 12px 76px/236px 44px no-repeat,linear-gradient(var(--k),var(--k)) 12px 132px/236px 46px no-repeat,linear-gradient(var(--k),var(--k)) 12px 228px/236px 140px no-repeat,linear-gradient(var(--p),var(--p)) 0 0/260px 100% no-repeat,linear-gradient(var(--k),var(--k)) 294px 20px/calc(100% - 703px) 100% no-repeat,linear-gradient(var(--k),var(--k)) right 24px top 20px/272px 264px no-repeat,linear-gradient(var(--k),var(--k)) right 24px top 296px/272px 52px no-repeat}}@media (max-width:900px){html.ob-boot,html.ob-boot body{background:#F1F3FA!important}html.ob-boot[data-theme="dark"],html.ob-boot[data-theme="dark"] body{background:#07080C!important}html.ob-boot body::after{top:var(--obsk-t,64px);background:linear-gradient(var(--k),var(--k)) 12px 16px/calc(100% - 24px) 120px no-repeat,linear-gradient(var(--k),var(--k)) 12px 152px/calc(100% - 24px) calc(100% - 152px) no-repeat}}@keyframes obSkV{from{visibility:hidden}to{visibility:visible}}@keyframes obSk{from{opacity:.55}to{opacity:1}}</style>
-<script>/* 라이트/다크: 저장된 값(11-17 사용자: 없으면 다크가 기본)을 CSS보다 먼저 붙여 깜빡임 방지 · #256 휴대폰 위 띠 색(theme-color)도 바로 맞춤(전엔 처음에 밝은 색 #F1F3FA였음) */(function(){var t;try{t=localStorage.getItem("sdp-theme")}catch(e){}if(t!=="dark"&&t!=="light")t="dark";if(/\/onboarding(\/|$)/.test(location.pathname)||/[?&]o=/.test(location.search)){var o;try{o=sessionStorage.getItem("ob-theme")}catch(e){}t=o==="dark"?"dark":"light";document.documentElement.setAttribute("data-obt","1");try{var r=JSON.parse(localStorage.getItem("sdp-site")||"null");if(r&&r.t&&r.k&&r.a&&r.e>new Date(Date.now()+324e5).toISOString().slice(0,19)){document.documentElement.classList.add("ob-boot");setTimeout(function(){document.documentElement.classList.remove("ob-boot")},12000)}}catch(e){}}document.documentElement.setAttribute("data-theme",t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#07080C":"#F1F3FA")})();</script>
+<script>/* 라이트/다크: 저장된 값(11-17 사용자: 없으면 다크가 기본)을 CSS보다 먼저 붙여 깜빡임 방지 · #256 휴대폰 위 띠 색(theme-color)도 바로 맞춤(전엔 처음에 밝은 색 #F1F3FA였음) */(function(){var t,s0;try{t=localStorage.getItem("sdp-theme")}catch(e){}s0=t;if(t!=="dark"&&t!=="light")t="dark";if(/\/onboarding(\/|$)/.test(location.pathname)||/[?&]o=/.test(location.search)){t=s0==="dark"?"dark":"light";document.documentElement.setAttribute("data-obt","1");try{var r=JSON.parse(localStorage.getItem("sdp-site")||"null");if(r&&r.t&&r.k&&r.a&&r.e>new Date(Date.now()+324e5).toISOString().slice(0,19)){document.documentElement.classList.add("ob-boot");setTimeout(function(){document.documentElement.classList.remove("ob-boot")},12000)}}catch(e){}}document.documentElement.setAttribute("data-theme",t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#07080C":"#F1F3FA")})();</script>
 <script>/* #249 · #251 첫 진입 인트로를 할 탭이면(이 탭 처음 · 움직임 줄이기 아님 · 로그인 안 됨, 또는 자동 로그인 + 홈 주소) 인트로가 덮을 때까지 화면을 까맣게 — 배너가 먼저 번쩍 보였다가 사라지지 않게 */(function(){var D=document.documentElement,on=false;try{(function(){if(sessionStorage.getItem("sc-intro")==="1")return;if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;var r=JSON.parse(localStorage.getItem("sdp-site")||"null"),n=new Date(Date.now()+324e5).toISOString().slice(0,19);if(r&&r.t&&r.k&&r.e>n){var R=new URL(".",document.baseURI).pathname,rel=decodeURIComponent(location.pathname).slice(decodeURIComponent(R).length),q=new URLSearchParams(location.search);if(!/^(all\/?)?(index\.html)?$/.test(rel)||q.get("v")||q.get("r")!=null||q.get("o")!=null||q.get("q")||(q.get("c")&&q.get("c")!=="all")||+q.get("page")>1)return}on=true;D.classList.add("itr-pre");var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#000000");setTimeout(function(){D.classList.remove("itr-pre");D.style.removeProperty("background")},6000)})()}catch(e){}if(!on)D.style.removeProperty("background")})();</script>
 <link rel="icon" href="assets/favicon-48.png?v=4" type="image/png" sizes="48x48">
 <link rel="icon" href="assets/favicon-32.png?v=4" type="image/png" sizes="32x32">
@@ -110,7 +110,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/common.js?v=20261215a"></script>
+<script src="assets/common.js?v=20261216e"></script>
 <script>
 (function(){
   var esc = SC.esc, $ = function(id){ return document.getElementById(id); };
@@ -663,15 +663,15 @@
     return OB_LOAD || (OB_LOAD = new Promise(function(ok, no){
       var n = 2, one = function(){ if (--n === 0) ok(); };   /* 글꼴 · 첫 화면 모양(css)까지 받은 뒤에 — 모양 없는 첫 화면이 한 프레임도 안 보이게 */
       var l = document.createElement("link"); l.rel = "stylesheet"; l.href = ROOT + "assets/onboard.css?v=20261216c"; l.onload = one; l.onerror = one; document.head.appendChild(l);
-      var sc = document.createElement("script"); sc.src = ROOT + "assets/onboard.js?v=20261216c"; sc.onload = one; sc.onerror = function(){ OB_LOAD = null; no(); }; document.head.appendChild(sc);
+      var sc = document.createElement("script"); sc.src = ROOT + "assets/onboard.js?v=20261216e"; sc.onload = one; sc.onerror = function(){ OB_LOAD = null; no(); }; document.head.appendChild(sc);
     }).then(function(){
-      OBView.init({ root: ROOT, isAdm: isAdm, org: function(){ return PV ? (PV.org || "") : (SES && SES.o) || ""; }, reduce: REDUCE, menuUrl: menuUrl, toast: toast, key: function(){ return PV ? PV.key : (SES && SES.k) || ""; },   /* ④ 사진 열기 */
+      OBView.init({ root: ROOT, isAdm: isAdm, org: function(){ return PV ? (PV.org || "") : (SES && SES.o) || ""; }, perm: function(){ return PV || !SES || SES.m ? "*" : SES.v == null ? [] : SES.v; },   /* #438 */ reduce: REDUCE, menuUrl: menuUrl, toast: toast, key: function(){ return PV ? PV.key : (SES && SES.k) || ""; },   /* ④ 사진 열기 */
         getJson: PV ? function(u){ return /onboarding\.enc/.test(u) ? Promise.resolve({ pv: 1 }) : getJson(u); } : getJson,
         open: PV ? function(){ return Promise.resolve(PV.model()); } : function(wr){ return SES && SES.k ? SC.box.open(wr, SES.k) : Promise.resolve(null); } });
     }));
   }
   function renderOnboard(r){
-    setBody(""); drawMenu("onboarding");
+    setBody(""); drawMenu("onboarding"); obvFetch();
     var want = ROOT + "onboarding/" + (r.id ? encodeURIComponent(r.id) + "/" : "");
     if (window.OBView){ return OBView.render(r) || want; }
     $("app").innerHTML = '<section class="state"><p>불러오는 중…</p></section>';
@@ -1824,7 +1824,20 @@
   /* 11-19 사용자: 로그인한 기기를 기억 — 로그인 표는 이 기기(localStorage)에 남아 껐다 켜도 이어짐(브라우저에 '지우지 말아 달라'고도 부탁).
      회원 = 다음 새벽 5시까지, 관리자 · 마스터 = 30일(사이트를 열 때마다 다시 30일 — 사번 목록 코드 v25). 시각이 지나면 열려 있던 화면도 바로 로그인 화면으로 */
   function keepStore(){ try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); } catch (e){} }
-  function sesFrom(r){ return { t: r.t, s: r.sabun, n: r.name, a: r.admin ? 1 : 0, m: r.master ? 1 : 0, e: r.exp, k: r.key, gk: r.gk || "", o: r.org || "" }; }   /* #377 소속(온보딩북 처음 파트) — 창구 v58부터 */
+  function sesFrom(r){ return { t: r.t, s: r.sabun, n: r.name, a: r.admin ? 1 : 0, m: r.master ? 1 : 0, e: r.exp, k: r.key, gk: r.gk || "", o: r.org || "", v: r.obv == null ? (SES && SES.v) : r.obv }; }   /* #438 v = 온보딩북 볼 수 있는 파트('*' · 파트 목록) — 창구 v65부터 */
+  /* #438 ⑦ 권한을 바꾸면 다음에 온보딩북을 열 때(또는 새로고침) 바로 — 페이지를 열 때 · 온보딩북에 들어갈 때(1분에 한 번) 조용히 다시 받음 */
+  var obvAt = 0;
+  function obvFetch(){
+    if (!SES || !SES.a || !SES.t || !GATE || PV || Date.now() - obvAt < 60000) return; obvAt = Date.now();
+    var t0 = SES.t;
+    gate({ action: "siteObv", t: t0 }).then(function(r){
+      if (!r || !r.ok || r.obv == null || !SES || SES.t !== t0) return;
+      if (JSON.stringify(r.obv) === JSON.stringify(SES.v)) return;
+      SES.v = r.obv; sesSet(SES);
+      if (window.OBView && !document.body.classList.contains("ob-on")) OBView.reset();   /* 읽는 중이면 다음에 들어올 때 */
+      else if (window.OBView) OBView.permLater();
+    }).catch(function(){});
+  }   /* #377 소속(온보딩북 처음 파트) — 창구 v58부터 */
   function renew(){
     if (!live() || !GATE || !SES.a) return;
     var cur = sesRaw(); if (!cur || cur.t !== SES.t) return;   /* 다른 탭에서 로그아웃했으면 늘리지 않음 */
@@ -1833,7 +1846,7 @@
     gate({ action: "siteRenew", t: t0 }).then(function(r){
       /* 11-30 사용자: 로그아웃 → 새로고침했더니 다시 로그인됨 — 답을 기다리는 사이 로그아웃(또는 다른 사번으로 로그인)했으면 그 답은 버림 */
       var now = sesRaw(); if (!SES || SES.t !== t0 || !now || now.t !== t0) return;
-      if (r.ok && r.t && r.exp && r.key){ SES = sesFrom(r); sesSet(SES); paintWho(); }   /* 빈 답이면 지금 로그인 그대로 */
+      if (r.ok && r.t && r.exp && r.key){ SES = sesFrom(r); sesSet(SES); paintWho(); if (r.theme) SC.themeAccount(r.theme); }   /* 빈 답이면 지금 로그인 그대로 · #439 계정 모드 */
       else if (r.error === "nosession"){ sesSet(null); SES = null; showLogin(""); }
     }).catch(function(){});
   }
@@ -1844,6 +1857,8 @@
   setInterval(watchExp, 30000);
   document.addEventListener("visibilitychange", function(){ if (!document.hidden){ watchExp(); renew(); } });
   window.addEventListener("pageshow", function(){ watchExp(); });
+  /* #439 ① 직접 고른 라이트/다크를 계정(사번)에 저장 — 다른 기기 · 다음 접속에서도 그 모드 */
+  SC.onThemePick = function(t){ if (!SES || !SES.t || !GATE || PV) return; gate({ action: "siteTheme", t: SES.t, theme: t }).catch(function(){}); };
   function gate(body, keep){
     if (PV) return Promise.reject(new Error("preview"));
     return fetch(GATE, { method:"POST", body: JSON.stringify(body), cache:"no-store", redirect:"follow", keepalive: !!keep })
@@ -2799,6 +2814,7 @@
       if (r.ok){
         SES = sesFrom(r);
         sesSet(SES); keepStore(); lsSet("sdp-seen-" + SES.s, String(Date.now()));   /* 로그인 자체가 접속 기록 */
+        if (r.theme) SC.themeAccount(r.theme);   /* #439 ② 이 계정이 마지막에 고른 모드(다른 PC · 휴대폰에서 고른 것도) */
         return loginTrans();
       }
       done();
@@ -2896,6 +2912,7 @@
   function enterDraw(o){
       DATA = o[0] || DATA; RES = (o[1] && o[1].months) ? o[1] : { months:[] };
       booted = true;
+      setTimeout(obvFetch, 1500);   /* #438 온보딩북 권한 — 페이지를 열 때 한 번 */
       document.body.classList.remove("login-mode");
       /* 11-19: 화면 그리기 중 오류는 로그아웃 사유가 아님(전엔 오류가 나면 로그인 화면으로 되돌아갔음) — 로그인은 그대로 두고 화면만 다시 */
       try { drawNotice((DATA.site || {}).notice); route(); window.scrollTo(0, 0); }

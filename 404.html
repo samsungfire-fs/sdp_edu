@@ -12,7 +12,7 @@
   if ((m = p.match(/^(.*?\/)v\/([\w-]{6,})\/?/))) return location.replace(m[1] + "?v=" + m[2]);
   if ((m = p.match(/^(.*?\/)research\/(\d{4})\/?(?:([\w-]+)\/?)?(?:index\.html)?$/))) return location.replace(m[1] + "?r=" + m[2] + (m[3] && m[3] !== "index" ? "/" + m[3] : "") + location.search.replace(/^\?/, "&"));
   if ((m = p.match(/^(.*?\/)onboarding\/?(?:([\w-]+)\/?)?(?:index\.html)?$/))){   /* #435 옮기는 동안도 온보딩북 바탕(라이트/다크) — 글자 · 다른 색이 번쩍이지 않게 */
-    try { var dk = sessionStorage.getItem("ob-theme") === "dark", mo = innerWidth <= 900; document.write('<style>html,body{background:' + (dk ? (mo ? "#07080C" : "#05060A") : (mo ? "#F1F3FA" : "#E7EAF3")) + '!important;color:transparent!important}</style>'); } catch (e) {}
+    try { var dk = localStorage.getItem("sdp-theme") === "dark", mo = innerWidth <= 900; document.write('<style>html,body{background:' + (dk ? (mo ? "#07080C" : "#05060A") : (mo ? "#F1F3FA" : "#E7EAF3")) + '!important;color:transparent!important}</style>'); } catch (e) {}
     return location.replace(m[1] + "?o=" + (m[2] && m[2] !== "index" ? m[2] : "")); }   /* #303 온보딩북 */
   if ((m = p.match(/^(.*?\/)(all|signature|newbie|partner|research)\/?(?:index\.html)?$/))) return location.replace(m[1] + "?c=" + m[2]);
   location.replace((p.match(/^\/[^\/]+\//) || ["/"])[0]);
