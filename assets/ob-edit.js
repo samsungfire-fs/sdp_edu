@@ -143,7 +143,7 @@
   function whoHtml() {
     var x = E.doc, o = A.remoteDoc ? A.remoteDoc(x.id) : null;
     var hd = '<div class="oe-vh"><b>이전 버전</b><span>이 세부 업무 · 최근 2개까지</span></div>';
-    if (!o) return hd + '<p class="oe-vnone">아직 업로드한 적이 없어요. 업로드하면 v1부터 남아요.</p>';
+    if (!o) return hd + '<p class="oe-vnone">아직 업로드한 적이 없어요.</p>';
     return hd + '<div class="oe-vl">' + verList(o).map(function (r, i) {
       return '<button type="button" class="oe-vr" data-oe="ver" data-vi="' + i + '" title="' + (i ? '눌러서 이 버전 보기' : '눌러서 버전 비교') + '"><span class="oe-vc' + (i ? '' : ' now') + '">' + r.lb + '</span><span class="oe-vw"><b' + vtip(r.v) + '>' + esc(vname(r.v)) + '</b><span>' + vday(r.v.edited || r.v.updated || r.v.at) + '</span></span>' +
         (r.v.revFrom ? '<span class="oe-vrv">v' + r.v.revFrom + ' 내용</span>' : '') + (i ? '<span class="oe-vgo">보기 ›</span>' : '<span class="oe-vgo now">지금</span>') + '</button>';
@@ -238,7 +238,7 @@
       '<div class="oe-sg"><span class="lb">넣기</span><div class="g3">' + tile("img", "사진", svg(IC.img, 20, 2.2), "사진 (끌어다 놓아도 돼요)") + tile("tbl", "표", svg(IC.tbl, 20, 2.2), "표") + tile("call", "안내 상자", svg(IC.call, 20, 2.2), "안내 상자") +
       tile("path", "경로 상자", svg(IC.path, 20, 2.2), "경로 상자") + tile("hr", "구분선", svg(IC.hr, 20, 2.2), "구분선") + tile("link", "링크", svg(IC.link, 20, 2.2), "링크 (" + KM + "K)") + '</div>' +
       '<button type="button" class="oe-sb full" data-cmd="page" title="쪽 추가">' + svg(IC.plus, 16, 2.6) + '<span>쪽 추가</span></button></div>' +
-      '<div class="oe-sft">' + sb("undo", "되돌리기", IC.undo, ' disabled title="되돌리기 (' + KM + 'Z)"') + sb("redo", "다시", IC.redo, ' disabled title="다시 (' + KM + 'Y)"') +
+      '<div class="oe-sft">' + sb("undo", "되돌리기", IC.undo, ' disabled title="되돌리기 (' + KM + 'Z)"') + sb("redo", "다시 실행", IC.redo, ' disabled title="다시 실행 (' + KM + 'Y)"') +
       '<span class="sl"><kbd>/</kbd> 빠른 추가<i class="sp">|</i><button type="button" class="oe-kl" data-oe="keys">단축키 보기</button></span></div></div>';
   }
   function newCard() {
@@ -324,7 +324,7 @@
   }
   /* 머리(1쪽 제목 · 담당 칸) · 쪽 머리 줄은 업무 정보에서 오므로 바뀌면 그것만 다시 */
   /* #353 ④ 1쪽 위 줄 오른쪽 끝 작은 안내 */
-  function pnHtml(i, n) { return '<b>' + (i + 1) + '쪽</b><span> / ' + n + '쪽</span>' + (i === 0 ? '<em class="oe-pnh">' + pcHtml() + '표시 = 눌러서 고치기 · 본문은 아무 데나 눌러서 써요</em><em class="oe-pnro">보기만 하는 중</em>' : ''); }
+  function pnHtml(i, n) { return '<b>' + (i + 1) + '쪽</b><span> / ' + n + '쪽</span>' + (i === 0 ? '<em class="oe-pnro">보기만 하는 중</em>' : '')   /* #423 ⑧ '표시 = 눌러서 고치기 …' 안내 없앰 */; }
   function pcHtml(cls) { return '<i class="oe-pc' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + svg(IC.pen, 12, 2.4) + '</i>'; }
   function refreshHeads() {
     var pws = d.querySelectorAll("#oePgs .oe-pw"), m = meta(pws.length);
@@ -1815,7 +1815,7 @@
       (gs.length ? '<div class="oe-dlf2"><button type="button" data-oe="foldall">' + svg('<path d="M6 15l6-6 6 6"/>', 13, 2.6) + '모두 접기</button><button type="button" data-oe="openall">' + svg(CV, 13, 2.6) + '모두 펴기</button></div>' : '') +
       '<div class="oe-dll">' + html + (E.gNew ? '<div class="oe-dg new"><input class="oe-din" id="oeGin" placeholder="새 업무 이름" aria-label="새 업무 이름" autocomplete="off"></div>' : '') + '</div>' +
       (gs.length || E.gNew ? '<button type="button" class="oe-dnewg" data-oe="gnew">' + svg(IC.plus, 15, 2.6) + '새 업무</button>' : '') +
-      '<div class="oe-dlg"><span>' + offIc() + '= RC에게 안 보여요</span><span>' + dotHtml() + '업로드 전</span></div>';
+      '<div class="oe-dlg"><span>' + dotHtml() + '업로드 전</span></div>';   /* #423 ⑥ '비공개 = RC에게 안 보여요' 없앰 */
     mini();
     var ll = box.querySelector(".oe-dll"); ll.scrollTop = keepY;
     var cr = ll.querySelector('.oe-di[aria-current="true"]'); if (cr && anim) cr.scrollIntoView({ block: "nearest" });
@@ -2052,7 +2052,7 @@
     if (vs[0]) vs[0].insertAdjacentHTML("beforeend", '<i class="oe-tlk" title="내 파트로 정해져요 · 소희수 프로만 바꿀 수 있어요">' + svg(IC.lock, 12, 2.4) + '</i>');
     if (vs[1]) {
       var o = vs[1]; o.classList.add("oe-own"); o.dataset.oe = "own"; o.setAttribute("role", "button"); o.tabIndex = 0; o.title = "눌러서 담당자 고르기";
-      if (!ownersOf(E.doc).length) o.innerHTML = '<span class="oe-hint">누르면 담당자를 골라요</span>';
+      if (!ownersOf(E.doc).length) o.innerHTML = '<span class="oe-hint">담당자를 입력해주세요</span>';
       if (E.ownErr && !ownersOf(E.doc).length) o.classList.add("oe-err");
       o.insertAdjacentHTML("beforeend", pcHtml("o"));
     }
@@ -2098,7 +2098,7 @@
   function chipsHtml() {
     var os = ownersOf(E.doc);
     return os.map(function (o, i) { return '<span class="oe-chip" data-ci="' + i + '" title="끌어서 순서 바꾸기"><b>' + esc(o.name) + (o.rank ? ' ' + esc(o.rank) : '') + '</b><button type="button" data-cx="' + i + '" aria-label="' + esc(o.name) + ' 빼기" tabindex="-1">' + svg(IC.x, 12, 2.8) + '</button></span>'; }).join("") +
-      (os.length >= OMAX ? '<span class="oe-cfull">담당자는 10명까지예요.</span>' : '<input class="oe-pin2" id="oeOwnIn" value="" placeholder="' + (os.length ? '이름 더 넣기' : '이름을 입력하면 찾아 줘요') + '" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="oeAcl" aria-label="담당자 이름">');
+      (os.length >= OMAX ? '<span class="oe-cfull">담당자는 10명까지 등록 가능합니다.</span>' : '<input class="oe-pin2" id="oeOwnIn" value="" placeholder="' + '이름을 입력하세요' + '" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="oeAcl" aria-label="담당자 이름">');
   }
   function ownEdit(cell) {
     if (OW) return;
@@ -2120,17 +2120,21 @@
         else if (e.key === "Backspace" && !inp.value && !e.isComposing) { var os = ownersOf(E.doc); if (os.length) { e.preventDefault(); setOwners(os.slice(0, -1)); redraw(); } }
         else if (e.key === "Tab") { if (inp.value.trim()) { settle(); if (OW === me && (me.man || !box.hidden)) e.preventDefault(); } else ownDone(); }
       });
-      inp.addEventListener("blur", function () { setTimeout(function () { if (OW === me && !box.contains(d.activeElement) && !cell.contains(d.activeElement)) { if (me.inp && me.inp.value.trim()) settle(); else if (!me.man) ownDone(); } }, 0); });
+      inp.addEventListener("blur", function () { setTimeout(function () { if (OW === me && !me.hold && !me.tel && !box.contains(d.activeElement) && !cell.contains(d.activeElement)) { if (me.inp && me.inp.value.trim()) settle(); else if (!me.man) ownDone(); } }, 0); });
     }
-    function redraw() { var cb = cell.querySelector(".oe-chips"); cb.innerHTML = chipsHtml(); box.hidden = true; me.list = []; me.man = false; wireInp(); reflowSoon(); }
-    me.redraw = redraw;
+    function redraw() { var cb = cell.querySelector(".oe-chips"); cb.innerHTML = chipsHtml(); box.hidden = true; box.innerHTML = ""; me.mrk = me.mtel = ""; me.list = []; me.man = false; wireInp(); reflowSoon(); }
+    me.redraw = redraw; me.manOk = function () { return manOk(true); };
     wireInp();
     A.people().then(function () { if (OW === me && me.inp && d.activeElement === me.inp && me.inp.value.trim()) show(); }, function () { if (OW === me) me.noList = true; });
     A.roster().then(function () { if (OW === me && !box.hidden && !me.man) show(); });
     cell.addEventListener("click", function (e) { if (OW !== me) return; var x = e.target.closest("[data-cx]"); if (x) { e.stopPropagation(); var os = ownersOf(E.doc).slice(); os.splice(+x.dataset.cx, 1); setOwners(os); redraw(); return; } if (me.inp && !e.target.closest(".oe-chip")) me.inp.focus(); });
     cell.addEventListener("pointerdown", chipDrag);
     box.addEventListener("mousedown", function (e) { if (!e.target.closest("input,select")) e.preventDefault(); });
-    box.addEventListener("click", function (e) { var b = e.target.closest("[data-pi]"); if (b) return pick(+b.dataset.pi); if (e.target.closest("[data-mok]")) manOk(); if (e.target.closest("[data-mx]")) ownDone(); });
+    box.addEventListener("click", function (e) {
+      var te = e.target.closest("[data-tedit]"); if (te) { e.stopPropagation(); return telEdit(+te.dataset.tedit); }
+      if (e.target.closest("[data-tsave]")) { e.stopPropagation(); return telSave(); }
+      if (e.target.closest(".oe-tin")) return;
+      var b = e.target.closest("[data-pi]"); if (b) return pick(+b.dataset.pi); if (e.target.closest("[data-mok]")) manOk(); if (e.target.closest("[data-mx]")) ownDone(); });
     w.addEventListener("scroll", ownPlace, true); w.addEventListener("resize", ownPlace); d.addEventListener("mousedown", ownOutside, true);
     function paintOn() { box.querySelectorAll("[data-pi]").forEach(function (b, i) { b.classList.toggle("on", i === me.on); b.setAttribute("aria-selected", i === me.on); if (i === me.on) b.scrollIntoView({ block: "nearest" }); }); }
     function has(p) { return ownersOf(E.doc).some(function (o) { return o.name === p.name && (o.tel || "") === (p.tel || ""); }); }
@@ -2138,18 +2142,46 @@
       var inp = me.inp; if (!inp) return;
       var q = inp.value.trim(), P = A.peopleNow(); me.list = []; me.on = 0;
       if (!q) { box.hidden = true; inp.setAttribute("aria-expanded", "false"); return; }
-      if (!P) { box.innerHTML = '<span class="hint">' + (me.noList ? '담당자 목록을 불러오지 못했어요. Enter를 누르면 직급 · 전화를 적어요.' : '담당자 목록을 불러오는 중…') + '</span>'; return open(); }
+      if (!P) { if (me.noList) { manShow(); return open(); } box.innerHTML = '<span class="hint">담당자 목록을 불러오는 중…</span>'; return open(); }
       var a = P.filter(function (p) { return p.name.indexOf(q) === 0; }), b = P.filter(function (p) { return p.name.indexOf(q) > 0; });
-      me.list = a.concat(b).filter(function (p) { return !has(p); }).slice(0, 20);
+      me.list = a.concat(b).filter(function (p) { return !has(p) || (A.isMe && A.isMe(p)); }).slice(0, 20);   /* #427 나는 이미 담당자여도 목록에 나옴(번호 고치기) — 고르면 아무 일 없음 */
       var dup = {}, twin = false; me.list.forEach(function (p) { if (dup[p.name]) twin = true; dup[p.name] = 1; });
-      box.innerHTML = (me.list.length ? me.list.map(function (p, i) {
+      if (!me.list.length) { manShow(); return open(); }   /* #436 ① 목록에 없는 이름 — Enter를 기다리지 않고 그 자리에 바로 직급 · 전화 칸 */
+      manKeep(); box.innerHTML = (me.list.length ? me.list.map(function (p, i) {
         var k = p.name.indexOf(q), nm = esc(p.name.slice(0, k)) + '<mark>' + esc(p.name.slice(k, k + q.length)) + '</mark>' + esc(p.name.slice(k + q.length));
-        return '<button type="button" role="option" data-pi="' + i + '" class="' + (i === 0 ? 'on' : '') + '" aria-selected="' + (i === 0) + '"><span class="av">' + esc(p.name[0]) + '</span><span class="nm">' + nm + ' <span class="rk">' + esc(p.rank) + '</span>' + A.partHtml(p.name, p.tel) + '</span><span class="tel">' + esc(p.tel) + '</span></button>';
-      }).join("") : '<span class="hint">목록에 없는 이름이에요. Enter를 누르면 직급 · 전화를 적어요.</span>') + (twin ? '<span class="hint">동명이인이 있어요. 파트 · 번호로 골라 주세요.</span>' : '') +
-        (me.list.length ? '<span class="ft">↑↓로 고르고 Enter · 담당자는 10명까지</span>' : '');
+        var mine = A.isMe && A.isMe(p), tg = mine ? 'div' : 'button';   /* #427 로그인한 나 자신의 줄에만 [✎ 수정] — 번호 칸이 입력 칸으로 바뀌어야 해서 버튼 대신 div */
+        return '<' + tg + (mine ? ' tabindex="-1"' : ' type="button"') + ' role="option" data-pi="' + i + '" class="' + (i === 0 ? 'on' : '') + (mine ? ' oe-ome' : '') + '" aria-selected="' + (i === 0) + '"><span class="nm">' + nm + ' <span class="rk">' + esc(p.rank) + '</span>' + A.partHtml(p.name, p.tel) + '</span><span class="tel">' + esc(p.tel) + '</span>' +
+          (mine ? '<span class="oe-tedit" role="button" tabindex="-1" data-tedit="' + i + '" title="내 전화번호 고치기">' + svg(IC.pen, 12, 2.6) + '수정</span>' : '') + '</' + tg + '>';
+      }).join("") : '') + (me.list.length ? '<span class="ft">담당자는 10명까지 등록 가능합니다.</span>' : '');   /* #423 ⑫ 다른 작은 설명 글 없앰 */
       open();
     }
     function open() { box.hidden = false; if (me.inp) me.inp.setAttribute("aria-expanded", "true"); ownPlace(); }
+    /* #427 내 전화번호 고치기: [수정] → 번호 칸이 입력 칸(지금 번호 · 전체 선택) + [저장] · Enter = 저장 · Esc = 취소 → 묻는 창 → 내 정보에 저장 */
+    function telRow(i) { return box.querySelector('[data-pi="' + i + '"]'); }
+    function telEdit(i) {
+      var p = me.list[i], row = telRow(i); if (!p || !row) return; me.tel = { i: i, p: p };
+      var tc = row.querySelector(".tel"), tb = row.querySelector(".oe-tedit"); if (tb) tb.remove();
+      tc.outerHTML = '<span class="oe-tin"><input class="k-in" id="oeTelIn" value="' + esc(p.tel) + '" inputmode="tel" autocomplete="off" aria-label="내 전화번호"><button type="button" class="ob-btn ob-b1" data-tsave>저장</button></span>';
+      row.insertAdjacentHTML("afterend", '<p class="oe-terr" id="oeTelErr" hidden>전화번호를 확인해 주세요.</p>');
+      var ti = row.querySelector("#oeTelIn"); ti.focus(); ti.select();
+      ti.addEventListener("input", function () { var v = ti.value.replace(/[^\d-]/g, ""); if (v !== ti.value) ti.value = v; var er = d.getElementById("oeTelErr"); if (er) er.hidden = true; ti.classList.remove("bad"); });
+      ti.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); telSave(); } else if (e.key === "Escape") { e.preventDefault(); telBack(); } });
+    }
+    function telNorm(v) { var n = String(v || "").replace(/\D/g, ""); if (/^02\d{7,8}$/.test(n)) return "02-" + n.slice(2, n.length - 4) + "-" + n.slice(-4); if (/^0\d{9,10}$/.test(n)) return n.slice(0, 3) + "-" + n.slice(3, n.length - 4) + "-" + n.slice(-4); return ""; }
+    function telBack(done) { var t = me.tel; me.tel = null; show(); if (t && me.inp) { me.inp.focus({ preventScroll: true }); } if (done && t) { var i = me.list.indexOf(t.p), row = telRow(i); if (row) { var tc = row.querySelector(".tel"); tc.classList.add("oe-tnew"); row.insertAdjacentHTML("afterend", '<p class="oe-tok" id="oeTelOk">' + svg(IC.ok || '<path d="M5 12.5l4.5 4.5L19 7.5"/>', 13, 2.8) + '전화번호를 바꿨어요.</p>'); setTimeout(function () { var o = d.getElementById("oeTelOk"); if (o) { o.classList.add("out"); setTimeout(function () { if (o.isConnected) o.remove(); }, 200); } }, 2000); } } }
+    function telSave() {
+      var t = me.tel, ti = d.getElementById("oeTelIn"); if (!t || !ti) return;
+      var nv = telNorm(ti.value), er = d.getElementById("oeTelErr");
+      if (!nv) { if (er) er.hidden = false; ti.classList.add("bad"); ti.focus(); return; }
+      if (nv === t.p.tel) { telBack(); return; }
+      me.hold = true;   /* 묻는 창이 떠 있는 동안 담당자 목록이 닫히지 않게 */
+      qDlg({ title: "전화번호를 수정하시겠습니까?", desc: esc(t.p.tel) + ' → <b>' + esc(nv) + '</b><br>담당자로 나오는 모든 곳에 이 번호가 나와요.', no: "취소", ok: "수정", focusOk: true,
+        onNo: function () { me.hold = false; var x = d.getElementById("oeTelIn"); if (x) { x.focus(); x.select(); } },
+        onOk: function () {
+          A.setMyTel(t.p, nv).then(function () { me.hold = false; refreshHeads(); if (OW !== me) return; telBack(true); },
+            function (e) { me.hold = false; A.H.toast(e && e.message === "notoken" ? "저장소에 연결되지 않아 바꾸지 못했어요" : "전화번호를 바꾸지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요"); var x = d.getElementById("oeTelIn"); if (x) x.focus(); });
+        } });
+    }
     function add(o) { var os = ownersOf(E.doc).slice(); if (os.length >= OMAX || has(o)) return; os.push(o); setOwners(os); redraw(); }
     function pick(i) { var p = me.list[i]; if (!p) return; add({ name: p.name, rank: p.rank, tel: p.tel }); }
     function settle() {   /* 칸을 떠날 때 · Enter: 목록에 딱 한 명이면 그 사람 · 동명이인은 고르게 · 없으면 직급 · 전화 칸 */
@@ -2159,21 +2191,28 @@
       var hit = P.filter(function (p) { return p.name === q && !has(p); });
       if (hit.length === 1) return add({ name: q, rank: hit[0].rank, tel: hit[0].tel });
       if (hit.length > 1) { me.inp.focus(); show(); return; }
-      me.man = true;
-      /* #349 ① 목록에 없는 이름: 떠 있는 창 안에서 직급(고르기) · 전화(02- 뒤 칸 하나, 숫자만 · 4자리면 2174- 붙임) · 파란 [넣기] */
-      box.innerHTML = '<div class="oe-man"><p class="w">' + (me.noList ? '담당자 목록을 불러오지 못했어요. ' : '') + '<b>' + esc(q) + '</b> — 목록에 없는 이름이에요. 직급과 전화만 적어 주세요.</p><div class="g"><select class="k-in k-sel" id="oeOwnRk" aria-label="직급">' + A.RANKS.map(function (r) { return '<option' + (r === "프로" ? ' selected' : '') + '>' + r + '</option>'; }).join("") + '</select>' +
-        '<label class="tw"><span>02-</span><input class="k-in" id="oeOwnTel" placeholder="2174-0000" inputmode="numeric" autocomplete="off" aria-label="전화번호(02- 뒤)" value=""></label><button type="button" class="ob-btn ob-b1" data-mok>넣기</button></div><p class="e" id="oeOwnTe" hidden></p></div>';
-      open(); var t = box.querySelector("#oeOwnTel"); t.focus();
-      t.addEventListener("input", function () { var v = t.value.replace(/[^\d-]/g, ""); if (v !== t.value) t.value = v; t.closest(".tw").classList.remove("bad"); box.querySelector("#oeOwnTe").hidden = true; });
+      me.man = true;   /* 칸을 떠남 · Enter — 직급 · 전화 칸이 이미 떠 있으면 전화 칸으로 */
+      if (!box.querySelector("#oeOwnTel")) manShow();
+      open(); var t = box.querySelector("#oeOwnTel"); if (manOk(true)) return; t.focus();
+    }
+    /* #436 ① 보드 OB-Editor-States 담당자 ③: 주황 한 줄 + [직급 ▾] [02-0000-0000] — 조작 설명 없음. Enter = 넣기 · 바깥을 누르면 번호가 맞을 때 넣음 */
+    function manKeep() { var rk = box.querySelector("#oeOwnRk"), t = box.querySelector("#oeOwnTel"); if (rk) me.mrk = rk.value; if (t) me.mtel = t.value; }
+    function manShow() {
+      manKeep();
+      box.innerHTML = '<div class="oe-man"><p class="w">' + (me.noList ? '담당자 목록을 불러오지 못했어요. ' : '') + '목록에 없는 이름이에요. 직급과 전화번호를 입력해 주세요.</p><div class="g"><select class="k-in k-sel" id="oeOwnRk" aria-label="직급">' + A.RANKS.map(function (r) { return '<option' + (r === (me.mrk || "프로") ? ' selected' : '') + '>' + r + '</option>'; }).join("") + '</select>' +
+        '<input class="k-in" id="oeOwnTel" placeholder="02-0000-0000" inputmode="tel" autocomplete="off" aria-label="전화번호" value="' + esc(me.mtel || "") + '"></div><p class="e" id="oeOwnTe" hidden></p></div>';
+      var t = box.querySelector("#oeOwnTel");
+      t.addEventListener("input", function () { var v = t.value.replace(/[^\d-]/g, ""); if (v !== t.value) t.value = v; me.mtel = v; t.classList.remove("bad"); box.querySelector("#oeOwnTe").hidden = true; });
+      box.querySelector("#oeOwnRk").addEventListener("change", function (e) { me.mrk = e.target.value; });
       t.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); manOk(); } if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); me.man = false; box.hidden = true; if (me.inp) me.inp.focus(); } });
     }
-    function manOk() {
-      var t = box.querySelector("#oeOwnTel"), n = t.value.replace(/\D/g, ""), m = box.querySelector("#oeOwnTe");
+    function manOk(quiet) {
+      var t = box.querySelector("#oeOwnTel"); if (!t) return false; var n = t.value.replace(/\D/g, ""), m = box.querySelector("#oeOwnTe");
       if (/^02\d{7,8}$/.test(n)) n = n.slice(2);   /* 02부터 다 적어도 */
       if (n.length === 4) n = "2174" + n;
       var tel = n.length === 7 || n.length === 8 ? "02-" + n.slice(0, n.length - 4) + "-" + n.slice(-4) : "";
-      if (!tel) { t.closest(".tw").classList.add("bad"); m.hidden = false; m.textContent = n ? "번호 4자리(예: 2309) 또는 8자리(예: 21742309)로 적어 주세요." : "전화번호를 적어 주세요."; t.focus(); return; }
-      add({ name: me.inp ? me.inp.value.trim() : "", rank: box.querySelector("#oeOwnRk").value, tel: tel });
+      if (!tel) { if (quiet) return false; t.classList.add("bad"); m.hidden = false; m.textContent = n ? "번호 4자리(예: 2309) 또는 8자리(예: 21742309)로 적어 주세요." : "전화번호를 적어 주세요."; t.focus(); return false; }
+      me.mrk = me.mtel = ""; add({ name: me.inp ? me.inp.value.trim() : "", rank: box.querySelector("#oeOwnRk").value, tel: tel }); return true;
     }
   }
   /* 칩 끌기 = 순서 바꾸기(놓을 자리 앞 칩 왼쪽에 파란 세로선) */
@@ -2204,7 +2243,7 @@
     var below = innerHeight - r.bottom - 12, above = r.top - 12;
     b.style.top = (below < hb && above > below ? Math.max(8, r.top - 6 - hb) : r.bottom + 6) + "px";
   }
-  function ownOutside(e) { if (!OW) return; if (OW.box.contains(e.target) || OW.cell.contains(e.target)) return; var me = OW; setTimeout(function () { if (OW !== me) return; if (me.man || !me.inp || !me.inp.value.trim()) ownDone(); else me.inp.blur(); }, 0); }
+  function ownOutside(e) { if (!OW) return; if (OW.hold || (e.target.closest && e.target.closest("#modalBox, .modal"))) return; if (OW.box.contains(e.target) || OW.cell.contains(e.target)) return; if (OW.tel) OW.tel = null; var me = OW; setTimeout(function () { if (OW !== me) return; if (me.manOk && me.manOk()) { ownDone(); return; } if (me.man || !me.inp || !me.inp.value.trim()) ownDone(); else me.inp.blur(); }, 0); }   /* #436 ① 번호가 맞게 적혀 있으면 넣고 닫음 */
   function ownDone() {
     if (!OW) return; var me = OW; OW = null;
     me.box.remove(); w.removeEventListener("scroll", ownPlace, true); w.removeEventListener("resize", ownPlace); d.removeEventListener("mousedown", ownOutside, true);

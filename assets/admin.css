@@ -910,7 +910,7 @@ body:not(.authed) .sdr, body:not(.authed) .sdr-scrim{display:none!important}
    톱니 = 서랍(#41) 대신 왼쪽 메뉴가 있는 페이지. .pv2 안에서만 쓰는 이름(다른 화면과 안 겹치게) */
 .bar-nav{display:flex; align-items:center; gap:4px; margin-right:auto; margin-left:20px}
 .bar-nav a{height:40px; padding:0 16px .1em; border-radius:10px; display:flex; align-items:center; gap:7px; font-weight:800; font-size:15px; color:rgba(255,255,255,.74); text-decoration:none; transition:background 160ms ease, color 160ms ease; white-space:nowrap}
-.bar-nav a svg{flex:none; margin-top:.1em}
+.bar-nav a svg{flex:none}   /* #423 아이콘을 따로 내리지 않음 */
 .bar-nav a[aria-current="page"]{background:#FFFFFF; color:#003CDC}
 [data-theme="dark"] .bar-nav a{color:#A3A9B6}
 [data-theme="dark"] .bar-nav a[aria-current="page"]{background:#1F232C; color:#ECEEF3}

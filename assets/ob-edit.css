@@ -215,8 +215,8 @@ body .oe-pin2{display:block;width:100%;height:26px;padding:0 8px;border:0;border
 /* #338 담당자 자동 목록 — body 위 맨 위 층 · 칸 오른쪽 끝에 맞춤 · 최대 320(넘으면 안에서 스크롤) */
 .oe-acl{position:fixed;z-index:1000;max-height:320px;overflow-y:auto;background:var(--k-s1);border-radius:14px;box-shadow:0 0 0 1px var(--k-ln2),0 18px 40px -16px rgba(11,16,48,.35);padding:6px;display:flex;flex-direction:column;gap:2px;animation:oeUp .18s cubic-bezier(.23,1,.32,1) both;color:var(--k-t1);font-size:15px;scrollbar-width:thin}
 .oe-acl[hidden]{display:none}
-.oe-acl button{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:transparent;font:inherit;font-size:15px;color:var(--k-t1);text-align:left;cursor:pointer;flex:none}
-.oe-acl button.on,.oe-acl button:hover{background:var(--k-acs)}
+.oe-acl button,.oe-acl .oe-ome{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:transparent;font:inherit;font-size:15px;color:var(--k-t1);text-align:left;cursor:pointer;flex:none}
+.oe-acl button.on,.oe-acl button:hover,.oe-acl .oe-ome.on,.oe-acl .oe-ome:hover{background:var(--k-acs)}
 .oe-acl .av{width:28px;height:28px;border-radius:50%;background:var(--k-s2);color:var(--k-t2);display:inline-flex;align-items:center;justify-content:center;font-size:12.5px;flex:none}
 .oe-acl .nm{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .oe-acl mark{background:none;color:var(--k-act)}
@@ -940,3 +940,28 @@ body .oe-q h3{font-weight:800 !important}
 
 /* 휴대폰 · 태블릿: 사진 길게 누르기 = 사진 메뉴(사파리 기본 저장 말풍선 대신) */
 #oePgs .ob-img,#oePgs .ob-img img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* #423 ① 세부 업무 줄: 번호와 이름을 한 글 줄로(같은 크기 · 굵기 · 색 · 기준선) — '.oe-dib span{display:block}'이 번호까지 블록으로 만들어 번호가 4px 위에 떠 있었음 */
+#oeDl .oe-dib .tx .oe-no{display:inline-block;overflow:visible;transform:none;font:inherit;color:inherit;vertical-align:baseline}
+#oeDl .oe-di.ed .oe-din{padding-left:4px}   /* #423 ④ 새 세부 업무 이름 칸 글 시작 = 위 줄 번호 · 아래 [+ 세부 업무 추가]와 같은 왼쪽 선 */
+/* #427 담당자 목록 — 내 줄의 [✎ 수정] · 번호 입력 칸 · 빨간 / 초록 글 · 바뀐 번호 옅은 파랑 1.2초 */
+.oe-acl .oe-ome{cursor:pointer}
+.oe-tedit{display:inline-flex;align-items:center;gap:4px;height:26px;margin-left:-2px;padding:0 9px;border-radius:8px;background:var(--s1,#fff);box-shadow:inset 0 0 0 1px var(--ln2,#D5DAE6);color:var(--act,#003CDC);font-size:12.5px;cursor:pointer;flex:none;transition:background .15s ease}
+body .oe-tedit{font-weight:800 !important}
+.oe-tedit:hover{background:var(--acs,#EDF2FF)}
+.oe-tin{display:inline-flex;align-items:center;gap:6px;margin-left:auto;flex:none}
+.oe-tin input{width:124px;height:32px;padding:0 10px;border-radius:8px;border:0;box-shadow:inset 0 0 0 2px var(--ac,#003CDC);font:inherit;font-size:13.5px;font-variant-numeric:tabular-nums;background:var(--s1,#fff);color:var(--t1)}
+.oe-tin input.bad{box-shadow:inset 0 0 0 2px #E5484D}
+.oe-tin .ob-btn{height:32px;padding:0 12px;font-size:13px}
+.oe-terr,.oe-tok{margin:2px 12px 6px;font-size:12.5px;color:#D92D20;text-align:right}
+.oe-tok{display:flex;align-items:center;justify-content:flex-end;gap:4px;color:#12A150;transition:opacity .2s ease}
+.oe-tok.out{opacity:0}
+.oe-acl .tel.oe-tnew{border-radius:6px;padding:0 4px;margin-right:-4px;animation:oeTnew 1.2s ease-out both}
+@keyframes oeTnew{0%{background:rgba(0,60,220,.16)}100%{background:rgba(0,60,220,0)}}
+[data-theme="dark"] .oe-terr{color:#FF8A80} [data-theme="dark"] .oe-tok{color:#7FD7A3}
+@media (prefers-reduced-motion:reduce){ .oe-acl .tel.oe-tnew{animation:none} }
+.oe-acl .oe-tin .ob-btn{min-height:0;height:32px;padding:0 12px;border-radius:9px;background:var(--k-ac,#003CDC);color:#FFFFFF;font-size:13px;justify-content:center}
+.oe-acl .oe-tin .ob-btn:hover{background:var(--k-acp,#0030B4)}
+/* #436 ① 목록에 없는 이름 — 보드 OB-Editor-States 담당자 ③: 주황 한 줄(13px) + [직급 ▾ 110] [02-0000-0000] */
+.oe-man .w{font-size:13px;line-height:1.45;color:var(--k-wa);margin:2px 2px 2px}
+.oe-man .g{grid-template-columns:110px minmax(0,1fr) !important;gap:8px}
+.oe-man .k-in.bad{box-shadow:inset 0 0 0 2px var(--k-er) !important}

@@ -62,17 +62,17 @@ body .ob-page .ob-n, body .ob-page .ob-h .ob-n, body .ob-page th .ob-n{font-weig
 .ob-tbl td.ob-al-l,.ob-tbl th.ob-al-l{text-align:left;text-wrap:pretty}.ob-tbl td.ob-al-r,.ob-tbl th.ob-al-r{text-align:right}.ob-tbl td.ob-al-c{text-align:center}   /* #383 ③ 표 칸 = 세로 가운데 · 기본 가운데, 긴 문장 칸만 왼쪽 */
 .ob-tbl th{background:#F1F4FA}
 .ob-call{display:flex;gap:10px;background:#F4F6FB;border-radius:6px;padding:14px 18px;margin:8px 0 14px;font-size:var(--ob-body);line-height:1.8}
-.ob-call .ci{flex:none;color:#5A6075;padding-top:3px}
+.ob-call .ci{flex:none;color:#5A6075;height:1.8em;display:flex;align-items:center}   /* #423 ⑤ 안내 상자 아이콘 = 첫 글 줄 가운데(padding-top 없앰) */
 .ob-call .ct{display:block}
 .ob-path{display:flex;gap:10px;align-items:flex-start;background:#EDF2FF;border:1px solid #003CDC;border-radius:6px;padding:12px 16px;font-size:var(--ob-body);line-height:1.7;margin:8px 0 14px;color:#1A1D29}
-.ob-path .pi{flex:none;margin-top:3px;color:#003CDC}
+.ob-path .pi{flex:none;height:1.7em;display:flex;align-items:center;color:#003CDC}   /* #423 경로 상자 아이콘도 첫 글 줄 가운데 */
 .ob-path .gt{color:#003CDC;margin:0 6px;display:inline-flex;align-items:center;vertical-align:middle}
 .ob-path .gt i{display:none}
 .ob-path .gt svg{width:16px;height:16px;stroke-width:3}
 /* #384 ② 단계마다 흰 칸 · 줄은 단계 사이에서만 바뀜(줄 사이 8px) · 체크 동그라미는 첫 줄 가운데 */
 .ob-path .ob-pst,.ob-path .oe-px{display:flex;flex-wrap:wrap;align-items:center;row-gap:8px}
 .ob-path .ob-ps{display:inline-block;background:#FFFFFF;border:1px solid #BFD0F7;border-radius:6px;padding:3px 9px;white-space:nowrap;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.ob-path .pi{margin-top:7px}
+.ob-path .pi{margin-top:0;height:calc(1.5em + 8px)}   /* 첫 줄 단계 칸 높이(줄높이 1.5 + 위아래 3 + 테두리 1) 가운데 */
 .ob-path{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .ob-hr{border:0;height:0;border-top:1px solid #D5DAE6;margin:14px 0}
 .ob-page a{color:#003CDC;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
@@ -740,8 +740,71 @@ body .ob-zc .zn input{width:28px;border:0;outline:0;padding:0;background:transpa
 }
 @media (prefers-reduced-motion:reduce){#obView .ob-side,#obView #obInfo,#obView .ob-rail,.ob-zc{transition:none}}
 
-/* #420 ① 쪽 점 · 확대 막대 = 화면 오른쪽 끝 96px 줄 가운데에 고정(확대 · 한 쪽씩 · 이어 보기 어느 때도 안 움직임) */
-#obView .ob-rail{left:auto !important;right:20px;top:auto !important;bottom:273px;width:56px;transform:none;transition:none}
-.ob-zc{left:auto;right:20px;bottom:20px}
+/* #424 ② 쪽 점 = 본문 옆(쪽 오른쪽 + 24) · 세로는 화면 가운데(translateY 안 씀 — 들어올 때 움직임이 덮어써서 튀던 것) */
+#obView .ob-rail{bottom:0;margin:auto 0;height:fit-content;transform:none;transition:left .32s var(--ez)}
+/* #424 ① 확대 막대 = 오른쪽 카드 바로 밑 12px · 가로 · 카드와 같은 폭 · [−] [%] [+] | [가로] [한 쪽] */
+.ob-zc{top:0;left:0;bottom:auto;right:auto;width:272px;height:52px;flex-direction:row;align-items:center;gap:4px;padding:0 6px;box-sizing:border-box;box-shadow:0 0 0 1px var(--ln2);transition:top .32s var(--ez),left .32s var(--ez),width .32s var(--ez)}
+.ob-zc .zb3{flex:none;width:36px;height:38px;flex-direction:row;gap:5px;border-radius:10px}
+.ob-zc .zw,.ob-zc .zp{flex:1;width:auto;min-width:0;height:38px;padding:0 6px}
+.ob-zc .zb3 em{font-size:13px;white-space:nowrap}
+.ob-zc.nar .zw svg,.ob-zc.nar .zp svg{display:none}
+.ob-zc .dv{flex:none;width:1px;height:24px;margin:0 2px}
+.ob-zc .zn{flex:none;width:54px}
+body .ob-zc .zn input{width:30px}
+.ob-zc .zn span{font-size:11px}
 #obView #obInfo{transition:top 320ms var(--ez),left .32s var(--ez),width .32s var(--ez),opacity .2s ease}
 .ob-big .ob-slot:first-child{padding-top:20px}   /* #421 ② 첫 쪽 위끝도 메뉴 줄 아래 20px */
+
+/* #426 B 자료실 왼쪽 메뉴 [모두 접기] [모두 펴기] — 업무 검색 칸 바로 아래 · 편집 화면 업무 목록과 같은 모양 */
+.ob-fold{display:flex;gap:6px}
+.ob-fold button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:32px;border:0;border-radius:9px;background:transparent;box-shadow:inset 0 0 0 1px var(--ln2);color:var(--t2);font:inherit;font-size:13px;cursor:pointer;transition:background .15s ease,color .15s ease,transform .12s ease}
+body .ob-fold button{font-weight:800 !important}
+.ob-fold button:hover{background:var(--acs);color:var(--act)}
+.ob-fold button:active{transform:scale(.97)}
+.ob-fold svg{flex:none}
+#obView.sd-s .ob-fold button{height:30px;font-size:12px}
+/* ---------- #426 · #428 ~ #432 인쇄 · PDF 큰 업무마다 '표지 + 목차' 장 (보드 OB-Print-Toc · OB-Type-Print 570) ---------- */
+.ob-cov .ob-pin{overflow:visible}
+.ob-page .cvw{position:relative;margin:-40px -75.6px 0;padding:40px 75.6px 46px;overflow:hidden;background:linear-gradient(128deg,#081A6E 0%,#0A2BB0 38%,#003CDC 64%,#2D6BFF 100%);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ob-page .cvx{position:absolute;inset:0;pointer-events:none}
+.ob-page .cvx span{position:absolute;border-radius:50%;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ob-page .cvx .g1{right:-150px;top:-120px;width:520px;height:520px;background:radial-gradient(closest-side,rgba(127,231,255,.55),rgba(127,231,255,0))}
+.ob-page .cvx .g2{left:-160px;bottom:-220px;width:460px;height:460px;background:radial-gradient(closest-side,rgba(214,178,255,.45),rgba(214,178,255,0))}
+.ob-page .cvx .r1{right:-120px;top:40px;width:420px;height:420px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22)}
+.ob-page .cvx .r2{right:-40px;top:120px;width:260px;height:260px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.16)}
+.ob-page .cvx .d1{right:196px;top:92px;width:64px;height:64px;background:#7FA6FF}
+.ob-page .cvx .d2{right:92px;top:300px;width:16px;height:16px;background:#FFFFFF}
+.ob-page .cvx .d3{right:300px;top:250px;width:8px;height:8px;background:#9CF0FF}
+.ob-page .cvx .ol{right:-14px;bottom:-22px;border-radius:0;font-size:100px;line-height:.92;letter-spacing:-.02em;text-align:right;color:transparent;-webkit-text-stroke:1.4px rgba(255,255,255,.17);white-space:nowrap}
+.ob-page .cvw .ob-dh1{position:relative}
+.ob-page .cvw .ob-dh1 img{filter:brightness(0) invert(1)}
+.ob-page .cvw .ob-dh1 .r{color:rgba(255,255,255,.78)}
+.ob-page .cvw .ob-int{border-color:rgba(255,255,255,.55);color:#FFFFFF}
+.ob-page .cvh{position:relative;padding-top:58px;max-width:500px}
+.ob-page .cvh .kr{display:flex;align-items:center;gap:12px}
+.ob-page .cvh .kr .ko{font-size:22px;color:#FFFFFF;letter-spacing:-.01em}
+.ob-page .cvh .kr .ln{width:34px;height:2px;border-radius:2px;background-color:#9CCBFF;background-image:linear-gradient(90deg,#7FE7FF,#B9B6FF)}   /* background-color = PDF에서 한 색으로 */
+.ob-page .cvh .kr .en{font-size:14px;letter-spacing:.24em;background:linear-gradient(90deg,#7FE7FF,#9CC6FF 45%,#D6B2FF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ob-page .cvh .t{margin-top:22px;font-size:66px;line-height:1.14;letter-spacing:-.025em;color:#FFFFFF;word-break:keep-all;text-shadow:0 6px 24px rgba(0,10,60,.25)}
+.ob-page .cvh .m{display:flex;align-items:stretch;gap:12px;margin-top:30px}
+.ob-page .cvh .chip{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 20px 0 16px;border-radius:14px;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.38);color:#FFFFFF;font-size:19px}
+.ob-page .cvh .chip i{width:10px;height:10px;border-radius:50%;flex:none}
+.ob-page .cvtt{position:relative;display:flex;align-items:baseline;justify-content:space-between;margin:28px 0 6px}
+.ob-toc:not(.ob-cov) .cvtt{margin-top:40px}
+.ob-page .cvtt .h{font-size:34px;letter-spacing:-.01em;color:#1A1D29}
+.ob-page .cvl .tc-g{margin-top:12px;padding:4px 0 10px;border-radius:12px;background:transparent;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ob-page .cvl .tc-gh{display:flex;align-items:baseline;gap:10px;padding:10px 16px;font-size:18px;color:#1A1D29}
+.ob-page .cvl .tc-gh .gp{margin-left:auto;font-size:15.5px;color:#1A1D29;white-space:nowrap}
+.ob-page .cvl .tc-l{list-style:none;margin:0;padding:0}
+.ob-page .cvl .tc-l li{display:flex;align-items:baseline;gap:10px;padding:8px 16px 8px 36px;font-size:15.5px;color:#1A1D29}
+.ob-page .cvl .tc-l .tcn{min-width:0;overflow-wrap:anywhere}
+.ob-page .cvl .tc-l .tcd{flex:1;min-width:24px;border-bottom:1.5px dotted #D5DAE6;transform:translateY(-4px)}
+.ob-page .cvl .tc-l .tcp{flex:none;width:84px;text-align:right;font-size:15.5px;color:#1A1D29;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ob-page .cvl .tc-g.cur{background:#EDF2FF;box-shadow:inset 4px 0 0 #003CDC}
+.ob-page .cvl .tc-g.cur .tc-gh,.ob-page .cvl .tc-g.cur .tc-gh .gp,.ob-page .cvl .tc-g.cur .tc-l .tcp{color:#003CDC}
+.ob-page .cvl .tc-g.cur .tc-l .tcd{border-bottom-color:#AFC3F5}
+body .ob-page .cvl .tc-gh span:first-child,body .ob-page .cvh .t,body .ob-page .cvh .kr .ko,body .ob-page .cvh .kr .en,body .ob-page .cvh .chip,body .ob-page .cvtt .h,body .ob-page .cvx .ol{font-weight:700 !important}
+body .ob-page .cvl .tc-gh .gp,body .ob-page .cvl .tc-l li,body .ob-page .cvl .tc-l .tcp{font-weight:400 !important}
+@media print and (monochrome){ .ob-page .cvl .tc-g.cur{background:#EEEEEE;box-shadow:inset 4px 0 0 #333} }
+/* #435 새로고침 · 주소로 바로 열 때 — 확대 막대 · 카드가 처음 자리에서 미끄러져 오지 않게(0.4초 동안 자리 움직임 없음) */
+#obView.ob-notr, #obView.ob-notr *{transition:none!important}
