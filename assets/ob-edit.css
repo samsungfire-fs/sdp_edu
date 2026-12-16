@@ -965,3 +965,12 @@ body .oe-tedit{font-weight:800 !important}
 .oe-man .w{font-size:13px;line-height:1.45;color:var(--k-wa);margin:2px 2px 2px}
 .oe-man .g{grid-template-columns:110px minmax(0,1fr) !important;gap:8px}
 .oe-man .k-in.bad{box-shadow:inset 0 0 0 2px var(--k-er) !important}
+/* #437 오른쪽 안내 상자 — 낱말 중간 · 한두 글자만 떨어지는 줄 없음 · '업로드 전' 칩 · 점/아이콘 = 제목 첫 줄 가운데 */
+.oe-dbx b,.oe-dbx span{word-break:keep-all;text-wrap:pretty}
+.oe-dbx b{line-height:1.4}
+.oe-dbx:not(.er) b::before{margin-top:calc((1.4em - 8px)/2)}
+.oe-dbx.er b svg{margin-top:calc((1.4em - 15px)/2)}
+.oe-dbx .nw{white-space:nowrap;color:inherit}
+.oe-dbx .ub{display:inline-block;white-space:nowrap;padding:0 7px;height:19px;border-radius:6px;box-shadow:inset 0 0 0 1px #F2D28A;background:rgba(255,255,255,.55);font-size:11.5px;line-height:19px;color:#7A4E00;vertical-align:1px}
+[data-theme="dark"] .oe-dbx .ub{background:rgba(245,165,36,.14);box-shadow:inset 0 0 0 1px rgba(245,165,36,.4);color:#F5C66A}
+.oe-dbx span:has(>.ub){text-wrap:wrap}   /* 칩이 들어갈 자리가 있으면 날짜 줄에 같이(pretty가 칩을 미리 내리지 않게) */

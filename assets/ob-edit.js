@@ -506,8 +506,8 @@
     var x = E.doc, h = "", st = A.drSt ? A.drSt() : "ok";
     if (x && E.ro && !E.ro.free) h = '<div class="oe-dbx bl"><b>' + esc(pro(E.ro.by)) + iga(pro(E.ro.by)) + ' 지금 고치는 중</b><span>지금은 보기만 할 수 있어요.<br>' + esc(pro(E.ro.by)) + iga(pro(E.ro.by)) + ' 나가면<br>바로 고칠 수 있어요.</span></div>';
     else if (x && x._drFail && unsaved(x)) h = '<div class="oe-dbx er"><b>' + svg('<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.3h4.3"/>', 15, 2.6) + '자동 저장이 안 됐어요</b><span>연결이 끊겨서<br>이 컴퓨터에만 있어요.<br>다시 연결되면 저절로 저장해요.</span></div>';   /* #390 ③ 버튼은 맨 위 [저장] 자리 */
-    else if (x && unsaved(x) && x._drBy && !x._drMine && !E.touched) h = '<div class="oe-dbx"><b>' + esc(pro(x._drBy)) + iga(pro(x._drBy)) + ' 고친 내용이에요</b><span>' + vday(x._drAt || x.edited) + ' 자동 저장 · 업로드 전<br>이어서 고치거나 바로 업로드할 수 있어요.</span><button type="button" class="oe-dbd" data-oe="drdrop">이전 버전으로 돌아가기</button></div>';
-    else if (x && unsaved(x)) h = '<div class="oe-dbx"><b>자동 저장됨 · 업로드 전</b><span>고친 내용은 자동으로 저장돼요.<br>[업로드]를 해야 RC가 볼 수 있어요.<br>업로드는 지금 연 세부 업무만 올라가요.</span></div>';   /* #402 ② */
+    else if (x && unsaved(x) && x._drBy && !x._drMine && !E.touched) h = '<div class="oe-dbx"><b>' + esc(pro(x._drBy)) + iga(pro(x._drBy)) + ' 고친 내용이에요</b><span><span class="nw">' + vday(x._drAt || x.edited) + ' 자동 저장</span> <span class="ub">업로드 전</span><br>이어서 고치거나<br>바로 업로드할 수 있어요.</span><button type="button" class="oe-dbd" data-oe="drdrop">이전 버전으로 돌아가기</button></div>';
+    else if (x && unsaved(x)) h = '<div class="oe-dbx"><b>자동 저장됨 · 업로드 전</b><span>고친 내용은 자동으로 저장돼요.<br>[업로드]를 해야 <span class="nw">RC가 볼 수 있어요.</span><br>업로드는 지금 연 <span class="nw">세부 업무만 올라가요.</span></span></div>';   /* #402 ② · #437 ② 덩어리째 줄바꿈 */
     if (b.innerHTML !== h) { var was0 = b.innerHTML; b.innerHTML = h; if (h && (!was0 || was0.slice(0, 30) !== h.slice(0, 30))) mv(b.firstElementChild, [{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], 300); }   /* 38 상자 0.3 */
   }
   /* ⑤ [고친 것 버리기] */
