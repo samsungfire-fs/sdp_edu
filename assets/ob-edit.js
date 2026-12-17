@@ -2147,10 +2147,11 @@
       me.list = a.concat(b).filter(function (p) { return !has(p) || (A.isMe && A.isMe(p)); }).slice(0, 20);   /* #427 나는 이미 담당자여도 목록에 나옴(번호 고치기) — 고르면 아무 일 없음 */
       var dup = {}, twin = false; me.list.forEach(function (p) { if (dup[p.name]) twin = true; dup[p.name] = 1; });
       if (!me.list.length) { manShow(); return open(); }   /* #436 ① 목록에 없는 이름 — Enter를 기다리지 않고 그 자리에 바로 직급 · 전화 칸 */
+      var anyMe = me.list.some(function (p) { return A.isMe && A.isMe(p); }); box.classList.toggle("has-me", anyMe);   /* #455 ② 내 줄이 있으면 모든 줄에 [수정] 자리 74px — 번호가 같은 세로줄 */
       manKeep(); box.innerHTML = (me.list.length ? me.list.map(function (p, i) {
         var k = p.name.indexOf(q), nm = esc(p.name.slice(0, k)) + '<mark>' + esc(p.name.slice(k, k + q.length)) + '</mark>' + esc(p.name.slice(k + q.length));
         var mine = A.isMe && A.isMe(p), tg = mine ? 'div' : 'button';   /* #427 로그인한 나 자신의 줄에만 [✎ 수정] — 번호 칸이 입력 칸으로 바뀌어야 해서 버튼 대신 div */
-        return '<' + tg + (mine ? ' tabindex="-1"' : ' type="button"') + ' role="option" data-pi="' + i + '" class="' + (i === 0 ? 'on' : '') + (mine ? ' oe-ome' : '') + '" aria-selected="' + (i === 0) + '"><span class="nm">' + nm + ' <span class="rk">' + esc(p.rank) + '</span>' + A.partHtml(p.name, p.tel) + '</span><span class="tel">' + esc(p.tel) + '</span>' +
+        return '<' + tg + (mine ? ' tabindex="-1"' : ' type="button"') + ' role="option" data-pi="' + i + '" class="' + (i === 0 ? 'on' : '') + (mine ? ' oe-ome' : '') + '" aria-selected="' + (i === 0) + '"><span class="nm"><span class="n1">' + nm + '<span class="rk">' + esc(p.rank) + '</span></span>' + A.partHtml(p.name, p.tel).replace(/>\[([^\]]*)\]</, ">$1<") + '</span><span class="tel">' + esc(p.tel) + '</span>' +   /* #455 ① 이름 · 직급 / 파트(대괄호 없음) 두 줄 + 오른쪽 번호 */
           (mine ? '<span class="oe-tedit" role="button" tabindex="-1" data-tedit="' + i + '" title="내 전화번호 고치기">' + svg(IC.pen, 12, 2.6) + '수정</span>' : '') + '</' + tg + '>';
       }).join("") : '') + (me.list.length ? '<span class="ft">담당자는 10명까지 등록 가능합니다.</span>' : '');   /* #423 ⑫ 다른 작은 설명 글 없앰 */
       open();
@@ -2160,8 +2161,9 @@
     function telRow(i) { return box.querySelector('[data-pi="' + i + '"]'); }
     function telEdit(i) {
       var p = me.list[i], row = telRow(i); if (!p || !row) return; me.tel = { i: i, p: p };
-      var tc = row.querySelector(".tel"), tb = row.querySelector(".oe-tedit"); if (tb) tb.remove();
-      tc.outerHTML = '<span class="oe-tin"><input class="k-in" id="oeTelIn" value="' + esc(p.tel) + '" inputmode="tel" autocomplete="off" aria-label="내 전화번호"><button type="button" class="ob-btn ob-b1" data-tsave>저장</button></span>';
+      var tc = row.querySelector(".tel"), tb = row.querySelector(".oe-tedit");
+      tc.outerHTML = '<span class="oe-tin"><input class="k-in" id="oeTelIn" value="' + esc(p.tel) + '" inputmode="tel" autocomplete="off" aria-label="내 전화번호"></span>';   /* #455 ③ 번호 자리에 입력 칸 · [수정] 자리에 [저장] */
+      if (tb) tb.outerHTML = '<button type="button" class="ob-btn ob-b1 oe-tsv" data-tsave>저장</button>';
       row.insertAdjacentHTML("afterend", '<p class="oe-terr" id="oeTelErr" hidden>전화번호를 확인해 주세요.</p>');
       var ti = row.querySelector("#oeTelIn"); ti.focus(); ti.select();
       ti.addEventListener("input", function () { var v = ti.value.replace(/[^\d-]/g, ""); if (v !== ti.value) ti.value = v; var er = d.getElementById("oeTelErr"); if (er) er.hidden = true; ti.classList.remove("bad"); });

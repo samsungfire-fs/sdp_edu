@@ -582,7 +582,7 @@
       var dup = {}, twin = false; st.list.forEach(function (p) { if (dup[p.name]) twin = true; dup[p.name] = 1; });
       acl.innerHTML = st.list.map(function (p, i) {
         var k = p.name.indexOf(q), nm = esc(p.name.slice(0, k)) + '<mark>' + esc(p.name.slice(k, k + q.length)) + '</mark>' + esc(p.name.slice(k + q.length));
-        return '<button type="button" role="option" data-pi="' + i + '" class="' + (i === st.on ? 'on' : '') + '" aria-selected="' + (i === st.on) + '"><span class="av">' + esc(p.name[0]) + '</span><span>' + nm + ' <span class="rk">' + esc(p.rank) + '</span>' + partHtml(p.name, p.tel) + '</span><span class="tel">' + esc(p.tel) + '</span></button>';
+        return '<button type="button" role="option" data-pi="' + i + '" class="' + (i === st.on ? 'on' : '') + '" aria-selected="' + (i === st.on) + '"><span class="nm"><span class="n1">' + nm + '<span class="rk">' + esc(p.rank) + '</span></span>' + partHtml(p.name, p.tel).replace(/>\[([^\]]*)\]</, ">$1<") + '</span><span class="tel">' + esc(p.tel) + '</span></button>';   /* #455 ① 이름 · 직급 / 파트 두 줄 + 오른쪽 번호 */
       }).join("") + (twin ? '<span class="hint">동명이인이 있어요. 파트 · 번호로 골라 주세요.</span>' : '');
       acl.hidden = false; inp.setAttribute("aria-expanded", "true");
     }
