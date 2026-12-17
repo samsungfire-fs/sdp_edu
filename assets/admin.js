@@ -2990,7 +2990,7 @@
     function paintMe(){
       var s = adminSes;
       /* #77 이름표 목록 한 모양 · 칸 머리 이름 · 마스터 배지 없앰 */
-      $("meKeepRow").hidden = !s; $("changeBtn").hidden = !s; $("meSabRow").hidden = !s; $("meSum").textContent = "";
+      $("meKeepRow").hidden = !s; $("changeBtn").hidden = !s; $("meSabRow").hidden = !s; $("meTelRow").hidden = !s; $("meSum").textContent = "";
       if (!s){
         $("meSum").textContent = canSave ? "토큰 로그인" : "";
         $("meName").textContent = "예전 방식으로 로그인"; $("meOrgK").textContent = "저장소"; $("meOrg").textContent = owner + "/" + repo;
@@ -2999,8 +2999,41 @@
       $("meName").textContent = s.name; $("meSab").textContent = s.sabun;
       $("meOrgK").textContent = "소속"; $("meOrg").textContent = orgShort(s.org) || "—"; $("meOrg").title = s.org || "";
       $("meKeepT").textContent = s.keep ? fmtAt(s.exp) + "까지" : "브라우저를 닫으면 로그아웃돼요";
+      meTel();
       var kp = $("meKeep"); kp.className = "k-pill s " + (s.keep ? "ok" : "mu"); kp.textContent = s.keep ? "켜짐" : "꺼짐";
     }
+    /* ---- #454 내선번호: 처음엔 지금 번호 · 바꾸면 [저장] 켜짐 · Enter도 저장 · 묻고(#427과 같은 창) 저장 · '✓ 저장 완료' 1.6초 ---- */
+    var MT = { orig: null, busy: false, okT: 0, tok: 0 };
+    function telNorm(v){ var n = String(v || "").replace(/\D/g, ""); if (!n) return ""; if (/^02\d{7,8}$/.test(n)) return "02-" + n.slice(2, n.length - 4) + "-" + n.slice(-4); if (/^0\d{9,10}$/.test(n)) return n.slice(0, 3) + "-" + n.slice(3, n.length - 4) + "-" + n.slice(-4); return null; }
+    function meTelSync(){ var i = $("meTel"); $("meTelSave").disabled = MT.busy || MT.orig == null || i.disabled || i.value.trim() === MT.orig; }
+    function meTel(){
+      if (!adminSes || typeof OBAdm === "undefined" || !OBAdm) return;
+      var i = $("meTel"), tok = ++MT.tok; $("meTelErr").hidden = true; i.removeAttribute("aria-invalid");
+      if (MT.orig == null){ i.disabled = true; i.placeholder = "불러오는 중…"; }
+      OBAdm.tel().then(function(r){
+        if (tok !== MT.tok) return;
+        if (!r || !r.ok){ MT.orig = null; i.value = ""; i.disabled = true; i.placeholder = "담당자 목록에 없는 이름이에요"; meTelSync(); return; }
+        var was = MT.orig; MT.orig = r.tel || ""; i.disabled = false; i.placeholder = "02-0000-0000";
+        if (document.activeElement !== i || was == null || i.value === was) i.value = MT.orig;   /* 고치는 중이면 그대로 */
+        meTelSync();
+      }, function(e){ if (tok !== MT.tok) return; MT.orig = null; i.disabled = true; i.placeholder = e && e.message === "nokey" ? "사번으로 다시 로그인하면 바꿀 수 있어요" : "번호를 불러오지 못했어요"; meTelSync(); });
+    }
+    function meTelSave(){
+      var i = $("meTel"), er = $("meTelErr"); if (MT.busy || i.disabled || MT.orig == null) return;
+      var nv = telNorm(i.value);
+      if (nv === null){ er.textContent = "전화번호를 확인해 주세요."; er.hidden = false; i.setAttribute("aria-invalid", "true"); i.focus(); return; }
+      i.value = nv; if (nv === MT.orig){ meTelSync(); return; }   /* 같은 번호면 묻지 않음 */
+      Modal.ask({ icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.6 3.5h3l1.5 4-2 1.3a11 11 0 0 0 6 6l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg>', title: "전화번호를 수정하시겠습니까?", body: (MT.orig || "번호 없음") + " → " + (nv || "번호 없음"), cancel: "취소", ok: "수정", onOk: function(){
+        MT.busy = true; meTelSync(); var sb = $("meTelSave"), sh = sb.innerHTML; sb.innerHTML = SPIN + "저장 중";
+        OBAdm.setTel(nv).then(function(){
+          MT.busy = false; sb.innerHTML = sh; MT.orig = nv; meTelSync();
+          var ok = $("meTelOk"); ok.hidden = false; clearTimeout(MT.okT); MT.okT = setTimeout(function(){ ok.hidden = true; }, 1600);
+        }, function(e){ MT.busy = false; sb.innerHTML = sh; meTelSync(); toast(e && e.message === "notoken" ? "저장소에 연결되지 않아 바꾸지 못했어요" : "전화번호를 바꾸지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요"); i.focus(); });
+      } });
+    }
+    $("meTel").addEventListener("input", function(){ var v = this.value.replace(/[^\d-]/g, ""); if (v !== this.value) this.value = v; $("meTelErr").hidden = true; this.removeAttribute("aria-invalid"); $("meTelOk").hidden = true; meTelSync(); });
+    $("meTel").addEventListener("keydown", function(e){ if (e.key === "Enter" && !e.isComposing){ e.preventDefault(); meTelSave(); } });
+    $("meTelSave").addEventListener("click", meTelSave);
     function meForm(open){
       $("meForm").hidden = !open; $("meBtns").hidden = open;
       if (open){ ["meOld", "meNew", "meNew2"].forEach(function(k){ $(k).value = ""; $(k).removeAttribute("aria-invalid"); }); $("meUser").value = adminSes ? adminSes.sabun : ""; $("meMsg").hidden = true; $("meSave").disabled = !pwChecks("meChk"); setTimeout(function(){ $("meOld").focus(); }, 30); }
@@ -3483,7 +3516,7 @@
         if ((e.key === " " || e.key === "Enter") && m.i > -1 && !e.isComposing){ e.preventDefault(); opPick(m.el.querySelectorAll(".op-mi")[m.i]); }
       }, true);
     }
-    return { show: show, boot: boot, quick: quick, logout: logout, afterLoad: afterLoad, paintMe: paintMe, listAdmins: listAdmins, obPerm: function(){ opInit(); opShow(); } };
+    return { show: show, boot: boot, quick: quick, logout: logout, afterLoad: afterLoad, paintMe: paintMe, listAdmins: listAdmins, meTel: function(){ meTel(); }, obPerm: function(){ opInit(); opShow(); } };
   })();
 
   $("logoutBtn").addEventListener("click", function(){ askLogout(); });
@@ -4199,11 +4232,11 @@
 
   /* ---------- #303 온보딩북: 화면 코드(onboard.js · ob-admin.js)는 [온보딩북]을 처음 열 때만 받음 ---------- */
   var OBAdm = (function(){
-    var P = null, V = "20261216j";
+    var P = null, V = "20261217b";
     function js(src){ return new Promise(function(ok, no){ var e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = function(){ no(new Error("load")); }; document.head.appendChild(e); }); }
     function css(href){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); return new Promise(function(ok){ l.onload = ok; l.onerror = ok; }); }
     function load(){
-      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261216h")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
+      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261217a")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
     }
     var hooks = {
       esc: esc, toast: toast, modal: Modal, reduce: REDUCE,
@@ -4241,7 +4274,7 @@
         v.innerHTML = '<div class="oa-wait">온보딩북 화면을 불러오지 못했어요. 새로고침해 주세요.</div>';
       });
     }
-    return { show: show };
+    return { show: show, tel: function(){ return load().then(function(){ return window.OBAdmin.myTel(hooks); }); }, setTel: function(v){ return load().then(function(){ return window.OBAdmin.setMyTelNow(v); }); } };
   })();
 
   var Route = (function(){
@@ -4300,6 +4333,7 @@
       if (!lock){
         if (m === "admins" || m === "keys") Auth.listAdmins();
         if (m === "obperm") Auth.obPerm();   /* #438 · #440 */
+        if (m === "me") Auth.meTel();   /* #454 */
       }
       var act = document.querySelector('#setNav [aria-current="page"]');
       if (act && window.innerWidth <= 980 && act.scrollIntoView) act.scrollIntoView({ block:"nearest", inline:"center", behavior: first ? "auto" : "smooth" });

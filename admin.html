@@ -15,7 +15,7 @@
 <link rel="preload" href="assets/sfn400.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/sfn700.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/site.css?v=20261217a">
-<link rel="stylesheet" href="assets/admin.css?v=20261217a">
+<link rel="stylesheet" href="assets/admin.css?v=20261217b">
 </head>
 <body>
 <script>/* 11-12: 저장된 관리자 로그인이 있으면 처음부터 관리자 화면으로 그림('확인 중' 화면 없이). 확인은 admin.js가 뒤에서 */(function(){try{var k="sdp-admin-sid",o=JSON.parse(localStorage.getItem(k)||sessionStorage.getItem(k)||"null"),n=new Date(Date.now()+324e5).toISOString().slice(0,19);if(o&&o.sid&&o.p&&localStorage.getItem("sdp-gate-url")&&!(o.exp&&String(o.exp).slice(0,19)<=n))document.body.classList.add("authed")}catch(e){}})();</script>
@@ -267,6 +267,7 @@
           <div class="r"><dt>이름</dt><dd id="meName"></dd></div>
           <div class="r" id="meSabRow"><dt>사번</dt><dd id="meSab" class="tnum"></dd></div>
           <div class="r"><dt id="meOrgK">소속</dt><dd id="meOrg"></dd></div>
+          <div class="r" id="meTelRow" hidden><dt>내선번호</dt><dd><div class="me-ext"><input class="k-in tnum" id="meTel" type="tel" inputmode="tel" autocomplete="off" maxlength="14" placeholder="02-0000-0000" aria-label="내선번호" disabled><button type="button" class="k-btn k-btn2 sm rp" id="meTelSave" disabled>저장</button><span class="me-ok" id="meTelOk" role="status" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>저장 완료</span></div><p class="me-err" id="meTelErr" hidden></p></dd></div>
           <div class="r" id="meKeepRow"><dt>자동 로그인<small>이 기기</small></dt><dd class="kp"><span class="k-pill s" id="meKeep"></span><span id="meKeepT" class="tnum"></span></dd></div>
         </dl>
         <p class="k-note" id="meNote" hidden></p>
@@ -388,6 +389,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="assets/common.js?v=20261216e"></script>
-<script src="assets/admin.js?v=20261216j"></script>
+<script src="assets/admin.js?v=20261217b"></script>
 </body>
 </html>

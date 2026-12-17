@@ -830,7 +830,7 @@
   function edLoad() {
     if (w.OBEdit) return Promise.resolve();
     return EDL || (EDL = new Promise(function (ok, no) {
-      ["assets/onboard.css?v=20261216h", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
+      ["assets/onboard.css?v=20261217a", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
       var sc = d.createElement("script"); sc.src = "assets/ob-edit.js?v=" + SELF_V; sc.onload = ok; sc.onerror = function () { EDL = null; no(new Error("load")); }; d.head.appendChild(sc);
     }));
   }
@@ -917,6 +917,9 @@
         V.innerHTML = '<div class="oa-wait">' + (e && e.message === "nokey" ? "사이트 열쇠가 없어서 온보딩북을 열 수 없어요. 사번으로 다시 로그인해 주세요." : "온보딩북을 불러오지 못했어요. 새로고침해 주세요.") + '</div>';
       });
     },
+    /* #454 설정 › 내 계정 › 내선번호 = #427과 같은 값(담당자 목록에서 '나' 줄의 번호) */
+    myTel: function (hooks) { if (!H) H = hooks; return load().then(function () { return people(); }).then(function () { var p = (PEOPLE || []).filter(isMe)[0]; return p ? { ok: true, tel: p.tel || "" } : { ok: false, tel: "" }; }); },
+    setMyTelNow: function (tel) { var p = (PEOPLE || []).filter(isMe)[0]; if (!p) return Promise.reject(new Error("notme")); return setMyTel(p, tel); },
     _m: function () { return M; }, redraw: function () { if (M && canDraw()) draw(); },   /* #444 받은 파트가 바뀌면 */ _reset: function () { M = null; ST.open = null; },
     /* #319 ① [미리 보기] — 같은 사이트의 자료실 화면(index.html?obpv=1)이 이 창에서 초안을 받아 그대로 그림(저장소 · 창구에는 안 감) */
     _pv: function () {
