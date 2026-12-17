@@ -2796,3 +2796,6 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
   .pv2 .op-bar #opAddB{margin-left:0; flex:1}
   .pv2 .op-bar #opFold{flex:1}
 }
+
+/* 디자인 #451 관리자 다크(회색 바탕) 스크롤 막대 색 */
+:root[data-theme="dark"]{ --sb:rgba(236,238,243,.13); --sbo:rgba(236,238,243,.24); --sbh:rgba(147,171,255,.6) }

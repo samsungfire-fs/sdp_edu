@@ -2351,3 +2351,16 @@ body .menu a .ob-test{font-weight:800 !important}
 
 /* #379 온보딩북에 들어가고 나올 때 테마가 바뀌면 0.3초 색 전환(background-color · color만) */
 html.th-fade,html.th-fade *,html.th-fade *::before,html.th-fade *::after{transition-property:background-color,color,border-color,fill,stroke !important;transition-duration:.3s !important;transition-timing-function:ease !important}
+
+/* ---------- 디자인 #451 (12-17) 스크롤 막대 — 화살표 없음 · 둥근 막대 · 세 단계 진하기(평소 → 칸에 손 → 막대에 손 · 끌기 = 파랑 · 6px). 전역(교육자료실 · 온보딩북 · 관리자) ---------- */
+:root{ --sb:rgba(11,16,48,.12); --sbo:rgba(11,16,48,.22); --sbh:rgba(0,60,220,.45) }
+:root[data-theme="dark"]{ --sb:rgba(169,188,255,.14); --sbo:rgba(169,188,255,.26); --sbh:rgba(169,188,255,.55) }
+::-webkit-scrollbar{width:10px;height:10px;background:transparent}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+::-webkit-scrollbar-thumb{background-color:var(--sb);border-radius:999px;border:3px solid transparent;background-clip:padding-box;min-height:44px}
+:hover::-webkit-scrollbar-thumb{background-color:var(--sbo)}
+::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{background-color:var(--sbh);border-width:2px}
+@supports not selector(::-webkit-scrollbar){ *{scrollbar-width:thin;scrollbar-color:var(--sbo) transparent} }
+/* 크롬 121+: scrollbar-width · scrollbar-color가 걸린 요소는 위 모양을 무시하므로 얇게 해 둔 곳을 풀어 줌(숨긴 곳 = none은 그대로) */
+@supports selector(::-webkit-scrollbar){ .oe-dll,.oe-acl,.oe-rp{scrollbar-width:auto!important;scrollbar-color:auto!important} }
