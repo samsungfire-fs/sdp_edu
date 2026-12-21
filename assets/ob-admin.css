@@ -399,3 +399,13 @@ body .oa-oth{font-weight:800 !important}
 .ob-acl .pt{display:block;margin:3px 0 0;font-size:12px;line-height:1.3;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ob-acl .tel{margin:0;min-width:108px;text-align:right;font-size:14px;line-height:1}
 .ob-acl .hint{margin-top:4px;padding:10px 12px 4px;font-size:12.5px;line-height:1.4;box-shadow:inset 0 1px 0 var(--ln)}
+
+/* #471 세부 업무 줄 = 눌러서 편집 — 손가락 · 줄 바탕 0.16초 · [편집] 강조 · 누르는 순간 한 단계 진하게 0.1초 */
+.ob-trow.sub{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ob-trow.sub .ob-eb{transition:background-color .16s ease, color .16s ease, transform .16s ease, box-shadow .16s ease}
+[data-theme="dark"] .ob-trow.sub{--rowh:rgba(255,255,255,.035); --rowa:rgba(255,255,255,.06)}
+@media (hover:hover) and (pointer:fine){
+  .ob-trow.sub:hover{background:var(--rowh, var(--s2))}
+  .ob-trow.sub:hover .ob-eb{background:var(--k-acs);color:var(--k-act)}
+}
+.ob-trow.sub:active:not(:has(button:active)){background:var(--rowa, var(--ln2));transition-duration:.1s}

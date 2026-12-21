@@ -1053,3 +1053,37 @@ body .oe-tedit{font-weight:800 !important}
 .oe-crbar button.ok{background:linear-gradient(135deg,#4F5BFF,#8A5CFF);color:#FFFFFF;padding:0 14px}
 .oe-crbar .sep{width:1px;height:20px;background:#DADAE6;margin:0 4px}
 [data-theme="dark"] .oe-crbar .sep{background:#343442}
+
+/* #474 ④ 먼저 업로드 창 — 폭 420 · 버튼 1 : 1.3 · 버튼 글 한 줄(잘리면 '먼저 올린 것 보기') */
+.modal:has(> .oe-q.oe-cf){width:420px}
+.oe-q.oe-cf .bt .bb{white-space:nowrap; overflow:hidden}
+.oe-q.oe-cf .bt .bb:first-child{flex:1}
+.oe-q.oe-cf .bt .bb:last-child{flex:1.3}
+@media (max-width:460px){ .modal:has(> .oe-q.oe-cf){width:calc(100vw - 32px)} }
+
+/* #477 ① 업로드 고르기 창 — 나갈 때 창(oe-lvq) 모양 + 큰 업무 이름 · 지금 보는 업무 칩 · 모두 고르기/풀기 */
+.oe-upq .oe-qhr{display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px}
+.oe-upq .oe-qhr .oe-qh{margin:0}
+.oe-qall{border:0;background:none;padding:2px 4px;font:inherit;font-size:12.5px;font-weight:700;color:var(--k-act,#3F49E6);cursor:pointer;border-radius:6px}
+@media (hover:hover) and (pointer:fine){ .oe-qall:hover{background:var(--k-s1)} }
+.modal:has(> .oe-q.oe-upq){width:460px}
+@media (max-width:500px){ .modal:has(> .oe-q.oe-upq){width:calc(100vw - 32px)} }
+.oe-upq .oe-qr .nm{display:flex;align-items:baseline;gap:6px;overflow:hidden}
+.oe-upq .oe-qr .nm .t{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oe-upq .oe-qr .nm .gp{flex:0 100 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--k-t3);font-weight:400}
+.oe-upq .oe-qr .at{font-size:11.5px}
+.oe-qnow{flex:none;height:20px;padding:0 7px;border-radius:999px;background:var(--k-acs,#EEF0FF);color:var(--k-act,#3F49E6);font-size:11px;font-weight:700;display:inline-flex;align-items:center}
+[data-theme="dark"] .oe-qnow{background:rgba(110,122,255,.18);color:#AEB5FF}
+
+/* #477 ② [‹ 온보딩북 목록] 줄 고정(PC · 태블릿) — 맨 위 바 아래 12에 붙음 · 바탕 = 페이지 바탕(비치지 않게) · 붙으면 1px 선 + 옅은 그림자 0.2초
+   왼쪽 업무 목록 · 쪽 · 오른쪽 칸은 이 줄 아래에 붙게(--oeHd) */
+@media (min-width:901px){
+  .oe-top{position:sticky;top:var(--oeTop,0px);z-index:8;background:var(--bg);margin:-12px 0 -10px;padding:12px 0 10px}
+  .oe-top::before{content:"";position:absolute;left:0;right:0;bottom:0;height:16px;box-shadow:0 12px 16px -12px rgba(18,18,26,.25);opacity:0;transition:opacity .2s var(--ez,cubic-bezier(.16,1,.3,1));pointer-events:none;z-index:-1}
+  [data-theme="dark"] .oe-top::before{box-shadow:0 12px 16px -12px rgba(0,0,0,.5)}
+  .oe-top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--ln);opacity:0;transition:opacity .2s var(--ez,cubic-bezier(.16,1,.3,1));pointer-events:none}
+  .oe-top.stuck::before, .oe-top.stuck::after{opacity:1}
+  .oe-dl, .oe-pl, .oe-rp, .oe-mini{top:calc(var(--oeTop,0px) + var(--oeHd,0px) + 4px)}
+  .oe-twbw{top:calc(var(--oeTop,0px) + var(--oeHd,0px))}
+  .oe-dl, .oe-pl, .oe-rp{max-height:calc(100vh - var(--oeTop,0px) - var(--oeHd,0px) - 20px)}
+}

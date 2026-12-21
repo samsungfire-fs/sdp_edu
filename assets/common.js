@@ -364,11 +364,10 @@
   };
   /* 메뉴 색은 CSS 변수 --mc-<메뉴ID> 로 — 라이트/다크를 바꾸면 바로 따라감. 글자 칸에는 SC.menuVar(id) */
   /* #114 라인 리빌(M10) 빛 줄 색 = 메뉴 색: 상자(또는 body)에 lrm + --lrc · --lrc-rgb */
-  SC.menuLr = function (el, id) {
+  /* #468 빛 줄이 없어져 메뉴 색 빛 줄도 없음 — 예전 호출이 남아 있어도 아무 일 없게 정리만 */
+  SC.menuLr = function (el) {
     if (!el) return;
-    if (!id){ el.classList.remove("lrm"); el.style.removeProperty("--lrc"); el.style.removeProperty("--lrc-rgb"); return; }
-    var k = String(id).replace(/[^\w-]/g, "");
-    el.classList.add("lrm"); el.style.setProperty("--lrc", "var(--mc-" + k + ", var(--mc-all))"); el.style.setProperty("--lrc-rgb", "var(--mcr-" + k + ", var(--mcr-all))");
+    el.classList.remove("lrm"); el.style.removeProperty("--lrc"); el.style.removeProperty("--lrc-rgb");
   };
   /* #153 · #162 상품연구 자동 썸네일 v4 — 왼쪽 유리 타일 아이콘 + 오른쪽 글자(첫째 줄 연월 · 연령대 / 둘째 줄 제목 / 책임위원), 글꼴 삼성금융체
      색: 월 = 그 달 색((11 − 월) % 6 → 파랑 · 하늘 · 초록 · 주황 · 분홍 · 보라) + 문서 아이콘 / 연령 = 연령대 색(30대 이하 초록 · 40대 하늘 · 50대 주황 · 60대 이상 분홍) + 방패 */
@@ -728,13 +727,42 @@
     return { set: set, cur: cur };
   };
 
-  /* M10 빛 라인 리빌: .lr 상자에 go 를 다시 붙여 처음부터 재생 (동작 줄이기면 아무것도 안 함) */
+  /* #468 움직임 = 곡선 2개 · 시간 3개 (site.css · admin.css 맨 위 --ez · --ezx · --t-in · --t-out · --st 와 같은 값) */
+  SC.EZ_IN = "cubic-bezier(.16,1,.3,1)"; SC.EZ_OUT = "cubic-bezier(.4,0,1,1)"; SC.T_IN = 520; SC.T_OUT = 160; SC.T_ST = 36;
+  function rmOn(){ return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
+  /* 펼칠 줄 고르기: 자식이 하나뿐인 껍데기는 안으로(3겹까지), 표는 통째로 한 줄 */
+  function riseItems(el){
+    for (var d = 0; d < 4; d++){
+      if (/^(TABLE|TBODY|THEAD|TR)$/.test(el.tagName)) return [el];
+      var k = [].filter.call(el.children, function (c) { return !/^(SCRIPT|TEMPLATE|STYLE)$/.test(c.tagName) && !c.classList.contains("lr-t") && !c.classList.contains("lr-b") && c.getClientRects().length; });
+      if (k.length !== 1) return k.length ? k : [el];
+      el = k[0];
+    }
+    return [el];
+  }
+  /* #468 소프트 라이즈: 투명 + 14px 아래 → 제자리(0.52초 · .16,1,.3,1) · 36ms씩 · 12줄까지 차례(그 뒤는 12번째와 같이) · 화면 밖 줄은 그냥 둠 · 흐림 없음.
+     transform · opacity 만 움직여 배치를 다시 계산하지 않음. 바로 위 상자가 0.5초 안에 이미 올라오는 중이면 겹쳐 올리지 않음 */
+  SC.softRise = function (el, o) {
+    if (!el || !el.animate || rmOn()) return;
+    o = o || {};
+    var now = performance.now();
+    for (var p = el.parentElement; p && p !== document.body; p = p.parentElement) if (p._srAt && now - p._srAt < 500) return;
+    el._srAt = now;
+    var items = riseItems(el), vh = window.innerHeight, on = [];
+    items.forEach(function (c) { var r = c.getBoundingClientRect(); if (r.height && r.bottom > 0 && r.top < vh) on.push(c); });   /* 먼저 다 재고 */
+    on.forEach(function (c, i) {                                                                                                  /* 그다음 움직임 */
+      if (c._sr) c._sr.cancel();
+      c._sr = c.animate([{ opacity: 0, transform: "translateY(" + (o.y == null ? 14 : o.y) + "px)" }, { opacity: 1, transform: "none" }],
+        { duration: o.dur || SC.T_IN, delay: (o.delay || 0) + Math.min(i, 11) * SC.T_ST, easing: SC.EZ_IN, fill: "backwards" });
+      c._sr.onfinish = function () { if (c._sr) c._sr = null; };
+    });
+  };
+  /* #468 ① 예전 라인 리빌 자리 = 소프트 라이즈 (.lr 상자의 .lr-c 안 줄들) — 이름은 그대로 두어 부르는 곳은 안 바꿈 */
   SC.lineReveal = function (box) {
-    if (!box || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
-    var cs = getComputedStyle(box), d = parseFloat(cs.getPropertyValue("--lr-d")) || 300, w = parseFloat(cs.getPropertyValue("--lr-w")) || 0;
-    box.classList.remove("go"); void box.offsetWidth; box.classList.add("go");
-    box.classList.remove("is-out");
-    clearTimeout(box._lrT); box._lrT = setTimeout(function () { box.classList.remove("go"); }, w + 80 + d + 160);
+    if (!box) return;
+    box.classList.remove("wait", "go", "is-out");
+    var c = box.querySelector(":scope > .lr-c") || box;
+    SC.softRise(c);
   };
 
   /* 강의 · 자료 목록 잠금 (기획 P2 · 11-11): 저장소에는 암호로 잠근 data/*.enc.json 만 두고,

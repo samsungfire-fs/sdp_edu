@@ -1,3 +1,4 @@
+:root{ --ez:cubic-bezier(.16,1,.3,1); --ezx:cubic-bezier(.4,0,1,1); --t-in:520ms; --t-out:160ms; --st:36ms }   /* #468 움직임 곡선 2개 · 시간 (common.js SC.EZ_IN · EZ_OUT · T_IN · T_OUT · T_ST 와 같은 값) */
 /* 관리자 페이지 — site.css 의 색·글꼴 토큰 위에 얹는 관리자 전용 스타일
    Layout: 검정 상단 바 → [강의 목록 | 설정] 두 단 → 아래 고정 저장 바 */
 :root{
@@ -3042,3 +3043,56 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
 .ed-glow{position:absolute; inset:0; z-index:3; border-radius:inherit; pointer-events:none; background:rgba(79,91,255,.12)}
 [data-theme="dark"] .ed-glow{background:rgba(102,112,255,.18)}
 #app .vitem.lrow{position:relative}
+
+/* ================= #468 소프트 라이즈 — 관리자 곳곳 빛 라인 리빌(펼치기 · 빛 줄 덮개) 끔, 줄들은 SC.softRise */
+.lrx{animation:none !important}
+.lrx-ov, .lr-t, .lr-b{display:none !important}
+.lr.go > .lr-c, .lr.is-out > .lr-c{animation:none !important}
+.lr.wait > .lr-c{clip-path:none; opacity:0}
+
+/* ================= #472 편집 칸이 열린 목록 — 메뉴 탭 · 공개 거르기 · [+ 강의 추가] · 검색 · 정렬 묶음(#cStk) 고정(981~)
+   위 = 맨 위 바 + 24(편집 칸 위끝과 같은 높이). 붙으면 위 24 띠(페이지 바탕) + 아래 1px 선 + 옅은 그림자 0.2초 */
+@media (min-width:981px){
+  #app.is-edit .cstk{position:sticky; top:calc(var(--stkTop,88px) + 24px); z-index:6; background:var(--bg)}
+  #app.is-edit .cstk::before{content:""; position:absolute; left:0; right:0; bottom:100%; height:24px; background:var(--bg); opacity:0; pointer-events:none}
+  #app.is-edit .cstk::after{content:""; position:absolute; left:0; right:0; top:100%; height:16px; margin-top:-16px; box-shadow:inset 0 -1px 0 var(--k-ln), 0 12px 16px -12px rgba(18,18,26,.25); opacity:0; transition:opacity .2s var(--ez,cubic-bezier(.16,1,.3,1)); pointer-events:none}
+  [data-theme="dark"] #app.is-edit .cstk::after{box-shadow:inset 0 -1px 0 var(--k-ln), 0 12px 16px -12px rgba(0,0,0,.5)}
+  #app.is-edit .cstk.stuck::before{opacity:1}
+  #app.is-edit .cstk.stuck::after{opacity:1}
+  #app.is-edit .cstk > .tools{padding-bottom:12px; margin-bottom:0}
+}
+
+/* ================= #478 강의 관리 머리 카드 한 줄 · 첫 줄 카드가 화면 안에 · 관리자 PC 끝선 정렬 (12-21) =================
+   ① 머리 카드 = [강의 관리] [메뉴 탭 캡슐] ··· [숫자 칸 3개], 세 덩어리 세로 가운데 한 선 · 안쪽 네 변 같게
+   ③ 본문 좌우 여백 = 맨 위 바 안쪽 여백(1800~ 44 · 1280 ~ 1799 30) — 바 제목 · 머리 카드 · 검색 · 카드 왼쪽 끝이 한 선, [교육 자료실] · 머리 카드 · [+ 강의 추가] · 마지막 카드 오른쪽 끝이 한 선
+   ④ 카드 안: 제목 · 날짜 · 조회 · 나눔 선 · 버튼 줄 왼쪽 끝 = 썸네일 왼쪽 끝, 오른쪽 끝 = 썸네일 오른쪽 끝 */
+@media (min-width:1280px){
+  :root{--pvx:30px}
+  #app.admin{padding-left:var(--pvx) !important; padding-right:var(--pvx) !important; max-width:none}
+  #memView{padding-left:var(--pvx) !important; padding-right:var(--pvx) !important}
+  .oa{max-width:none !important; padding-left:var(--pvx) !important; padding-right:var(--pvx) !important}
+  #anaView .al{padding-left:var(--pvx)}
+  #anaView .ar{padding-right:var(--pvx)}
+
+  #app.hero-l #cHero{grid-template-columns:auto minmax(0,1fr) auto !important; grid-template-areas:"t m c" !important; column-gap:28px !important; row-gap:0 !important; align-items:center; padding:22px !important; border-radius:24px !important; min-height:0}
+  #app.hero-l #cHero .page-head{align-self:center}
+  #app.hero-l #cHero h1{font-size:32px !important; line-height:1.15; white-space:nowrap}
+  #app.hero-l #mrow{justify-content:flex-start; align-self:center}
+  #app.hero-l #mtabs{padding:5px}
+  #app.hero-l .mtab{height:44px !important; padding:0 18px .1em !important; font-size:15.5px !important}
+  #app.hero-l #cHero .vfilter{grid-auto-columns:132px !important; gap:8px !important; align-self:center}
+  #app.hero-l #cHero .vfilter button{min-height:70px !important; height:70px; padding:10px 16px !important; gap:2px !important; border-radius:18px !important; justify-content:center !important}
+  #app.hero-l #cHero .vfilter button .vn{font-size:28px !important}
+
+  #app.hero-l:not(.cat-r) .lrow .vtext{padding:16px 0 4px !important}
+  #app.hero-l:not(.cat-r) .lrow .lft{align-self:stretch; width:100%; box-sizing:border-box; padding:12px 0 0 !important}
+}
+@media (min-width:1800px){ :root{--pvx:44px} }
+@media (min-width:1280px) and (max-width:1599px){
+  #app.hero-l #cHero{padding:16px !important; column-gap:20px !important}
+  #app.hero-l #cHero h1{font-size:28px !important}
+  #app.hero-l .mtab{padding:0 13px .1em !important; font-size:14.5px !important}
+  #app.hero-l #cHero .vfilter{grid-auto-columns:96px !important}
+  #app.hero-l #cHero .vfilter button{min-height:62px !important; height:62px; padding:8px 12px !important}
+  #app.hero-l #cHero .vfilter button .vn{font-size:24px !important}
+}

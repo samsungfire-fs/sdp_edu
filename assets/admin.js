@@ -1030,25 +1030,12 @@
   var LR_RM = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null;
   function lrDup(el){ var t = Date.now(); if (el._lr0 && t - el._lr0 < 600) return true; el._lr0 = t; return false; }
   function lrGo(box){ if (!box || lrDup(box)) return; SC.lineReveal(box); }
+  /* #468 ① 빛 라인 리빌 → 소프트 라이즈(SC.softRise): 상자 안 줄들이 투명 + 14px 아래에서 제자리로, 36ms씩 · 흐림 · 덮개 없음 */
   function LRX(el){
     if (!el || (LR_RM && LR_RM.matches) || el.hidden || !el.getClientRects().length) return;
     var r = el.getBoundingClientRect(); if (r.height < 12 || r.bottom < 0 || r.top > window.innerHeight) return;
     if (lrDup(el)) return;
-    /* 화면에 보이는 만큼만 펼침(긴 표는 화면 아래 부분은 끝날 때 그냥 보임) — 빛 줄과 펼치는 끝이 같이 내려가게 */
-    var top = Math.max(r.top, -2), bot = Math.min(r.bottom, window.innerHeight), vis = bot - top;
-    var d = vis >= 900 ? 370 : vis >= 500 ? 335 : vis >= 220 ? 300 : 265;   /* #46 3배 빠르게: 0.37 / 0.335 / 0.3 / 0.265초 */
-    el.style.setProperty("--lr-d", d + "ms");
-    el.style.setProperty("--lr-top", Math.max(0, top - r.top) + "px");
-    el.style.setProperty("--lr-rest", Math.max(0, r.bottom - bot) + "px");
-    el.classList.remove("lrx"); void el.offsetWidth; el.classList.add("lrx");
-    var o = el._lrO;
-    if (o) o.remove();
-    o = el._lrO = document.createElement("div");
-    o.className = "lr go lrx-ov"; o.setAttribute("aria-hidden", "true");
-    o.style.cssText = "left:" + r.left + "px;top:" + top + "px;width:" + r.width + "px;height:" + vis + "px;--lr-d:" + d + "ms;--lr-w:0ms";
-    o.innerHTML = '<i class="lr-t"></i><i class="lr-b"></i>';
-    document.body.appendChild(o);
-    clearTimeout(el._lrT); el._lrT = setTimeout(function(){ el.classList.remove("lrx"); o.remove(); if (el._lrO === o) el._lrO = null; }, 80 + d + 160);
+    if (SC.softRise) SC.softRise(el);
   }
   function render(anim){
     if (document.body.dataset.view === "courses") cstLoad();
@@ -1319,11 +1306,43 @@
     var to = heroL ? tools : wideL ? $("mrow") : tools;
     if (to && (btn.parentNode !== to || (heroL && btn.nextSibling))) to.appendChild(btn);
     $("app").classList.toggle("wide-l", wideL);
+    stkPlace();
     /* 휴대폰 정렬 칸(120px): 짧은 이름 */
     var sm = window.innerWidth <= 640, L = sm ? ["최신순", "오래된순", "제목순", "자료 많은순"] : ["최신 업로드순", "오래된 업로드순", "제목 가나다순", "자료 많은순"];
     Array.prototype.forEach.call($("asort").options, function(o, i){ if (L[i] && o.textContent !== L[i]) o.textContent = L[i]; });
   }
   window.addEventListener("resize", function(){ placeAdd(); });
+  /* #472 편집 칸이 열린 PC · 태블릿(981~): 메뉴 탭 줄 + 공개 거르기 · [+ 강의 추가] · 검색 · 정렬 묶음을 한 상자(#cStk)에 모아 맨 위 바 아래에 고정.
+     닫히면 원래 자리로. 붙는 순간은 IntersectionObserver(스크롤마다 계산 안 함) → .stuck = 아래 1px 선 + 옅은 그림자 0.2초 */
+  var STK = { io: null, top: -1, t: 0, go: false };
+  function stkPlace(){
+    var app = $("app"), on = app.classList.contains("is-edit") && window.innerWidth > 980, mrow = $("mrow"), tools = document.querySelector("#app .tools"), lr = document.querySelector("#app .list-row");
+    if (!mrow || !tools || !lr) return;
+    var stk = $("cStk");
+    /* 편집 칸이 열리는 움직임(#464 0.5초) 동안은 옮기지 않음 — 그 사이 배치를 다시 계산하면 끊겨서. 다 열린 뒤 같은 자리로 옮김 */
+    if (on && !(stk && mrow.parentNode === stk) && !STK.go){ clearTimeout(STK.t); STK.t = setTimeout(function(){ STK.go = true; try { stkPlace(); } finally { STK.go = false; } }, 600); return; }
+    if (!on) clearTimeout(STK.t);
+    if (on){
+      if (!stk){ stk = document.createElement("div"); stk.id = "cStk"; stk.className = "cstk"; }
+      if (stk.parentNode !== lr.parentNode || stk.previousElementSibling !== lr) lr.parentNode.insertBefore(stk, lr.nextSibling);
+      if (mrow.parentNode !== stk) stk.insertBefore(mrow, stk.firstChild);
+      if (tools.parentNode !== stk) stk.appendChild(tools);
+      stkWatch();
+    } else if (stk){
+      if (mrow.parentNode !== $("cHero")) $("cHero").appendChild(mrow);
+      if (tools.parentNode !== lr.parentNode || tools.previousElementSibling !== lr) lr.parentNode.insertBefore(tools, lr.nextSibling);
+      if (STK.io){ STK.io.disconnect(); STK.io = null; STK.top = -1; }
+      stk.classList.remove("stuck"); stk.remove();
+    }
+  }
+  function stkWatch(){
+    var stk = $("cStk"), top = parseFloat($("app").style.getPropertyValue("--stkTop")) || 88;
+    if (!stk || !window.IntersectionObserver || (STK.io && STK.top === top)) return;
+    if (STK.io) STK.io.disconnect();
+    STK.top = top;
+    STK.io = new IntersectionObserver(function(es){ es.forEach(function(e){ stk.classList.toggle("stuck", e.intersectionRatio < 1 && e.boundingClientRect.top < top + 26); }); }, { rootMargin: "-" + (top + 25) + "px 0px 0px 0px", threshold: [1] });
+    STK.io.observe(stk);
+  }
   function syncVf(){ $("vfilter").querySelectorAll("[data-vf]").forEach(function(b){ b.setAttribute("aria-checked", b.dataset.vf === view.vf); }); }
   $("vfilter").addEventListener("click", function(e){ var b = e.target.closest("[data-vf]"); if (!b || b.dataset.vf === view.vf) return; view.vf = b.dataset.vf; syncVf(); render(true); });
   function onMove(e){
@@ -4312,7 +4331,7 @@
 
   /* ---------- #303 온보딩북: 화면 코드(onboard.js · ob-admin.js)는 [온보딩북]을 처음 열 때만 받음 ---------- */
   var OBAdm = (function(){
-    var P = null, V = "20261221c";
+    var P = null, V = "20261221e";
     function js(src){ return new Promise(function(ok, no){ var e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = function(){ no(new Error("load")); }; document.head.appendChild(e); }); }
     function css(href){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); return new Promise(function(ok){ l.onload = ok; l.onerror = ok; }); }
     function load(){
@@ -4377,7 +4396,12 @@
       return { view:"courses" };
     }
     function hashOf(r){ return r.view === "settings" ? "#/settings/" + r.menu : "#/" + r.view; }
+    /* #468 ③ 화면 바꾸기 = 보던 화면 0.16초 옅어짐(.4,0,1,1) → 안 보일 때 맨 위로 · 바꿈 → 새 화면 줄들 소프트 라이즈(36ms씩) */
+    var VIEW_EL = { courses:"app", settings:"setView", analytics:"anaView", members:"memView", onboarding:"obAdmView" }, swT = 0, swA = null, swNow = false;
+    function navCur(v){ document.querySelectorAll("#barNav [data-view], #bnav [data-view]").forEach(function(a){ if (a.dataset.view === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }); }
+    function swDone(){ var a = swA; swA = null; if (a) a.cancel(); }
     function apply(){
+      if (swT){ clearTimeout(swT); swT = 0; swDone(); }   /* 옅어지는 중에 또 누르면 바로 다음 화면으로 */
       var r = parse(location.hash);
       if (onlyOb() && r.view !== "onboarding") r = r.view === "settings" ? { view:"settings", menu:"me" } : { view:"onboarding" };   /* #368 ② · #443 주소로 들어와도 온보딩북 · 설정은 내 계정만 */
       var h = hashOf(r);
@@ -4392,6 +4416,13 @@
         revert();
       }
       if (location.hash !== h) history.replaceState(null, "", h);
+      var oldEl = curView && $(VIEW_EL[curView]);
+      if (!swNow && r.view !== curView && oldEl && !oldEl.hidden && oldEl.animate && !REDUCE && document.body.classList.contains("authed")){
+        navCur(r.view);   /* 누른 칸 표시는 바로 */
+        swA = oldEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SC.T_OUT || 160, easing: SC.EZ_OUT || "cubic-bezier(.4,0,1,1)", fill: "forwards" });
+        swT = setTimeout(function(){ swT = 0; swNow = true; try { apply(); } finally { swNow = false; swDone(); } }, SC.T_OUT || 160);
+        return;
+      }
       var changed = r.view !== curView; cur = h; curView = r.view;
       document.body.dataset.view = r.view;
       $("app").hidden = r.view !== "courses"; $("setView").hidden = r.view !== "settings"; $("anaView").hidden = r.view !== "analytics"; $("memView").hidden = r.view !== "members"; $("obAdmView").hidden = r.view !== "onboarding";
@@ -4404,12 +4435,26 @@
       if (r.view === "analytics") Ana.show();
       if (r.view === "members") Members.show(); else if (Members) Members.leave();
       if (r.view === "onboarding") OBAdm.show();
+      if (swNow && SC.softRise){ var nv = $(VIEW_EL[r.view]); requestAnimationFrame(function(){ if (nv && !nv.hidden && r.view !== "onboarding") SC.softRise(nv); }); }   /* 온보딩북은 자기 등장(#467) */
       if (SC.obThemeEnter){ if (r.view === "onboarding") SC.obThemeEnter(); else SC.obThemeLeave(); }   /* #379 */
     }
+    var mnT = 0, mnA = null;
     function menu(m, first){
-      var lock = MASTER[m] && !isMaster();
+      var lock = MASTER[m] && !isMaster(), want = lock ? "nomaster" : m;
       document.querySelectorAll("#setNav [data-set]").forEach(function(a){ if (a.dataset.set === m) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-      document.querySelectorAll("#setMain [data-page]").forEach(function(el){ el.hidden = el.dataset.page !== (lock ? "nomaster" : m); if (!el.hidden && !first) setTimeout(function(){ LRX(el); }, 0); });   /* #105 왼쪽 메뉴로 칸을 바꿀 때 */
+      /* #468 ③ 설정 왼쪽 메뉴: 보던 칸 0.16초 옅어짐 → 맨 위로 · 칸 바꿈 → 새 칸 줄들 소프트 라이즈 */
+      if (mnT){ clearTimeout(mnT); mnT = 0; }
+      if (mnA){ mnA.cancel(); mnA = null; }
+      var oldP = document.querySelector("#setMain [data-page]:not([hidden])");
+      if (!first && oldP && oldP.dataset.page !== want && oldP.animate && !REDUCE && !$("setView").hidden){
+        mnA = oldP.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SC.T_OUT || 160, easing: SC.EZ_OUT || "cubic-bezier(.4,0,1,1)", fill: "forwards" });
+        mnT = setTimeout(function(){ mnT = 0; var a = mnA; mnA = null; menuSwap(m, lock, want, first); if (a) a.cancel(); }, SC.T_OUT || 160);
+        return;
+      }
+      menuSwap(m, lock, want, first);
+    }
+    function menuSwap(m, lock, want, first){
+      document.querySelectorAll("#setMain [data-page]").forEach(function(el){ el.hidden = el.dataset.page !== want; if (!el.hidden && !first) requestAnimationFrame(function(){ LRX(el); }); });   /* #105 왼쪽 메뉴로 칸을 바꿀 때 */
       if (!lock){
         if (m === "admins" || m === "keys") Auth.listAdmins();
         if (m === "obperm") Auth.obPerm();   /* #438 · #440 */
@@ -5165,7 +5210,7 @@
         if (!on){ wrap.style.top = ""; if (fab){ fab.style.left = fab.style.right = fab.style.bottom = ""; } return; }
         var bar = document.querySelector(".abar"), bh = bar ? bar.getBoundingClientRect().height : 60;
         /* #463 ② 편집 칸 = 맨 위 바 아래 24에 붙음 · 높이 = 화면 − 바 − 48(안에서 스크롤) — 목록을 내려 둔 채 눌러도 편집 칸이 바로 보이고, 편집 칸 내용이 바뀌어도 페이지 길이가 안 바뀜 */
-        wrap.style.top = Math.round(bh + 24) + "px"; wrap.style.setProperty("--edmax", Math.max(320, Math.round(innerHeight - bh - 48)) + "px");
+        wrap.style.top = Math.round(bh + 24) + "px"; if ($("app").style.getPropertyValue("--stkTop") !== Math.round(bh) + "px"){ $("app").style.setProperty("--stkTop", Math.round(bh) + "px"); stkWatch(); }   /* #472 묶음도 같은 높이(바 아래 24) */ wrap.style.setProperty("--edmax", Math.max(320, Math.round(innerHeight - bh - 48)) + "px");
         /* #301 (#300 취소) 버튼 = [강의 삭제] 바로 오른쪽 8px, 아래 끝을 강의 삭제 아래 끝에 맞춤(강의 삭제가 아직 화면 밑이면 화면 아래 20px) */
         var del = wrap.querySelector('[data-act="del"]');
         if (fab && del && del.offsetWidth){ var r = del.getBoundingClientRect();

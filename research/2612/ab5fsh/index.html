@@ -45,7 +45,7 @@
 <!-- #268 사번 로그인 배너 SALES DEVELOPMENT DEPARTMENT 그림 — 첫 화면부터 보이게 미리 받음(휴대폰 = 자간 .22em 그림) -->
 <link rel="preload" href="assets/ci-sdp-w.png?v=1" as="image" media="(min-width:641px)">
 <link rel="preload" href="assets/ci-sdp-w-mo.png?v=1" as="image" media="(max-width:640px)">
-<link rel="stylesheet" href="assets/site.css?v=20261221b">
+<link rel="stylesheet" href="assets/site.css?v=20261221e">
 </head>
 <body>
 
@@ -110,7 +110,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/common.js?v=20261221b"></script>
+<script src="assets/common.js?v=20261221d"></script>
 <script>
 (function(){
   var esc = SC.esc, $ = function(id){ return document.getElementById(id); };
@@ -233,6 +233,8 @@
     ["watch-page", "back-page", "no-fab"].forEach(function(c){ document.body.classList.toggle(c, (" " + cls + " ").indexOf(" " + c + " ") > -1); });
     if (window.__placeUser) window.__placeUser();
   }
+  /* #468 움직임 곡선 2개 · 시간 — site.css 맨 위 --ez · --ezx · --t-in · --t-out · --st 와 같은 값 */
+  var EZ_IN = "cubic-bezier(.16,1,.3,1)", EZ_OUT = "cubic-bezier(.4,0,1,1)", T_IN = 520, T_OUT = 160, T_ST = 36;
   function setBarBack(href, text){ $("barBack").href = href; $("barBackText").textContent = text; }
   /* M6 메뉴 밑줄: 하나를 따로 두고 다음 메뉴 자리로 미끄러짐 (처음엔 아래에서 자라남) */
   function placeUl(anim){
@@ -243,6 +245,11 @@
     var x = act.offsetLeft + pl, w = act.offsetWidth - pl - pr;                 /* #86 밑줄은 글자 폭만큼 · #457 PC · 태블릿은 알약 전체(--ulfull) */
     ul.hidden = false; ul.dataset.x = x; ul.dataset.w = w;
     if (!anim) ul.classList.remove("go");
+    if (full){   /* #468 ⓒ PC · 태블릿 = 캡슐 전체 폭 그라데이션 한 장 + clip-path로 고른 칸만 보임(폭 움직임 없음) */
+      var W = mn.scrollWidth; ul.dataset.clip = "inset(0px " + Math.max(0, W - x - w) + "px 0px " + x + "px round 999px)";
+      ul.style.transform = "none"; ul.style.width = W + "px"; ul.style.clipPath = ul.dataset.clip; return;
+    }
+    ul.style.clipPath = ""; delete ul.dataset.clip;
     ul.style.transform = "translateX(" + x + "px)"; ul.style.width = w + "px";
   }
   /* #92 오른쪽 끝 흐림 = 옆에 메뉴가 더 있음(끝까지 밀면 사라짐) */
@@ -251,7 +258,7 @@
     /* 11-23 같은 메뉴를 막 그렸으면(메뉴 이동 중 목록을 나중에 그릴 때) 다시 그리지 않음 — 미끄러지던 밑줄이 끝 자리로 튀지 않게 */
     var mn0 = $("menu"); if (mn0.dataset.cur === String(cur) && performance.now() - (mn0._dt || 0) < 1500) return;
     mn0.dataset.cur = String(cur); mn0._dt = performance.now();
-    var mn = $("menu"), old = mn.querySelector(".menu-ul"), from = old && old.dataset.x != null && !old.hidden ? { x: +old.dataset.x, w: +old.dataset.w } : null;
+    var mn = $("menu"), old = mn.querySelector(".menu-ul"), from = old && old.dataset.x != null && !old.hidden ? { x: +old.dataset.x, w: +old.dataset.w, clip: old.dataset.clip || "" } : null;
     mn.innerHTML = SC.MENUS.map(function(c){
       return '<a href="' + (c.id === "research" ? rUrl() : menuUrl(c.id)) + '" data-go' + (c.id === cur ? ' aria-current="page"' : '') + '>' + esc(c.label) + '</a>';
     }).join("") + (isAdm() ? '<a href="' + ROOT + 'onboarding/" data-go' + (cur === "onboarding" ? ' aria-current="page"' : '') + '>온보딩북<span class="ob-chip ob-test">관리자만</span></a>' : '') +   /* #336 온보딩북은 관리자에게만(#318 · #335 취소) — 관리자가 아니면 메뉴에 아예 없음 */
@@ -266,15 +273,10 @@
       else if (!from) ul.classList.add("grow");
     }
     placeUl(true);
-    /* #359 ② 밑줄은 고무줄처럼: 앞쪽 끝이 먼저 새 메뉴까지(0.2초) → 뒤쪽 끝이 따라 붙음(0.3초, 살짝 튕김) · ③ 붙은 뒤 흰 빛 한 줄 · 새 메뉴 글자 톡 */
-    if (band && ul.animate && ULS){   /* #392 ④ 온보딩북 오갈 때 밑줄은 누르는 순간 출발 — 0.5초 · .34,1.2,.64,1 */
-      ul.animate([{ transform: "translateX(" + band.x + "px)", width: band.w + "px" }, { transform: "translateX(" + ul.dataset.x + "px)", width: ul.dataset.w + "px" }], { duration: 500, easing: "cubic-bezier(.34,1.2,.64,1)" });
-    } else if (band && ul.animate){
-      var tx = +ul.dataset.x, tw = +ul.dataset.w, R = tx > band.x, mid = R ? { x: band.x, w: tx + tw - band.x } : { x: tx, w: band.x + band.w - tx };
-      ul.animate([{ transform: "translateX(" + band.x + "px)", width: band.w + "px", easing: "cubic-bezier(.4,0,.2,1)" }, { transform: "translateX(" + mid.x + "px)", width: mid.w + "px", offset: .4, easing: "cubic-bezier(.34,1.2,.64,1)" }, { transform: "translateX(" + tx + "px)", width: tw + "px" }], { duration: 500 });
-      var sh = document.createElement("i"); sh.className = "menu-shine"; ul.appendChild(sh);
-      sh.animate([{ transform: "translateX(-100%)", opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 1, offset: .8 }, { transform: "translateX(" + tw + "px)", opacity: 0 }], { duration: 500, delay: 500, easing: "ease-in-out", fill: "both" }).onfinish = function(){ sh.remove(); };
-      act.animate([{ transform: "scale(.95)" }, { transform: "scale(1.04)", offset: .55 }, { transform: "none" }], { duration: 360, easing: "cubic-bezier(.16,1,.3,1)" });
+    /* #468 ⓒ 고른 칸 옮기기 = 한 곡선(.16,1,.3,1) 0.42초 — 튕김 · 빛 한 줄 · 글자 톡 없음. PC · 태블릿은 clip-path만, 휴대폰 밑줄은 자리 · 폭 */
+    if (band && ul.animate){
+      if (ul.dataset.clip && band.clip) ul.animate([{ clipPath: band.clip }, { clipPath: ul.dataset.clip }], { duration: 420, easing: EZ_IN });
+      else if (!ul.dataset.clip) ul.animate([{ transform: "translateX(" + band.x + "px)", width: band.w + "px" }, { transform: "translateX(" + ul.dataset.x + "px)", width: ul.dataset.w + "px" }], { duration: 420, easing: EZ_IN });
     }
     if (ul.style.getPropertyValue("--mcu") && !REDUCE){ void ul.offsetWidth; } ul.style.setProperty("--mcu", mcu);
     menuShow();
@@ -291,8 +293,8 @@
       cancelAnimationFrame(menuSlide);
       if (Math.abs(to - x0) > 1){
         if (REDUCE || !mn.offsetWidth) mn.scrollLeft = to;
-        else { var E = bez(.23, 1, .32, 1), t0 = performance.now();
-          (function step(t){ var k = Math.min(1, (t - t0) / 360); mn.scrollLeft = x0 + (to - x0) * E(k); if (k < 1) menuSlide = requestAnimationFrame(step); else menuFade(); })(t0); }
+        else { var E = bez(.16, 1, .3, 1), t0 = performance.now();   /* #468 ⓕ 420ms · 들어옴 곡선 */
+          (function step(t){ var k = Math.min(1, (t - t0) / 420); mn.scrollLeft = x0 + (to - x0) * E(k); if (k < 1) menuSlide = requestAnimationFrame(step); else menuFade(); })(t0); }
       }
     }
     menuFade();
@@ -566,7 +568,7 @@
     drawGrid(); countUp(); if (!L.noLr) SC.lineReveal($("listLr"));
   }
   /* M10 빛 라인 리빌로 감싸기 (#27 2배 빠르게): 홈 목록 0.55 · 상품연구 0.5 · 자료/소개 0.4초 */
-  var LINES = '<i class="lr-t" aria-hidden="true"></i><i class="lr-b" aria-hidden="true"></i>';
+  var LINES = '';   /* #468 빛 줄 없앰(소프트 라이즈) */
   function lrBox(inner, d, w, id){
     return '<div class="lr"' + (id ? ' id="' + id + '"' : '') + ' style="--lr-d:' + d + 'ms;--lr-w:' + (w || 0) + 'ms">' + inner + LINES + '</div>';
   }
@@ -603,7 +605,7 @@
     var lh = !whole && ap.querySelector(".list-head"); if (lh) lh.style.opacity = "0";
     setTimeout(function(){
       ap.classList.remove("lg-hold");
-      if (lh){ lh.style.opacity = ""; if (lh.animate && !REDUCE) lh.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" }); }
+      if (lh){ lh.style.opacity = ""; if (lh.animate && !REDUCE) lh.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: T_IN, easing: EZ_IN }); }
       if (!lb.isConnected) return; lb.classList.remove("wait"); SC.lineReveal(lb);
     }, dl);
     L.noLr = true;
@@ -1210,8 +1212,8 @@
   function cardsIn(delay, step){
     if (REDUCE || !document.body.animate) return;
     step = step || 50;
-    [].slice.call($("app").querySelectorAll(".card")).filter(function(c){ var b = c.getBoundingClientRect(); return b.width && b.top < innerHeight; }).slice(0, 12).forEach(function(c, i){
-      c.animate([{ transform: "perspective(900px) translateY(26px) rotateX(22deg) scale(.96)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 560, delay: (delay || 0) + i * step, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
+    [].slice.call($("app").querySelectorAll(".card")).filter(function(c){ if (c.closest(".lr")) return false; var b = c.getBoundingClientRect(); return b.width && b.top < innerHeight; }).slice(0, 12).forEach(function(c, i){   /* #468 .lr 안 카드는 목록 소프트 라이즈가 맡음(두 번 안 움직임) */
+      c.animate([{ transform: "translateY(14px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: T_IN, delay: (delay || 0) + i * T_ST, easing: EZ_IN, fill: "backwards" });   /* #468 ⓓ 소프트 라이즈 36ms씩(기울기 없앰) */
     });
   }
   var CARDS = null, OBIN = 0;
@@ -1376,7 +1378,8 @@
   function appIn(dir, delay, later){
     if (REDUCE || !document.body.animate) return;
     var k = mvK();
-    $("app").animate([{ transform: "translateX(" + (60 * dir * k) + "px) scale(.98)", filter: "blur(4px)", opacity: 0 }, { transform: "none", filter: "blur(0)", opacity: 1 }], { duration: 520, delay: delay || 0, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
+    /* #468 ⓑ 새 화면 = 보던 화면이 사라진 뒤(0.16초) 나타남 — 옆으로 밀기 · 흐림 없이 옅게만, 줄들은 소프트 라이즈 */
+    $("app").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: delay || 0, easing: EZ_IN, fill: "backwards" });
     if (later) CARDS = (delay || 0) + 60; else cardsIn((delay || 0) + 60);
   }
   /* #359 ⑲ 메뉴 누를 때: 누른 자리 물결(지름 = 메뉴 칸 폭 1.2배, 0.5초) */
@@ -1412,7 +1415,7 @@
     if (!to.v && !restoreNext && obNavOk() && (OBN || (to.ob && (from === "list" || from === "research")) || (from === "ob" && !to.ob))){ obNav(to, OBN ? (OBN.dir === "in" ? "ob" : "list") : from, y0); return; }   /* #392 */
     if (!to.v && from !== "video" && !restoreNext) barGlide(barA, !!to.ob);   /* #375 메뉴 줄 = 한 곡선 */
     var oldNodes = glide ? listLeave() : null;
-    if (glide) glideAt = Date.now() + 600;
+    if (glide) glideAt = Date.now() + T_OUT;   /* #476 ⑤ 새 목록은 미끄러짐을 기다리지 않고 0.16초 뒤 같이 */
     /* 11-23 맨 위에서 다른 메뉴로: 보던 목록은 같은 자리에서 0~250 옅어지며 8px 아래로(노드째 옮겨서), 배너 · 밑줄은 누른 순간부터 */
     var split = !glide && !REDUCE && !restoreNext && !to.v && (from === "list" || from === "research") && !!$("app").firstChild && !!document.body.animate;
     if (split){
@@ -1422,11 +1425,11 @@
       setTimeout(function(){ apq.style.minHeight = ""; }, 1400);
       var gq = ghostMove($("app")); gq.style.zIndex = "5";
       /* #359 ② 보던 화면은 넘김 반대쪽으로 40px · 흐림 4px · 0.98배 · 투명(0.22초) → 새 화면은 반대편 60px에서 제자리(0.52초) */
-      if (mMove) gq.animate([{ opacity: 1, transform: "none", filter: "blur(0)" }, { opacity: 0, transform: "translateX(" + (-40 * mDir * mvK()) + "px) scale(.98)", filter: "blur(4px)" }], { duration: 220, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
-      else gq.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(8px)" }], { duration: 250, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
-      gone(gq, 270);
+      if (false) gq.animate([{ opacity: 1, transform: "none", filter: "blur(0)" }, { opacity: 0, transform: "translateX(" + (-40 * mDir * mvK()) + "px) scale(.98)", filter: "blur(4px)" }], { duration: 220, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
+      else gq.animate([{ opacity: 1 }, { opacity: 0 }], { duration: T_OUT, easing: EZ_OUT, fill: "forwards" });   /* #468 ⓑ 보던 화면 = 0.16초 옅어짐만(움직임 · 흐림 없음) */
+      gone(gq, T_OUT + 30);
       if (to.ob){ OBIN = mMove ? mDir : 0; if (y0 > 2) window.scrollTo(0, 0); }   /* #374 ⑤ 스크롤 내린 채여도 바로 맨 위(온보딩북은 고정 화면) */
-      route(true); if (mMove && !to.ob) appIn(mDir, 120, true); barFix(); return;
+      route(true); if (!to.ob) appIn(mDir, T_OUT, true); barFix(); return;
     }
     if (to.ob) OBIN = mMove ? mDir : 0;
     route(); glideAt = 0;
@@ -1601,15 +1604,12 @@
     g.className = "list-ghost"; g.setAttribute("aria-hidden", "true"); g.setAttribute("inert", "");
     var cs = getComputedStyle(ap); g.style.left = cs.paddingLeft; g.style.right = cs.paddingRight; g.style.top = cs.paddingTop;
     g.appendChild(fr); ap.style.position = "relative"; ap.appendChild(g);
-    setTimeout(function(){ if (g.parentNode) g.parentNode.removeChild(g); }, 280);
+    if (g.animate && !REDUCE) g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: T_OUT, easing: EZ_OUT, fill: "forwards" });   /* #476 ⑤ 보던 목록 0.16초 옅어짐 */
+    setTimeout(function(){ if (g.parentNode) g.parentNode.removeChild(g); }, T_OUT + 40);
   }
   /* 맨 위로 700ms 직접 미끄러짐(cubic-bezier(.65,0,.35,1)) — 그 사이 사용자가 휠 · 터치 · 키를 쓰면 바로 멈추고 사용자 스크롤을 따름 */
   function glideTop(y0){
-    var ap = $("app"), t0 = 0, stop = false, D = 700;
-    function ez(k){   /* cubic-bezier(.65,0,.35,1): x(u) = k 를 반으로 나눠 찾고 y(u) */
-      var a = 0, b = 1, u = k, n;
-      for (n = 0; n < 20; n++){ u = (a + b) / 2; var x = 3 * (1 - u) * (1 - u) * u * .65 + 3 * (1 - u) * u * u * .35 + u * u * u; if (x < k) a = u; else b = u; }
-      return 3 * (1 - u) * u * u + u * u * u; }
+    var ap = $("app"), t0 = 0, stop = false, D = 500, ez = bez(.16, 1, .3, 1);   /* #476 ⑤ 0.5초 · --ez (예전 0.7초 · .65,0,.35,1) */
     function end(){ ["wheel", "touchstart", "keydown"].forEach(function(ev){ window.removeEventListener(ev, halt, true); }); setTimeout(function(){ ap.style.minHeight = ""; ap.style.position = ""; }, 300); }
     function halt(){ stop = true; end(); }
     ["wheel", "touchstart", "keydown"].forEach(function(ev){ window.addEventListener(ev, halt, { capture: true, passive: true }); });
@@ -1892,7 +1892,7 @@
   var HERO = $("hero"), HBR = HERO.querySelector(".h-brand"), HKR = HERO.querySelector(".h-kr"), HEN = HERO.querySelector(".h-en"), HHEAD = $("heroHead");
   var HEAD_EN = { newbie: "ONBOARDING", partner: "PARTNER STRATEGY", research: "PRODUCT RESEARCH" };
   var heroKey = "", heroBusy = 0, heroT = [];
-  var EZ = "cubic-bezier(.4,0,.2,1)", EB = "cubic-bezier(.22,1,.36,1)", EZF = bez(.4, 0, .2, 1);   /* #192 follow용 EZ 곡선 함수 */
+  var EZ = EZ_IN, EB = EZ_IN, EZF = bez(.16, 1, .3, 1);   /* #468 ⓕ 곡선 2개로 — 배너 · 로고도 들어옴 곡선 */   /* #192 follow용 EZ 곡선 함수 */
   function heroW(){ HERO.style.setProperty("--hw", (HERO.clientWidth || innerWidth) + "px"); }
   heroW(); window.addEventListener("resize", heroW);
   function headKeyOf(r){
@@ -2080,7 +2080,7 @@
     if (!homeFrom && !homeTo){   /* 메뉴 → 메뉴: 머리만(0~300 사라짐 · 250~ 새 머리), 시그니처에 들어갈 때 · 나갈 때만 영상 0~600 */
       ovSet(ovTo); HERO.dataset.head = k;
       if (ovFrom !== ovTo) ovFade(ovFrom, ovTo, 0, 600);
-      headIn(k, sigTo ? -200 : 200); revealIn = 300; return;   /* #165 새 제목 450~1,500 · 영문 800~1,700 */
+      headIn(k, sigTo ? -200 : 200); revealIn = T_OUT; return;   /* #468 ⓖ 빈 화면 0.16초까지 */   /* #165 새 제목 450~1,500 · 영문 800~1,700 */
     }
     /* 홈 ↔ 메뉴: 처음 모습을 재고 → 끝 모습을 움직임 없이 재고 → 높이 · 로고를 끝 모습으로 움직임 */
     heroBusy = 1;
@@ -2092,18 +2092,18 @@
     pin(HKR, kr1); pin(HEN, homeTo ? en1 : en0);
     var dH = 0;   /* #169 메뉴를 누르면 밑줄과 배너가 동시에(0~750) */
     /* #192 배너 높이 = clip-path(높이를 매 프레임 바꾸지 않음), 메뉴 줄 · 목록은 보이는 아래 끝을 따라 */
-    bannerMorph(h0, h1, ops0, ops1, 750, dH, EZ);
-    heroFol = follow([document.querySelector(".bar"), $("app"), HERO.querySelector(".h-pp"), HERO.querySelector(".h-sdp")], { t0: performance.now(), h0: h0, h1: h1, bS: dH, bD: 750, bE: EZF });   /* #205 ⏸ · 오른쪽 아래 SDP도 배너와 같이 */
-    anim(HKR, [{ transform: "translate(" + (kr0.x - kr1.x) + "px," + (kr0.y - kr1.y) + "px) scale(" + (kr0.h / kr1.h) + ")" }, { transform: "none" }], { duration: 750, delay: dH, easing: EZ, fill: "backwards" });
+    bannerMorph(h0, h1, ops0, ops1, 600, dH, EZ);   /* #468 ⓔ 600ms */
+    heroFol = follow([document.querySelector(".bar"), $("app"), HERO.querySelector(".h-pp"), HERO.querySelector(".h-sdp")], { t0: performance.now(), h0: h0, h1: h1, bS: dH, bD: 600, bE: EZF });   /* #205 ⏸ · 오른쪽 아래 SDP도 배너와 같이 */
+    anim(HKR, [{ transform: "translate(" + (kr0.x - kr1.x) + "px," + (kr0.y - kr1.y) + "px) scale(" + (kr0.h / kr1.h) + ")" }, { transform: "none" }], { duration: 600, delay: dH, easing: EZ, fill: "backwards" });
     if (homeTo){   /* 700~1,400 영문 로고 왼쪽 → 오른쪽 드러남 + 흐림 6 → 0 */
       HEN.classList.add("rv");
       anim(HEN, [{ maskPosition: "100% 0", webkitMaskPosition: "100% 0", filter: "blur(6px)" }, { maskPosition: "0 0", webkitMaskPosition: "0 0", filter: "blur(0)" }], { duration: 700, delay: 500, easing: EB, fill: "both" });
-      headIn("", 0, true); revealIn = 800;
+      headIn("", 0, true); revealIn = T_OUT;
     } else {      /* 200~600 영문 로고 왼쪽 위로 24 · 18px · ×0.9 하며 사라짐 */
       anim(HEN, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translate(-24px,-18px) scale(.9)" }], { duration: 400, delay: 0, easing: EZ, fill: "both" });
-      headIn(k, k === "signature" ? -200 : 300); revealIn = 800;   /* #169 시그니처 로고 450~(200ms 당김), 글자 메뉴 550~ */
+      headIn(k, k === "signature" ? -200 : 300); revealIn = T_OUT;   /* #169 시그니처 로고 450~(200ms 당김), 글자 메뉴 550~ */
     }
-    if (ovFrom !== ovTo){ ovSet(ovTo); ovFade(ovFrom, ovTo, 0, homeFrom && ovTo !== "research" ? 750 : 600); }   /* #238 상품연구 = 누른 순간부터 600ms */
+    if (ovFrom !== ovTo){ ovSet(ovTo); ovFade(ovFrom, ovTo, 0, 600); }   /* #238 상품연구 = 누른 순간부터 600ms */
     later(function(){ HEN.classList.remove("rv"); heroClear(); }, homeTo ? 1250 : 800);
   }
   heroGo(parse(), "");   /* 처음 열 때(주소로 바로 · 새로 고침) 로고 · 머리 등장 */
