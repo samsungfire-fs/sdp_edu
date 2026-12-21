@@ -477,7 +477,7 @@
   }
 
   /* ---------- #304 상품연구 드라이브 폴더 링크 ---------- */
-  var IC_FOLD = '<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><path d="M4 11a4 4 0 0 1 4-4h8.2a4 4 0 0 1 2.9 1.2l2.2 2.3H32a4 4 0 0 1 4 4V30a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#3D63FF"/><path d="M4 15h32v15a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#6E8BFF"/></svg>';
+  var IC_FOLD = '<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><path d="M4 11a4 4 0 0 1 4-4h8.2a4 4 0 0 1 2.9 1.2l2.2 2.3H32a4 4 0 0 1 4 4V30a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#6670FF"/><path d="M4 15h32v15a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#6E8BFF"/></svg>';
   function folderIdOf(l){ var m = String(l || "").match(/\/folders\/([\w-]{10,})/); return m ? m[1] : ""; }
   function szB(x){ var m = /([\d.]+)\s*(KB|MB|GB|B)/i.exec(String(x || "")); return m ? +m[1] * ({ b: 1, kb: 1024, mb: 1048576, gb: 1073741824 })[m[2].toLowerCase()] : 0; }
   /* 바뀐 것 세기용: 파일 = 링크, 폴더 = 링크 + 안 파일(뺀 것) + 안쪽 폴더(같이 넣기) */
@@ -868,6 +868,20 @@
   }
   /* 12-21 카톡 미리보기(썸네일)가 꼭 나오게 — 공유 페이지(v/영상ID/)가 열리는지 확인한 주소(?k=)를 복사.
      저장 직후라 아직 안 생겼으면 홈 주소(?v=영상ID — 카톡에 로고 카드)를 복사하고 알려 줌. common.js SC.ogCheck */
+  /* #456 [↗ 공유하기] — 교육자료실 강의 페이지와 같은 공유 창(PC = 카카오톡 · QR 코드, 휴대폰 · 태블릿 = 기기 공유 시트). common.js SC.makeShare */
+  var IC_SHR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/></svg>';
+  function shareBtn(v, attrs){
+    var ok = !!siteUrl(v);
+    return '<button type="button" class="lb2 rp" ' + attrs + ' aria-haspopup="dialog"' + (ok ? '' : ' disabled title="저장한 뒤에 공유할 수 있어요"') + ' aria-label="' + (ok ? "강의 공유하기" : "공유하기 — 저장한 뒤에 공유할 수 있어요") + '">' + IC_SHR +
+      '<span class="t-lg">공유하기</span><span class="t-sh">공유</span></button>';
+  }
+  var SHA = null;
+  function shareOpen(v, btn){
+    if (!siteUrl(v) || !SC.makeShare) return;
+    SHA = SHA || SC.makeShare({ root: siteRoot(), toast: function(m){ toast(m); }, esc: esc });
+    if (!isPubV(v)) toast("아직 비공개라 회원은 못 열어요");
+    SHA.open({ id: v._oid, title: v.title, files: v.files || [], tv: v.tv }, btn);
+  }
   function copyLink(v){
     var u0 = siteUrl(v); if (!u0) return;
     if (!SC.shareLink || !isPubV(v)) return copyLink2(v, u0, false);
@@ -899,7 +913,7 @@
         statLine(v._oid ? cstOf("v:" + v._oid) : { views: 0, downs: 0 }) + '</div>' +
       '<div class="lac">' + (st === "sch" ? schSw(v, 'data-act="vis" data-i="' + i + '"') : lsw(pub, 'data-act="vis" data-i="' + i + '"')) + '</div>' +
       /* #290 아래 줄: [링크 복사] [공개 예약](비공개 · 예약일 때) ··· 수정 정보(#294) [편집] */
-      '<div class="lft">' + linkBtn(v, "lb2", 'data-act="lcopyI" data-i="' + i + '"', "링크 복사", "링크") +
+      '<div class="lft">' + linkBtn(v, "lb2", 'data-act="lcopyI" data-i="' + i + '"', "링크 복사", "링크") + shareBtn(v, 'data-act="shareI" data-i="' + i + '"') +   /* #456 */
         (st === "pub" ? '' : '<button type="button" class="lb2 ac rp" data-act="schI" data-i="' + i + '" aria-haspopup="dialog">' + IC_CLK + '<span class="t-lg">' + (st === "sch" ? "예약 바꾸기" : "공개 예약") + '</span><span class="t-sh">예약</span></button>') +
         '<span class="wh2">' + IC_CLK + (v._oid ? (Audit.rowWho("v:" + v._oid) || '<span class="am-who">업로드' + (v.date ? " " + esc(fmtAt(v.date + "T00:00", "md")) : "") + '</span>') : '<span class="am-who">아직 저장 전</span>') + '</span>' +
         edBtn(ed, 'data-act="toggle" data-i="' + i + '"') + '</div>' +
@@ -1079,7 +1093,7 @@
   }
 
   /* ---------- 화면 3개 (#44 · 기획 P6): #/courses · #/analytics · #/settings/<메뉴> — 아래 Route 에서 ---------- */
-  var Theme = SC.themeUI({ sw: $("thSw"), ic: $("thIc"), bar: { light: "#003CDC", dark: "#0F1115" } });
+  var Theme = SC.themeUI({ sw: $("thSw"), ic: $("thIc"), bar: { light: "#4F5BFF", dark: "#0B0B10" } });
 
   /* ---------- 편집 칸 (#20): 980px 넘으면 오른쪽, 이하는 화면 전체 시트 ---------- */
   var edKey = null;
@@ -1256,8 +1270,14 @@
   /* #88 [+ 강의 추가] 자리: 넓을 때(편집 칸 닫힘 · 981px 이상) = 메뉴 탭 줄 오른쪽 끝, 좁을 때 = 공개 고르기 줄 오른쪽 */
   function placeAdd(){
     var btn = $("addVideo"), wideL = window.innerWidth > 980 && !$("app").classList.contains("is-edit");
-    var to = wideL ? $("mrow") : document.querySelector("#app .tools");
-    if (to && btn.parentNode !== to) to.appendChild(btn);
+    /* #457 ④ PC(1280~) 편집 칸이 닫힌 목록 = 머리 카드(제목 · 메뉴 탭 | 공개 거르기 숫자 카드) + 검색 · 정렬 · [+ 강의 추가] 줄 + 세로 카드 4열 */
+    var heroL = window.innerWidth >= 1280 && !$("app").classList.contains("is-edit"), tools = document.querySelector("#app .tools"), vf = $("vfilter");
+    $("app").classList.toggle("hero-l", heroL);
+    $("app").classList.toggle("cat-r", view.cat === RID);
+    if (heroL){ if (vf.parentNode !== $("cHero")) $("cHero").appendChild(vf); }
+    else if (tools && vf.parentNode !== tools) tools.insertBefore(vf, $("rnote"));
+    var to = heroL ? tools : wideL ? $("mrow") : tools;
+    if (to && (btn.parentNode !== to || (heroL && btn.nextSibling))) to.appendChild(btn);
     $("app").classList.toggle("wide-l", wideL);
     /* 휴대폰 정렬 칸(120px): 짧은 이름 */
     var sm = window.innerWidth <= 640, L = sm ? ["최신순", "오래된순", "제목순", "자료 많은순"] : ["최신 업로드순", "오래된 업로드순", "제목 가나다순", "자료 많은순"];
@@ -2106,6 +2126,7 @@
   function save(opts){
     opts = opts || {};
     if (!canSave || saving) return Promise.resolve(false);
+    if (adminSes && !adminSes.master && adminSes.obOnly){ toast("사이트 문구 · 강의는 관리자 · 마스터만 저장할 수 있어요"); return Promise.resolve(false); }   /* #458 ② 프로(영업개발파트 아님)는 저장 못 함 — 주소로 들어와도 */
     var bv = vProblem();
     if (bv){   /* #296 주소 · 제목이 빈 강의가 있으면 저장 안 함(예전엔 빼고 저장 → 강의가 지워졌음) */
       toast(vMsg(bv) === "유튜브에서 영상 정보 가져오는 중…" ? "영상 정보를 가져오는 중이에요. 잠시 뒤 저장해 주세요" : vMsg(bv));
@@ -2298,6 +2319,7 @@
       quickVis(v, false); return;
     }
     if (act === "lcopyI"){ copyLink(v); return; }   /* #290 카드 아래 줄 */
+    if (act === "shareI"){ shareOpen(v, b); return; }   /* #456 */
     if (act === "schI"){ Sch.open(v, b); return; }
     if (act === "visSet"){ var nv = b.dataset.val === "1"; if (v.visible !== nv){ v.visible = nv; markDirty(); render(); } return; }
     if (act === "refetch"){ fetchVideo(v, true); v.files.forEach(function(f){ if (f.link.trim()) fetchFile(f); }); return; }
@@ -2345,7 +2367,7 @@
     var el = $("v0url"); if (el) el.focus();
   }
   document.querySelectorAll("[data-site]").forEach(function(el){
-    el.addEventListener("input", function(){ data.site[el.dataset.site] = el.value; markDirty(); if (el.dataset.site === "notice") paintNtp(); });
+    el.addEventListener("input", function(){ if (adminSes && !adminSes.master && adminSes.obOnly) return; data.site[el.dataset.site] = el.value; markDirty(); if (el.dataset.site === "notice") paintNtp(); });
   });
   /* #51 편집 칸 맨 아래 줄 · 사이트 문구 칸 */
   $("efSave").addEventListener("click", function(){ save(); });
@@ -4250,11 +4272,11 @@
 
   /* ---------- #303 온보딩북: 화면 코드(onboard.js · ob-admin.js)는 [온보딩북]을 처음 열 때만 받음 ---------- */
   var OBAdm = (function(){
-    var P = null, V = "20261217d";
+    var P = null, V = "20261221b";
     function js(src){ return new Promise(function(ok, no){ var e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = function(){ no(new Error("load")); }; document.head.appendChild(e); }); }
     function css(href){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); return new Promise(function(ok){ l.onload = ok; l.onerror = ok; }); }
     function load(){
-      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261217a")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
+      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261221b")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
     }
     var hooks = {
       esc: esc, toast: toast, modal: Modal, reduce: REDUCE,
@@ -4300,7 +4322,7 @@
     var MENUS = ["me", "notice", "update", "admins", "obperm", "roster", "sheet", "siteacc", "keys"], MASTER = { roster:1, update:1, admins:1, obperm:1, siteacc:1, sheet:1, keys:1 };   /* #99 '사번 갱신 기록'은 회원 관리 창으로 */
     var cur = "", curView = "", obPass = false;
     function isMaster(){ return adminSes ? !!adminSes.master : !!token; }
-    /* #368 ② 영업개발파트가 아닌 관리자 = [온보딩북]만 — 누가 그런지는 창구(v58)가 정해서 알려 줌(obOnly · 창구에서도 같은 규칙으로 막음) */
+    /* #368 ② · #458 프로(관리자 페이지엔 들어오지만 영업개발파트가 아님) = [온보딩북]만 — 누가 그런지는 창구(v58)가 정해서 알려 줌(obOnly · 창구에서도 같은 규칙으로 막음) */
     function onlyOb(){ var s = adminSes; return !!(s && !s.master && s.obOnly); }
     function parse(h){
       var p = String(h || "").replace(/^#\/?/, "").split("/");

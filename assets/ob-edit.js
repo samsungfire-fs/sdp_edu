@@ -81,7 +81,7 @@
   function caretIn(el, end) { var r = d.createRange(); r.selectNodeContents(el); r.collapse(!end); var f = flowOf(el); if (f) f.focus({ preventScroll: true }); var s = w.getSelection(); s.removeAllRanges(); s.addRange(r); }
   function newP(html) { var p = d.createElement("p"); p.className = "ob-p"; p.innerHTML = html || "<br>"; return p; }
   /* #366 ② 글자 색 · 형광펜 — 저장은 class(tc-b · tc-r · hl), 편집 중엔 style(브라우저가 겹친 색을 알아서 나누고 지움) */
-  var FC = { k: "#1a1d29", b: "#003cdc", r: "#d92d20" }, HLC = "#ffe76a";
+  var FC = { k: "#1A1A23", b: "#4F5BFF", r: "#d92d20" }, HLC = "#ffe76a";
   function hexOf(v) { v = String(v || "").trim().toLowerCase(); var m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/.exec(v); if (m) { if (m[4] != null && +m[4] === 0) return ""; return "#" + [m[1], m[2], m[3]].map(function (x) { return ("0" + (+x).toString(16)).slice(-2); }).join(""); } return v; }
   function toStyle(root) {
     return;   /* #389 편집 화면도 저장 모양(class) 그대로 */
@@ -122,7 +122,7 @@
       var k = el.getAttribute("data-di") || el.getAttribute("data-gid"); if (!k || !(k in before)) return;
       var dy = before[k] - el.getBoundingClientRect().top; if (Math.abs(dy) < 1) return;
       var up = k === lifted;
-      mv(el, [{ transform: "translateY(" + dy + "px)" + (up ? " scale(1.02)" : ""), filter: up ? "drop-shadow(0 8px 14px rgba(11,16,48,.22))" : "none" }, { transform: "none", filter: "none" }], 300);
+      mv(el, [{ transform: "translateY(" + dy + "px)" + (up ? " scale(1.02)" : ""), filter: up ? "drop-shadow(0 8px 14px rgba(18,18,26,.22))" : "none" }, { transform: "none", filter: "none" }], 300);
       var no = el.querySelector(".oe-no"); if (no) mv(no, [{ transform: "translateY(" + (dy > 0 ? 60 : -60) + "%)", opacity: 0 }, { transform: "none", opacity: 1 }], 200);   /* #415 ⑥ 번호는 굴러서 0.2초 */
     });
   }
@@ -2470,7 +2470,7 @@
       if (a === "gnew") { E.gNew = true; E.dq = ""; E.dlOpen = true; drawDocs(); return; }
       if (a === "dlt") { var dl = d.getElementById("oeDl"); E.dlOpen = !dl.classList.contains("open"); dl.classList.toggle("open", E.dlOpen); b.setAttribute("aria-expanded", E.dlOpen); return; }
       if (a === "pgo" && E.dragJust && Date.now() - E.dragJust < 400) return;
-      if (a === "pgo") { var pw = d.querySelectorAll("#oePgs .oe-pw")[i]; if (pw) { pw.scrollIntoView({ block: "start", behavior: A.H.reduce ? "auto" : "smooth" }); (function (pg1) { setTimeout(function () { mv(pg1, [{ filter: "drop-shadow(0 0 0 rgba(0,60,220,0))" }, { filter: "drop-shadow(0 0 5px rgba(0,60,220,.75))", offset: .35 }, { filter: "drop-shadow(0 0 0 rgba(0,60,220,0))" }], 700, { ease: "ease-out" }); }, A.H.reduce ? 0 : 450); })(pw.querySelector(".ob-page"));   /* 25 스크롤 0.6 → 테두리 */ E.cur = i; var fl = pw.querySelector(".oe-flow"); caretIn(fl.firstElementChild || fl, false); } return; }
+      if (a === "pgo") { var pw = d.querySelectorAll("#oePgs .oe-pw")[i]; if (pw) { pw.scrollIntoView({ block: "start", behavior: A.H.reduce ? "auto" : "smooth" }); (function (pg1) { setTimeout(function () { mv(pg1, [{ filter: "drop-shadow(0 0 0 rgba(79,91,255,0))" }, { filter: "drop-shadow(0 0 5px rgba(79,91,255,.75))", offset: .35 }, { filter: "drop-shadow(0 0 0 rgba(79,91,255,0))" }], 700, { ease: "ease-out" }); }, A.H.reduce ? 0 : 450); })(pw.querySelector(".ob-page"));   /* 25 스크롤 0.6 → 테두리 */ E.cur = i; var fl = pw.querySelector(".oe-flow"); caretIn(fl.firstElementChild || fl, false); } return; }
       if (a === "pup" || a === "pdn") {
         flush(); var j = a === "pup" ? i - 1 : i + 1, P = E.doc.pages, z = P[i]; P[i] = P[j]; P[j] = z; drawPages(); E.cur = j; drawThumbs(); changed(true); return;
       }

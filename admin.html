@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>관리자 페이지</title>
-<meta name="theme-color" content="#003CDC">
+<meta name="theme-color" content="#4F5BFF">
 <script>/* 라이트/다크: 사이트와 같은 저장값(11-17 사용자: 없으면 다크가 기본)을 CSS보다 먼저 붙여 깜빡임 방지 */(function(){var t,s0;try{t=localStorage.getItem("sdp-theme")}catch(e){}s0=t;if(t!=="dark"&&t!=="light")t="dark";if(/^#\/onboarding/.test(location.hash)){t=s0==="dark"?"dark":"light";document.documentElement.setAttribute("data-obt","1")}document.documentElement.setAttribute("data-theme",t)})();</script>
 <link rel="icon" href="assets/admin-favicon-48.png?v=2" type="image/png" sizes="48x48">
 <link rel="icon" href="assets/admin-favicon-32.png?v=2" type="image/png" sizes="32x32">
@@ -14,8 +14,8 @@
 <!-- #126 모든 글자 = 삼성금융서체(SFN) -->
 <link rel="preload" href="assets/sfn400.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/sfn700.woff2?v=2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=20261217a">
-<link rel="stylesheet" href="assets/admin.css?v=20261217b">
+<link rel="stylesheet" href="assets/site.css?v=20261221b">
+<link rel="stylesheet" href="assets/admin.css?v=20261221b">
 </head>
 <body>
 <script>/* 11-12: 저장된 관리자 로그인이 있으면 처음부터 관리자 화면으로 그림('확인 중' 화면 없이). 확인은 admin.js가 뒤에서 */(function(){try{var k="sdp-admin-sid",o=JSON.parse(localStorage.getItem(k)||sessionStorage.getItem(k)||"null"),n=new Date(Date.now()+324e5).toISOString().slice(0,19);if(o&&o.sid&&o.p&&localStorage.getItem("sdp-gate-url")&&!(o.exp&&String(o.exp).slice(0,19)<=n))document.body.classList.add("authed")}catch(e){}})();</script>
@@ -128,17 +128,17 @@
   <!-- 강의 관리 -->
   <div class="admin" id="app">
     <div class="amain">
-      <div class="page-head">
-        <h1>강의 관리</h1>
-        <p>메뉴를 고르고 강의를 추가하세요. 목록은 유튜브에 올린 날짜순으로 자동 정렬돼요. 공개 스위치는 누르면 바로 저장돼요.</p>
-      </div>
-
       <div class="noauth" id="noAuth" hidden>
         <span>아직 관리자 비밀번호를 만들지 않았어요. 지금은 이 브라우저에 저장된 토큰으로 들어와 있어요.</span>
         <button type="button" class="btn-soft rp press" id="makePwBtn">비밀번호 만들기</button>
       </div>
+      <section class="ahero lh" id="cHero"><div class="page-head">
+        <h1>강의 관리</h1>
+        <p>메뉴를 고르고 강의를 추가하세요. 목록은 유튜브에 올린 날짜순으로 자동 정렬돼요. 공개 스위치는 누르면 바로 저장돼요.</p>
+      </div>
 
-      <div class="mrow" id="mrow"><div class="mtabs" data-flip="tabs" id="mtabs" role="tablist" aria-label="메뉴"></div></div>
+
+      <div class="mrow" id="mrow"><div class="mtabs" data-flip="tabs" id="mtabs" role="tablist" aria-label="메뉴"></div></div></section>
 
       <section aria-labelledby="listH">
         <div class="list-row" data-flip="row">
@@ -343,10 +343,10 @@
   <div class="memview pv2" id="memView" hidden>
       <!-- 회원 관리 (P7) -->
       <div class="spage memv">
-        <div class="ph"><h1 class="k-h1">회원 관리</h1>
+        <section class="ahero mhero"><div class="ph"><h1 class="k-h1">회원 관리</h1>
           <p class="k-lead">세일즈온 사번 목록의 회원 명단이에요.<br>이름 · 소속 · 가입상태는 세일즈온 어드민에서 1시간마다 가져와서 여기서는 고칠 수 없어요.</p>
           <div class="meta" id="memMeta"></div></div>
-        <div class="mt" id="memTabs" role="tablist" aria-label="회원 구분"><button type="button" role="tab" data-tab="all" aria-selected="true">전체<b id="mtAll"></b></button><button type="button" role="tab" data-tab="normal" aria-selected="false">정상 회원<b id="mtN"></b></button><button type="button" role="tab" data-tab="abnormal" aria-selected="false">비정상 회원<b id="mtA"></b></button><button type="button" role="tab" data-tab="nosabun" aria-selected="false">사번 없음<b id="mtS"></b></button></div>
+        <div class="mt" id="memTabs" role="tablist" aria-label="회원 구분"><button type="button" role="tab" data-tab="all" aria-selected="true">전체<b id="mtAll"></b></button><button type="button" role="tab" data-tab="normal" aria-selected="false">정상 회원<b id="mtN"></b></button><button type="button" role="tab" data-tab="abnormal" aria-selected="false">비정상 회원<b id="mtA"></b></button><button type="button" role="tab" data-tab="nosabun" aria-selected="false">사번 없음<b id="mtS"></b></button></div></section>
         <div class="k-msg wa" id="memNoLog" hidden></div>
         <div class="k-msg in2" id="memNsNote" hidden></div>
         <div class="tools2" id="memTools"><label class="srch"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M20 20l-4.2-4.2"></path></svg><input class="k-in" id="memQ" type="search" placeholder="사번 · 이름 · 소속 검색" autocomplete="off" aria-label="사번 · 이름 · 소속 검색"></label>
@@ -388,7 +388,7 @@
 <div class="dimm" id="modal" hidden><div class="modal" id="modalBox" role="alertdialog" aria-modal="true" aria-labelledby="modalT"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/common.js?v=20261221a"></script>
-<script src="assets/admin.js?v=20261221a"></script>
+<script src="assets/common.js?v=20261221b"></script>
+<script src="assets/admin.js?v=20261221b"></script>
 </body>
 </html>

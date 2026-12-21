@@ -165,11 +165,188 @@
       .then(function () { var u = SC.shareUrl(url, fb); return u == null ? url : u; });
   };
 
+  /* 12-21 #456 공유 창(카카오톡 · QR 코드 / 휴대폰 · 태블릿 = 기기 공유 시트) — 교육자료실 강의 · 상품연구 페이지와 관리자 강의 카드가 같이 씀.
+     o = { root: 사이트 맨 위 주소, ic: 아이콘(x · kakao · qr · back · save · copy · link), toast(글, 아이콘), esc, pv: 미리 보기인지 돌려주는 함수 } */
+  SC.SHARE_IC = {
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    kakao: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 4C7 4 3 7.2 3 11.1c0 2.5 1.6 4.7 4.1 5.9l-.9 3.3c-.1.3.3.6.6.4l3.9-2.6c.4 0 .8.1 1.3.1 5 0 9-3.2 9-7.1S17 4 12 4z"/></svg>',
+    qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2"/><path d="M14 14h2.5v2.5H14zM18.5 18.5h2M14 20.5h2.5M20.5 14v2.5"/></svg>',
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
+    save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></svg>',
+    link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>',
+    share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/></svg>'
+  };
+  SC.makeShare = function (o) {
+    var root = o.root, ic = o.ic || SC.SHARE_IC;
+    function nopv(){ return !(o.pv && o.pv()); }
+    /* 카카오톡 공유 (JavaScript 키는 원래 공개용 — 카카오 개발자 콘솔에 등록한 도메인에서만 동작) */
+    var KAKAO = { key: "e5503492f5092a789be288da47bc840f", src: "https://t1.kakaocdn.net/kakao_js_sdk/2.8.4/kakao.min.js",
+      sri: "sha384-BGX7Wb16GmRFagri4bLJV2DgipVZaU2AI812GZtHtHzzDQJnfHasDXN5houxv45w" };
+    var kakaoP = null;
+    function loadKakao(){
+      if (window.Kakao && Kakao.isInitialized && Kakao.isInitialized()) return Promise.resolve();
+      return kakaoP || (kakaoP = new Promise(function(res, rej){
+        var sc = document.createElement("script"); sc.src = KAKAO.src; sc.integrity = KAKAO.sri; sc.crossOrigin = "anonymous";
+        sc.onload = function(){ try { if (!Kakao.isInitialized()) Kakao.init(KAKAO.key); res(); } catch (er) { kakaoP = null; rej(er); } };
+        sc.onerror = function(){ kakaoP = null; rej(); }; document.head.appendChild(sc);
+      }));
+    }
+    function kakaoReady(){ return !!(window.Kakao && Kakao.isInitialized && Kakao.isInitialized() && Kakao.Share); }
+    /* 카톡 카드: 썸네일 · 제목 · 교육자료 N개 · [강의 보기]. 준비 안 됐거나 실패하면 링크 복사 */
+    function kakaoShare(v, url){
+      if (!kakaoReady()){ copyLink(url); loadKakao().catch(function(){}); return; }
+      try {
+        var n = (v.files || []).length, rs = !!v.share;   /* #236 상품연구 연령 자료: v.share = { title, img } */
+        Kakao.Share.sendDefault({
+          objectType: "feed",
+          content: { title: String((rs ? v.share.title : v.title) || "강의").slice(0, 200), description: (n ? "교육자료 " + n + "개 · " : "") + "영개파 교육 자료",
+            imageUrl: rs ? v.share.img : SC.thumb(v.id, false, v.tv), imageWidth: rs ? 1280 : 480, imageHeight: rs ? 720 : 360, link: { mobileWebUrl: url, webUrl: url } },
+          buttons: [{ title: rs ? "자료 보기" : "강의 보기", link: { mobileWebUrl: url, webUrl: url } }]
+        });
+      } catch (er) { copyLink(url); }
+    }
+    function copyLink(url){ SC.copy(url).then(function(){ o.toast("링크를 복사했어요. 카톡에 붙여 넣으세요", ic.link); }, function(){ o.toast(url, ic.link); }); }
+    /* 12-21 카톡 미리보기(썸네일)가 꼭 나오게 — 공유 페이지가 열리는지 확인한 주소(?k=)를 줌. 아직 안 생겼으면 홈 주소(로고 카드). common.js SC.ogCheck */
+    function shareFb(u){
+      var rel = u.slice(root.length), m;
+      if ((m = rel.match(/^v\/([\w-]+)\//))) return root + "?v=" + m[1];
+      if ((m = rel.match(/^research\/(\d{4})\/(?:([\w-]+)\/)?$/))) return root + "?r=" + m[1] + (m[2] ? "/" + m[2] : "");
+      return u;
+    }
+    function shareWarm(u){ if (SC.ogCheck && nopv()) SC.ogCheck(u); }
+    function shareLink(u){ return SC.shareLink && nopv() ? SC.shareLink(u, shareFb(u), 1500) : Promise.resolve(u); }
+    var Share = (function(){
+      var pop = null, dim = null, back = null, cur = null;
+      function close(){
+        if (!pop) return;
+        pop.remove(); pop = null; if (dim){ dim.remove(); dim = null; }
+        document.removeEventListener("keydown", onKey, true); document.removeEventListener("pointerdown", onDown, true); window.removeEventListener("resize", close);
+        if (back && document.contains(back)) back.focus({ preventScroll:true });
+      }
+      function onKey(e){ if (e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); close(); } }
+      function onDown(e){ if (pop && !pop.contains(e.target) && e.target !== back && !(back && back.contains(e.target))) close(); }
+      function sheet(){ return matchMedia("(max-width:560px)").matches; }
+      function main(){
+        var v = cur.v, url = cur.url, rs = v.share;
+        pop.innerHTML = '<h3 id="shpT">' + (rs ? "자료" : "강의") + ' 공유하기<button type="button" class="shx rp" data-x aria-label="닫기">' + ic.x + '</button></h3>' +
+          '<div class="shpv"><span class="shth' + (rs ? ' rsth' : '') + '">' + (rs ? rs.thumb : SC.thumbImg(v.id, false, null, v.tv)) + '</span><b>' + o.esc((rs ? rs.title : v.title) || "제목 없음") + '</b></div>' +
+          /* #82 PC 공유 창 = 카카오톡 · QR 코드 두 칸(링크는 페이지의 [링크 복사]) */
+          '<div class="sopt"><button type="button" class="rp" data-kakao title="카카오톡으로 강의 카드를 보내요"><span class="k kk">' + ic.kakao + '</span>카카오톡</button><button type="button" class="rp" data-qr><span class="k qr">' + ic.qr + '</span>QR 코드</button></div>' +
+          '<p class="shnote">받는 사람도 사번으로 로그인해야 볼 수 있어요.</p>';
+        var f = pop.querySelector("[data-kakao]"); if (f) f.focus({ preventScroll:true });
+        loadKakao().catch(function(){});                              /* 창이 열릴 때 미리 받아 둠(누를 때 팝업이 막히지 않게) */
+      }
+      function qrView(){
+        pop.innerHTML = '<h3 id="shpT"><button type="button" class="shback rp" data-main aria-label="공유하기로 돌아가기">' + ic.back + 'QR 코드</button><button type="button" class="shx rp" data-x aria-label="닫기">' + ic.x + '</button></h3>' +
+          '<div class="qrbox"><canvas width="180" height="180" aria-label="강의 주소 QR 코드" role="img"></canvas><span class="qrmsg">QR 코드 그리는 중…</span></div>' +
+          '<p class="qrtx">휴대폰 카메라로 비추면<br>이 ' + (cur.v.share ? "자료" : "강의") + '가 바로 열려요.</p>' +
+          '<div class="qrbtns"><button type="button" class="ab g rp qrsave" data-save disabled>' + ic.save + '이미지 저장</button>' +
+          '<button type="button" class="ab g rp qrsave" data-qcopy disabled>' + ic.copy + '이미지 복사</button></div>';
+        pop.querySelector("[data-main]").focus({ preventScroll:true });
+        loadQR().then(function(){
+          if (!pop) return;
+          return drawQR(cur.url, pop.querySelector("canvas")).then(function(){
+            if (!pop) return; var mm = pop.querySelector(".qrmsg"); if (mm) mm.remove(); pop.querySelector("[data-save]").disabled = false;
+            var qc = pop.querySelector("[data-qcopy]"); if (qc) qc.disabled = false;
+          });
+        }).catch(function(){ if (pop){ var mm = pop.querySelector(".qrmsg"); if (mm) mm.textContent = "QR 코드를 만들지 못했어요. 인터넷 연결을 확인해 주세요."; } });
+      }
+      /* #81 · #82 QR: 오류 정정 H(30%) + 가운데 삼성화재금융서비스 로고(블루). 로고에 딱 맞는 흰 바탕(위아래 3 · 좌우 4px, 화면 180px 기준),
+         그 자리 QR 칸은 비움. 저장 PNG도 같은 그림(가로 700px 안팎) */
+      var logoP = null;
+      function loadLogo(){
+        return logoP || (logoP = new Promise(function(res, rej){ var im = new Image(); im.onload = function(){ res(im); }; im.onerror = function(){ logoP = null; rej(); }; im.src = root + "assets/samsungfs-logo-blue.png"; }));
+      }
+      function drawQR(text, cv){
+        var q = qrcode(0, "H"); q.addData(text); q.make();
+        var n = q.getModuleCount(), m = 4, px = Math.max(4, Math.floor(720 / (n + m * 2))), W = px * (n + m * 2), k = W / 180;
+        cv.width = cv.height = W;
+        var g = cv.getContext("2d"); g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, W, W);
+        var lw = Math.round(108 * k), lh = Math.round(lw * 167 / 1332), bw = lw + Math.round(8 * k), bh = lh + Math.round(6 * k), bx = Math.round((W - bw) / 2), by = Math.round((W - bh) / 2);
+        g.fillStyle = "#12121A";
+        for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
+          if (!q.isDark(r, c)) continue;
+          var x = (c + m) * px, y = (r + m) * px;
+          if (x + px > bx && x < bx + bw && y + px > by && y < by + bh) continue;      /* 로고 자리는 비움 */
+          g.fillRect(x, y, px, px);
+        }
+        return loadLogo().then(function(im){
+          var rr = Math.round(3 * k); g.fillStyle = "#FFFFFF"; g.beginPath();
+          if (g.roundRect) g.roundRect(bx, by, bw, bh, rr); else g.rect(bx, by, bw, bh); g.fill();
+          g.drawImage(im, bx + Math.round(4 * k), by + Math.round(3 * k), lw, lh);
+        }, function(){ /* 로고를 못 받아도 QR은 그대로 읽힘(H) */ });
+      }
+      /* QR 이미지 복사: 클립보드에 그림(PNG)으로. 안 되는 브라우저면 저장 안내 */
+      function copyQR(cv){
+        var fail = function(){ o.toast("이 브라우저는 그림 복사가 안 돼요. [이미지 저장]을 써 주세요", ic.copy); };
+        if (!cv || !navigator.clipboard || !window.ClipboardItem){ fail(); return; }
+        try {
+          var blobP = new Promise(function(res, rej){ cv.toBlob(function(b){ b ? res(b) : rej(); }, "image/png"); });
+          navigator.clipboard.write([new ClipboardItem({ "image/png": blobP })])
+            .then(function(){ o.toast("QR 이미지를 복사했어요. 카톡 · 문서에 붙여 넣으세요", ic.copy); }, fail);
+        } catch (er) { fail(); }
+      }
+      var qrP = null;
+      function loadQR(){
+        if (window.qrcode) return Promise.resolve();
+        return qrP || (qrP = new Promise(function(res, rej){
+          var sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js";
+          sc.onload = function(){ window.qrcode ? res() : rej(); }; sc.onerror = function(){ qrP = null; rej(); }; document.head.appendChild(sc);
+        }));
+      }
+      function place(){
+        if (!pop || sheet()) return;
+        var r = back.getBoundingClientRect(), w = pop.offsetWidth, left = Math.min(Math.max(16, r.left), innerWidth - w - 16);
+        pop.style.left = left + "px"; pop.style.top = (r.bottom + scrollY + 10) + "px";
+      }
+      var waiting = false;
+      function open(v, btn){
+        var base = v.share ? v.share.url : (root + "v/" + encodeURIComponent(v.id) + "/");
+        if (pop){ close(); return; }
+        if (waiting) return;
+        var now = SC.shareUrl && nopv() ? SC.shareUrl(base, shareFb(base)) : base;
+        if (now != null) return open2(v, btn, now);
+        waiting = true;
+        shareLink(base).then(function(u){ waiting = false; open2(v, btn, u); });
+      }
+      function open2(v, btn, url){
+        var touch = matchMedia("(hover:none), (pointer:coarse)").matches || matchMedia("(max-width:980px)").matches;
+        if (touch && navigator.share){ navigator.share({ url: url }).catch(function(){}); return; }
+        if (pop){ close(); return; }
+        back = btn; cur = { v: v, url: url };
+        pop = document.createElement("div"); pop.className = "shp" + (sheet() ? " sheet" : ""); pop.setAttribute("role", "dialog"); pop.setAttribute("aria-labelledby", "shpT");
+        if (sheet()){ dim = document.createElement("div"); dim.className = "shdim"; document.body.appendChild(dim); }
+        document.body.appendChild(pop); main(); place();
+        btn.setAttribute("aria-expanded", "true");
+        pop.addEventListener("click", function(e){
+          var b = e.target.closest("button"); if (!b) return;
+          if (b.hasAttribute("data-x")){ close(); return; }
+          if (b.hasAttribute("data-kakao")){ kakaoShare(v, url); return; }
+          if (b.hasAttribute("data-copy")){ copyLink(url); return; }
+          if (b.hasAttribute("data-qr")){ qrView(); return; }
+          if (b.hasAttribute("data-main")){ main(); return; }
+          if (b.hasAttribute("data-qcopy")){ copyQR(pop.querySelector("canvas")); return; }
+          if (b.hasAttribute("data-save")){
+            var a = document.createElement("a"); a.href = pop.querySelector("canvas").toDataURL("image/png");
+            a.download = (v.share ? "자료QR_" + v.share.title : "강의QR_" + String(v.title || v.id)).replace(/[\\/:*?"<>|]/g, "").slice(0, 40) + ".png"; document.body.appendChild(a); a.click(); a.remove();
+          }
+        });
+        setTimeout(function(){ document.addEventListener("pointerdown", onDown, true); }, 0);
+        document.addEventListener("keydown", onKey, true); window.addEventListener("resize", close);
+        var obs = function(){ if (back) back.setAttribute("aria-expanded", "false"); };
+        var oc = close; close = function(){ obs(); oc(); close = oc; };
+      }
+      return { open: function(v, b){ open(v, b); }, close: function(){ close(); } };
+    })();
+    return { open: Share.open, close: Share.close, copyLink: copyLink, warm: shareWarm, link: shareLink, kakao: kakaoShare };
+  };
+
   /* 메뉴(강의 분류). 주소: signature/ newbie/ partner/ */
   /* #110 메뉴 색(사이트 · 관리자 같은 표): color = 라이트, dark = 다크. dark가 없으면 같은 계열로 밝게(SC.menuDark) */
   SC.CATS = [
     { id: "signature", label: "시그니처클래스", color: "#9A3A94", dark: "#F29B3C" },
-    { id: "newbie", label: "신입 교육", color: "#003CDC", dark: "#5B82FF" },
+    { id: "newbie", label: "신입 교육", color: "#4F5BFF", dark: "#5B82FF" },
     { id: "partner", label: "제휴사 상품 전략", color: "#14A06A", dark: "#3FCB92" }
   ];
   SC.catOf = function (v) {
@@ -348,7 +525,7 @@
   SC.menuVar = function (id) { return "var(--mc-" + String(id || "").replace(/[^\w-]/g, "") + ", var(--mc-all))"; };
   (function () {
     function rgb(h){ var n = parseInt(String(h).replace("#", ""), 16); return (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255); }
-    var all = SC.CATS.concat([SC.RESEARCH]), L = ["--mc-all:#003CDC", "--mcr-all:0,60,220"], D = ["--mc-all:#5BC2E7", "--mcr-all:91,194,231"], A = [];
+    var all = SC.CATS.concat([SC.RESEARCH]), L = ["--mc-all:#4F5BFF", "--mcr-all:0,60,220"], D = ["--mc-all:#5BC2E7", "--mcr-all:91,194,231"], A = [];
     all.forEach(function (c) {
       if (!c.color) return;
       var dk = c.dark || SC.menuDark(c.color);
@@ -498,8 +675,8 @@
     SC.themePaint = function(){ paint(); };
     function paint() {
       var t = cur(), mc = document.querySelector('meta[name="theme-color"]');
-      var bar = opts.bar || { light: "#003CDC", dark: "#0B1442" };
-      /* #256 인트로 동안(첫 진입 까만 화면 · 인트로 진행)은 위 띠 색도 인트로 색 #07080C */
+      var bar = opts.bar || { light: "#4F5BFF", dark: "#0B1442" };
+      /* #256 인트로 동안(첫 진입 까만 화면 · 인트로 진행)은 위 띠 색도 인트로 색 #0B0B10 */
       var itr = root.classList.contains("itr-pre") || root.classList.contains("itr-bk");   /* #302 띠 #000 = 첫 까만 화면 + 인트로가 덮개를 걷을 때까지(itr-bk) */
       if (mc) mc.setAttribute("content", itr ? "#000000" : bar[t]);   /* #263 인트로 동안 = 완전 검정 #000 */
       if (opts.tm) opts.tm.querySelectorAll("[data-theme-set]").forEach(function (b) { b.setAttribute("aria-checked", b.dataset.themeSet === t); });

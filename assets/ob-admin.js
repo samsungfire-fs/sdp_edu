@@ -719,7 +719,7 @@
       if (!teams.length) body = '<div class="oa-empty"><span class="ei">' + svg(IC.team, 30, 2) + '</span><b>파트를 먼저 추가해 주세요</b><span>세부 업무는 파트별로 나눠 써요.</span><button type="button" class="ob-btn ob-b1" data-oa="tadd">' + svg(IC.plus, 18, 2.6) + '파트 추가</button></div>';
       else if (q && !hits) body = '<div class="oa-empty"><b>찾는 업무가 없어요</b><span>다른 단어로 검색해 보세요.</span><button type="button" class="ob-btn ob-b2" data-oa="qclr">검색어 지우기</button></div>';
       cntTxt = '파트 ' + teams.length + '개 · 세부 업무 ' + M.docs.length + '개';
-      if (!ceo) body += '<div class="oa-rules"><p class="ob-cap">마스터만 보는 안내 — 다른 관리자는 회원 정보의 소속으로 파트가 정해져요</p><div class="ob-rule r5">' +
+      if (!ceo) body += '<div class="oa-rules"><p class="ob-cap">마스터만 보는 안내 — 프로 · 관리자는 회원 정보의 소속으로 파트가 정해져요</p><div class="ob-rule r5">' +
         '<div><span class="t">소속이 ○○파트 · ○○P</span><span class="v"><b>그 파트</b> 업무만 보여요.<br>‘영업개발P’도 영업개발파트로 읽어요.</span></div>' +
         '<div><span class="t">소속이 센터 · 추진단</span><span class="v">고객관리센터는 <b>마케팅파트</b>로 봐요.<br>하이브리드추진단은 <b>한 파트</b>로 봐요.</span></div>' +
         '<div><span class="t">파트 목록</span><span class="v">9개 파트가 처음부터 다 있어요.<br>더 볼 파트는 <b>설정 › 온보딩북</b>에서 정해요.</span></div>' +
@@ -754,10 +754,17 @@
         : mc.h + (oc ? '<p class="oa-oth">다른 파트</p>' + oc : '');
     }
     var focusQ = d.activeElement && d.activeElement.id === "oaQ", selS = focusQ ? d.activeElement.selectionStart : 0;
-    V.innerHTML = '<div class="oa" id="obAdm"><div class="oa-hd"><div class="oa-ht"><div class="oa-tt"><h1 class="k-h1">온보딩북</h1><span class="ob-chip ob-test">테스트 중 · 관리자만</span>' +
+    /* #457 ③ PC 머리 카드 숫자 3칸: 내 파트 세부 업무 · 전체 파트 · 전체 세부 업무(고른 칸 = 내 파트). 숫자는 이 화면에 보이는 범위 */
+    var tl = "", my0 = mine || (function () { try { return myTeam(); } catch (e) { return null; } })();
+    if (!ST.noOrg) {
+      var cm = /파트 (\d+)개 · 세부 업무 (\d+)개/.exec(cntTxt) || [0, 0, 0], nMy = my0 ? M.docs.filter(function (x) { return x.team === my0.id; }).length : 0;
+      tl = '<div class="htiles" aria-hidden="true"><div class="htile on">' + (my0 ? esc(my0.name) + ' 세부 업무' : '내 파트 세부 업무') + '<b>' + nMy + '</b></div>' +
+        '<div class="htile">전체 파트<b>' + cm[1] + '</b></div><div class="htile">전체 세부 업무<b>' + cm[2] + '</b></div></div>';
+    }
+    V.innerHTML = '<div class="oa" id="obAdm"><div class="oa-hd' + (tl ? ' has-tl' : '') + '"><div class="oa-ht"><div class="oa-tt"><h1 class="k-h1">온보딩북</h1><span class="ob-chip ob-test">테스트 중 · 관리자만</span>' +
       '</div>' +   /* #372 ② ⓘ 없앰 → 맨 위 바 [? 가이드 다시 보기] */
       '<div class="oa-scope">' + scope + '</div></div>' +
-      (btns ? '<div class="oa-hb">' + btns + '</div>' : '') + '</div>' +
+      (btns ? '<div class="oa-hb">' + btns + '</div>' : '') + tl + '</div>' +
       '' +   /* #363 ① 처음 안내 카드 없앰 → 게임식 가이드 */
       (srch ? '<div class="oa-tools">' + srch + '<span class="oa-cnt">' + cntTxt + '</span><span class="oa-fold"' + (ST.none ? ' hidden' : '') + '><button type="button" class="oa-fb" data-oa="foldall">' + svg('<path d="M6 15l6-6 6 6"/>', 15, 2.6) + '모두 접기</button><button type="button" class="oa-fb" data-oa="openall">' + svg('<path d="M6 9l6 6 6-6"/>', 15, 2.6) + '모두 펴기</button></span></div>' : '') +
       '<div class="oa-teams">' + body + '</div>' +
@@ -830,7 +837,7 @@
   function edLoad() {
     if (w.OBEdit) return Promise.resolve();
     return EDL || (EDL = new Promise(function (ok, no) {
-      ["assets/onboard.css?v=20261217a", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
+      ["assets/onboard.css?v=20261221b", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
       var sc = d.createElement("script"); sc.src = "assets/ob-edit.js?v=" + SELF_V; sc.onload = ok; sc.onerror = function () { EDL = null; no(new Error("load")); }; d.head.appendChild(sc);
     }));
   }

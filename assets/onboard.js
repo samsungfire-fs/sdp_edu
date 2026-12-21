@@ -297,7 +297,7 @@
     var x = cv.getContext("2d"); x.scale(k, k);
     var W = R.width, Hh = R.height, a = 128 * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a), len = Math.abs(W * dx) + Math.abs(Hh * dy), cx = W / 2, cy = Hh / 2;
     var g = x.createLinearGradient(cx - dx * len / 2, cy - dy * len / 2, cx + dx * len / 2, cy + dy * len / 2);
-    [[0, "#081A6E"], [0.38, "#0A2BB0"], [0.64, "#003CDC"], [1, "#2D6BFF"]].forEach(function (z) { g.addColorStop(z[0], z[1]); }); x.fillStyle = g; x.fillRect(0, 0, W, Hh);
+    [[0, "#081A6E"], [0.38, "#0A2BB0"], [0.64, "#4F5BFF"], [1, "#2D6BFF"]].forEach(function (z) { g.addColorStop(z[0], z[1]); }); x.fillStyle = g; x.fillRect(0, 0, W, Hh);
     function at(el) { var q = el.getBoundingClientRect(); return { l: q.left - R.left, t: q.top - R.top, w: q.width, h: q.height }; }
     var sp = band.querySelector(".cvx"); if (sp) Array.prototype.forEach.call(sp.children, function (el) {
       var q = at(el), c = el.className, ox = q.l + q.w / 2, oy = q.t + q.h / 2, rad = Math.min(q.w, q.h) / 2;
@@ -1527,7 +1527,7 @@
     d.body.appendChild(fly); f0.style.visibility = "hidden"; sw.style.opacity = "0.001";   /* 12-16 사용자 PC 측정: 끝에 진짜 쪽을 그때 처음 그리느라 0.28초 멈춤 → 날아오는 동안 미리 그려 두게 visibility 대신 거의 투명 */
     box.classList.remove("ob-cvon"); box.classList.add("ob-cvlv"); el.classList.add("oc-out");
     void fly.offsetWidth;
-    setTimeout(function () { fly.classList.add("oc-go"); fly.style.transform = "none"; fly.style.boxShadow = "0 18px 40px -24px rgba(11,16,48,.35)"; }, 120);
+    setTimeout(function () { fly.classList.add("oc-go"); fly.style.transform = "none"; fly.style.boxShadow = "0 18px 40px -24px rgba(18,18,26,.35)"; }, 120);
     setTimeout(function () {   /* 바탕이 걷히며 왼쪽 메뉴 · 오른쪽 카드가 들어옴 */
       box.classList.remove("ob-cvlv");
       var side = box.querySelector(".ob-side"), o = { duration: 580, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" };
