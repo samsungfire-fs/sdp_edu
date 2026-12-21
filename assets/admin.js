@@ -866,9 +866,16 @@
     return '<button type="button" class="' + cls + ' rp" ' + attrs + (ok ? '' : ' disabled title="저장한 뒤에 복사할 수 있어요"') + ' aria-label="' + (ok ? "회원용 강의 주소 복사" : "링크 복사 — 저장한 뒤에 복사할 수 있어요") + '">' + IC_LNK +
       (short ? '<span class="t-lg">' + label + '</span><span class="t-sh">' + short + '</span>' : '<span>' + label + '</span>') + '</button>';
   }
+  /* 12-21 카톡 미리보기(썸네일)가 꼭 나오게 — 공유 페이지(v/영상ID/)가 열리는지 확인한 주소(?k=)를 복사.
+     저장 직후라 아직 안 생겼으면 홈 주소(?v=영상ID — 카톡에 로고 카드)를 복사하고 알려 줌. common.js SC.ogCheck */
   function copyLink(v){
-    var u = siteUrl(v); if (!u) return;
-    var msg = "링크를 복사했어요" + (isPubV(v) ? "" : " · 아직 비공개라 회원은 못 열어요");
+    var u0 = siteUrl(v); if (!u0) return;
+    if (!SC.shareLink || !isPubV(v)) return copyLink2(v, u0, false);
+    var fb = u0.replace(/v\/[^\/]+\/$/, "") + "?v=" + encodeURIComponent(v._oid);
+    SC.shareLink(u0, fb, 2500).then(function(u){ copyLink2(v, u, u === fb); });
+  }
+  function copyLink2(v, u, early){
+    var msg = "링크를 복사했어요" + (isPubV(v) ? (early ? " · 공유 페이지가 아직 준비 중이라 카톡엔 로고가 보여요. 1~2분 뒤 다시 복사하면 썸네일이 나와요" : "") : " · 아직 비공개라 회원은 못 열어요");
     var old = function(){
       try { var ta = document.createElement("textarea"); ta.value = u; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:0;left:0;opacity:0"; document.body.appendChild(ta); ta.select(); var ok = document.execCommand("copy"); ta.remove(); if (ok){ toast(msg); return; } } catch(e){}
       /* 브라우저가 막으면 주소를 고를 수 있는 작은 칸 */
@@ -1789,21 +1796,31 @@
     if (thumbCache[id]) return Promise.resolve(thumbCache[id] + SC.tvq(tv));
     return new Promise(function(res){
       var img = new Image(), done = false;
-      function fin(u, sure){ if (done) return; done = true; thumbCache[id] = u; if (sure) LS.set("sc-thumb-best", JSON.stringify(thumbCache)); res(u + SC.tvq(tv)); }
-      img.onload = function(){ fin(img.naturalWidth > 200 ? SC.thumb(id, true) : SC.thumb(id, false), true); };
-      img.onerror = function(){ fin(SC.thumb(id, false), true); };
+      function fin(u, sure){ if (done) return; done = true; if (u !== OG_LOGO){ thumbCache[id] = u; if (sure) LS.set("sc-thumb-best", JSON.stringify(thumbCache)); } res(u === OG_LOGO ? u : u + SC.tvq(tv)); }
+      /* 12-21 큰 썸네일이 없으면 보통 썸네일, 그것도 없으면(지운 · 비공개 영상은 120x90 회색 그림) 사이트 로고 그림 */
+      function hq(){
+        var h = new Image();
+        h.onload = function(){ fin(h.naturalWidth > 120 ? SC.thumb(id, false) : OG_LOGO, true); };
+        h.onerror = function(){ fin(OG_LOGO, true); };
+        h.src = SC.thumb(id, false);
+      }
+      img.onload = function(){ img.naturalWidth > 200 ? fin(SC.thumb(id, true), true) : hq(); };
+      img.onerror = hq;
       setTimeout(function(){ fin(SC.thumb(id, false)); }, 5000);
       img.src = SC.thumb(id, true);
     });
   }
   function siteRoot(){ return location.origin + location.pathname.replace(/[^/]*$/, ""); }
+  var OG_LOGO = siteRoot() + "assets/og-image-1200x630.png?v=20261130";
   function attr(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
   function sharePage(tpl, v, site, thumb){
     var url = siteRoot() + "v/" + v.id + "/";
     var first = (v.description || "").split("\n").map(function(x){ return x.trim(); }).filter(Boolean)[0] || "";
     var desc = (v.files.length ? "교육자료 " + v.files.length + "개 · " : "") + (first || site.desc || "강의 영상과 교육자료");
     if (desc.length > 110) desc = desc.slice(0, 108) + "…";
-    return ogPage(tpl, { base:"../../", title: v.title || site.title || "교육 자료실", desc: desc, image: thumb, url: url, type:"video.other" });
+    if (!thumb) thumb = OG_LOGO;   /* 12-21 그림이 비면 로고 */
+    var wh = thumb.indexOf(OG_LOGO) === 0 ? [1200, 630] : /maxresdefault/.test(thumb) ? [1280, 720] : [480, 360];
+    return ogPage(tpl, { base:"../../", title: v.title || site.title || "교육 자료실", desc: desc, image: thumb, w: wh[0], h: wh[1], url: url, type:"video.other" });
   }
   function ogPage(tpl, o){
     var desc = o.desc;
@@ -1812,6 +1829,7 @@
       '<meta property="og:title" content="' + attr(o.title) + '">\n' +
       '<meta property="og:description" content="' + attr(desc) + '">\n' +
       '<meta property="og:image" content="' + attr(o.image) + '">\n' +
+      (o.w ? '<meta property="og:image:width" content="' + o.w + '">\n<meta property="og:image:height" content="' + o.h + '">\n' : '') +
       '<meta property="og:url" content="' + attr(o.url) + '">\n' +
       '<meta property="og:type" content="' + o.type + '">\n' +
       '<meta property="og:site_name" content="영업개발파트 교육 자료">\n' +

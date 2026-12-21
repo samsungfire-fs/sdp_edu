@@ -128,6 +128,43 @@
     });
   };
 
+  /* 12-21 카톡 미리보기가 꼭 나오게 — 공유 페이지(v/영상ID/ · research/…/)가 실제로 열리고 og:image가 있는지 미리 확인.
+     있으면 주소?k=미리보기 지문: 카톡은 주소마다 미리보기를 오래 기억해서, 페이지가 생기기 전(저장 직후 1~2분)에 한 번 공유돼
+     '미리보기 없음'으로 기억된 주소도 새 주소로 다시 읽게 함(제목 · 썸네일이 바뀌어도 지문이 바뀜).
+     아직 없으면(방금 올려 페이지가 안 생김) fb = 홈 주소(?v=…) — 사이트 로고 그림 카드가 나옴. 15초 뒤 다시 확인 */
+  var OGC = {};
+  SC.ogCheck = function (url) {
+    var c = OGC[url];
+    if (c && (c.p || c.k || Date.now() - c.t < 15000)) return c.p || Promise.resolve(c.k || "");
+    var p = fetch(url + (url.indexOf("?") > -1 ? "&" : "?") + "ogc=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (t) {
+        function og(n) { var m = new RegExp('<meta property="og:' + n + '" content="([^"]*)"').exec(t); return m ? m[1] : ""; }
+        var img = og("image"), k = "";
+        if (img && og("url")) {
+          var s = img + "|" + og("title") + "|" + og("description"), h = 5381;
+          for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+          k = h.toString(36).slice(0, 6);
+        }
+        OGC[url] = { t: Date.now(), k: k }; return k;
+      }, function () { OGC[url] = { t: Date.now(), k: "" }; return ""; });
+    OGC[url] = { p: p };
+    return p;
+  };
+  /* 확인이 끝났으면 바로(동기) 줄 주소, 아직이면 null */
+  SC.shareUrl = function (url, fb) {
+    var c = OGC[url];
+    if (!c || c.p || (!c.k && Date.now() - c.t >= 15000)) return null;
+    return c.k ? url + (url.indexOf("?") > -1 ? "&" : "?") + "k=" + c.k : (fb || url);
+  };
+  /* 줄 주소(Promise). ms 안에 확인이 안 끝나면 원래 주소 */
+  SC.shareLink = function (url, fb, ms) {
+    var now = SC.shareUrl(url, fb);
+    if (now != null) return Promise.resolve(now);
+    return Promise.race([SC.ogCheck(url), new Promise(function (r) { setTimeout(function () { r(null); }, ms || 1500); })])
+      .then(function () { var u = SC.shareUrl(url, fb); return u == null ? url : u; });
+  };
+
   /* 메뉴(강의 분류). 주소: signature/ newbie/ partner/ */
   /* #110 메뉴 색(사이트 · 관리자 같은 표): color = 라이트, dark = 다크. dark가 없으면 같은 계열로 밝게(SC.menuDark) */
   SC.CATS = [

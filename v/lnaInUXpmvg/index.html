@@ -110,7 +110,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/common.js?v=20261216e"></script>
+<script src="assets/common.js?v=20261221a"></script>
 <script>
 (function(){
   var esc = SC.esc, $ = function(id){ return document.getElementById(id); };
@@ -747,10 +747,8 @@
         (others.length ? '<section class="others r-others" aria-labelledby="moreH"><h2 id="moreH">같은 달 다른 연령</h2><ul class="grid r-grid">' +
           others.map(function(x){ return ageCard(mo, x); }).join("") + '</ul></section>' : '') +
       '</div>';
-    $("share").addEventListener("click", function(){
-      var url = rUrl(code, a.id);
-      SC.copy(url).then(function(){ toast("링크를 복사했어요. 카톡에 붙여 넣으세요", IC.link); }, function(){ toast(url, IC.link); });
-    });
+    shareWarm(rUrl(code, a.id));
+    $("share").addEventListener("click", function(){ shareLink(rUrl(code, a.id)).then(copyLink); });
     /* #236 [공유하기] = 강의와 같은 공유 창(PC · 태블릿 = 카카오톡 · QR / 휴대폰 = 기기 공유 시트), 제목 = '{달 제목} {연령}', 썸네일 = 그 연령 썸네일 */
     $("shareOpen").addEventListener("click", function(){
       /* #246 카톡 카드 그림 = 올린 썸네일 → 없으면 관리자가 저장할 때 만들어 둔 그 연령 자동 썸네일 그림(t-…jpg). ?k = 썸네일 내용 지문(바뀌면 카톡이 새로 받게) */
@@ -1029,6 +1027,15 @@
     } catch (er) { copyLink(url); }
   }
   function copyLink(url){ SC.copy(url).then(function(){ toast("링크를 복사했어요. 카톡에 붙여 넣으세요", IC.link); }, function(){ toast(url, IC.link); }); }
+  /* 12-21 카톡 미리보기(썸네일)가 꼭 나오게 — 공유 페이지가 열리는지 확인한 주소(?k=)를 줌. 아직 안 생겼으면 홈 주소(로고 카드). common.js SC.ogCheck */
+  function shareFb(u){
+    var rel = u.slice(ROOT.length), m;
+    if ((m = rel.match(/^v\/([\w-]+)\//))) return ROOT + "?v=" + m[1];
+    if ((m = rel.match(/^research\/(\d{4})\/(?:([\w-]+)\/)?$/))) return ROOT + "?r=" + m[1] + (m[2] ? "/" + m[2] : "");
+    return u;
+  }
+  function shareWarm(u){ if (SC.ogCheck && !PV) SC.ogCheck(u); }
+  function shareLink(u){ return SC.shareLink && !PV ? SC.shareLink(u, shareFb(u), 1500) : Promise.resolve(u); }
   var Share = (function(){
     var pop = null, dim = null, back = null, cur = null;
     function close(){
@@ -1113,8 +1120,17 @@
       var r = back.getBoundingClientRect(), w = pop.offsetWidth, left = Math.min(Math.max(16, r.left), innerWidth - w - 16);
       pop.style.left = left + "px"; pop.style.top = (r.bottom + scrollY + 10) + "px";
     }
+    var waiting = false;
     function open(v, btn){
-      var url = v.share ? v.share.url : videoUrl(v.id);
+      var base = v.share ? v.share.url : videoUrl(v.id);
+      if (pop){ close(); return; }
+      if (waiting) return;
+      var now = SC.shareUrl && !PV ? SC.shareUrl(base, shareFb(base)) : base;
+      if (now != null) return open2(v, btn, now);
+      waiting = true;
+      shareLink(base).then(function(u){ waiting = false; open2(v, btn, u); });
+    }
+    function open2(v, btn, url){
       var touch = matchMedia("(hover:none), (pointer:coarse)").matches || matchMedia("(max-width:980px)").matches;
       if (touch && navigator.share){ navigator.share({ url: url }).catch(function(){}); return; }
       if (pop){ close(); return; }
@@ -1197,7 +1213,8 @@
         (others.length ? '<section class="others" aria-labelledby="moreH"><h2 id="moreH">다른 강의</h2><ul class="grid vgrid">' + others.map(function(x){ return card(x, false); }).join("") + '</ul></section>' : '') +
       '</div>';
 
-    $("share").addEventListener("click", function(){ copyLink(videoUrl(v.id)); });
+    shareWarm(videoUrl(v.id));
+    $("share").addEventListener("click", function(){ shareLink(videoUrl(v.id)).then(copyLink); });
     $("shareOpen").addEventListener("click", function(){ Share.open(v, this); });
     var body = $("descBody");
     if (body) requestAnimationFrame(function(){
