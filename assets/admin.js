@@ -1055,6 +1055,11 @@
     var a = document.activeElement, fid = a && a.id, s0 = a && a.selectionStart, s1 = a && a.selectionEnd;
     /* #26 편집 칸이 새로 열리면: 바뀌기 전 자리를 재 두었다가 목록이 왼쪽 칸으로 스르륵 (FLIP) */
     var target = view.cat === RID ? openM : openV, first = ($("edWrap").hidden && target && motionOk()) ? flipFirst() : null;
+    /* #463 목록 자리 그대로: ① 편집 칸이 열린 채 다시 그릴 때(다른 강의 · 저장 · 공개 스위치 등) 스크롤 값 그대로 — 그리는 동안 페이지가 잠깐 짧아져 맨 위로 밀리지 않게 높이도 잠깐 붙잡음
+       ③ 처음 열 때(4열 → 왼쪽 한 줄)는 누른 카드가 화면에서 보이던 높이에 오게 */
+    var app = $("app"), wasEd = app.classList.contains("is-edit"), sy0 = window.scrollY, kSel = first ? cardSel(target) : null, kEl = kSel && document.querySelector(kSel), kTop = kEl ? kEl.getBoundingClientRect().top : null;
+    if (wasEd){ clearTimeout(render._mh); app.style.minHeight = app.offsetHeight + "px"; }
+    edFrom = kEl ? kEl.getBoundingClientRect() : null;   /* #464 판이 출발할 자리(처음 열 때 = 4열 카드) */
     var V = data.videos, isR = view.cat === RID, label = isR ? SC.RESEARCH.label : SC.catLabel(view.cat);
     /* #52 메뉴 칸 = 밑줄 탭: 색 표시 + 메뉴 이름만(숫자 없음, 휴대폰은 색 표시도 없음) */
     $("mtabs").innerHTML = SC.MENUS.filter(function(c){ return c.id !== "all"; }).map(function(c){   /* #243 메뉴 순서 */
@@ -1088,7 +1093,9 @@
     SC.menuLr($("listLr"), view.cat);   /* #114 강의 관리 메뉴 탭 라인 리빌 = 고른 메뉴 색 */
     if (anim) lrGo($("listLr"));   /* 메뉴 칸·정렬·공개 필터 · #105 처음 목록 · 검색 결과 바뀔 때: M10 (#28 다른 등장 효과 없음) */
     renderEditor(); updateSaveBar();
-    if (first) flipPlay(first);
+    if (wasEd){ if (Math.abs(window.scrollY - sy0) > 1) window.scrollTo(0, sy0); render._mh = setTimeout(function(){ app.style.minHeight = ""; }, 900); }
+    if (kTop != null){ var kE2 = document.querySelector(kSel); if (kE2){ var kd = kE2.getBoundingClientRect().top - kTop; if (Math.abs(kd) > 1) window.scrollBy(0, kd); } }
+    if (first) flipPlay(first, 420);   /* #464 ③ 4열 → 왼쪽 한 줄 0.42초 */
     if (fid && $(fid)){ var el = $(fid); el.focus({ preventScroll:true }); try { if (s0 != null) el.setSelectionRange(s0, s1); } catch(e){} }
   }
 
@@ -1153,33 +1160,44 @@
       e2.animate([{ transform: "translateY(10px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300, easing: EZF, fill: "backwards" });
     }
   }
+  /* #463 카드 찾기(강의 = data-v · 상품연구 월 = data-m) */
+  function cardSel(o){
+    if (!o) return null;
+    var i = view.cat === RID ? rdata.months.indexOf(o) : data.videos.indexOf(o);
+    return i < 0 ? null : "#videos > li[data-" + (view.cat === RID ? "m" : "v") + '="' + i + '"]';
+  }
   function flipKey(el){ return el.dataset.flip || (el.dataset.v != null ? "v" + el.dataset.v : el.dataset.m != null ? "m" + el.dataset.m : ""); }
   function flipEls(){ return Array.prototype.slice.call(document.querySelectorAll(".amain [data-flip], .videos > li[data-v], .videos > li[data-m]")); }
   function flipFirst(){ var m = {}; flipEls().forEach(function(el){ var k = flipKey(el); if (k) m[k] = el.getBoundingClientRect(); }); return m; }
-  function flipPlay(first){
+  function flipPlay(first, dur){
     flipEls().forEach(function(el){
       var a = first[flipKey(el)]; if (!a || !el.animate) return;
       var r = el.getBoundingClientRect(), dx = a.left - r.left, dy = a.top - r.top;
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-      el.animate([{ transform: "translate(" + dx + "px," + dy + "px)" }, { transform: "none" }], { duration: 520, easing: "cubic-bezier(0.23,1,0.32,1)" });
+      el.animate([{ transform: "translate(" + dx + "px," + dy + "px)" }, { transform: "none" }], { duration: dur || 520, easing: dur ? "cubic-bezier(.16,1,.3,1)" : "cubic-bezier(0.23,1,0.32,1)" });
     });
   }
-  var closing = null;
+  var closing = null, lastEd = null;   /* #463 lastEd = 마지막으로 열려 있던 강의 · 월(닫을 때 그 카드를 화면 안에) */
   function renderEditor(){
     var wrap = $("edWrap"), isR = view.cat === RID, obj = isR ? openM : openV, lay = document.querySelector(".admin");
+    if (obj) lastEd = obj;
     if (!obj){
       if (wrap.hidden || closing) return;
       edKey = null;
       var finish = function(){
         closing = null;
-        var f = motionOk() ? flipFirst() : null;
+        var f = motionOk() ? flipFirst() : null, ks = cardSel(lastEd), ke = ks && document.querySelector(ks), kt = ke ? ke.getBoundingClientRect().top : null;
         wrap.hidden = true; wrap.classList.remove("is-out", "go"); lay.classList.remove("is-edit"); document.body.classList.remove("sheet-open"); placeAdd();
-        if (f) flipPlay(f);
+        /* #463 닫을 때도 방금 고친 카드가 화면 안에 남게 */
+        var ke2 = ks && document.querySelector(ks); if (ke2 && kt != null){ var kr = ke2.getBoundingClientRect(), tt = Math.max(100, Math.min(kt, innerHeight - kr.height - 24)); if (Math.abs(kr.top - tt) > 1) window.scrollBy(0, kr.top - tt); }
+        if (f) flipPlay(f, 420);
       };
       if (!motionOk()){ finish(); return; }
-      /* #26 닫기: 라인 리빌 거꾸로(아래 줄이 위로) → 편집 칸 없애고 목록이 원래 자리로 */
-      clearTimeout(wrap._lrT); wrap.classList.remove("go"); void wrap.offsetWidth; wrap.classList.add("is-out");
-      closing = setTimeout(finish, 300 + 80 + 20);
+      /* #464 ⑤ 닫기(#391 카드 22): 편집 칸 아래 10px · 0.98배 · 투명 0.2초 → 목록 원래 배치 FLIP 0.42초 → 방금 고친 카드 바탕 옅은 파랑 → 원래 색 1.2초 */
+      var edEl = $("editor"), fin0 = finish;
+      finish = function(){ fin0(); var ks2 = cardSel(lastEd), c2 = ks2 && document.querySelector(ks2); if (c2 && !REDUCE){ var gl = document.createElement("i"); gl.className = "ed-glow"; c2.appendChild(gl); gl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1200, delay: 380, easing: "ease", fill: "both" }).onfinish = function(){ gl.remove(); }; } };
+      if (edEl.animate) edEl.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(10px) scale(.98)", opacity: 0 }], { duration: 200, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
+      closing = setTimeout(function(){ finish(); if (edEl.getAnimations) edEl.getAnimations().forEach(function(a){ a.cancel(); }); }, 200);
       return;
     }
     if (closing){ clearTimeout(closing); closing = null; wrap.classList.remove("is-out"); edKey = null; }
@@ -1228,19 +1246,41 @@
       bk.innerHTML = '<button type="button" class="as-back rp" data-act="rageBack" data-m="' + bmi + '" data-a="' + bai + '" aria-label="월 정보로 뒤로가기">' + IC_BK + '<span>뒤로가기</span></button>';
       bk.hidden = false;
     } else { bk.innerHTML = ""; bk.hidden = true; }
-    var body = $("edBody"), st = body.scrollTop;
+    var body = $("edBody"), st = body.scrollTop, ghost = swap && motionOk() ? body.cloneNode(true) : null;
     body.innerHTML = isR ? monthBody(openM, mi) : videoBody(openV, i);
     body.scrollTop = swap || opening ? 0 : st;
     ageFoot();
-    /* 11-18: 넓은 화면은 편집 칸이 페이지와 함께 스크롤 → 열거나 바꿀 때 편집 칸 맨 위가 바 밑에 보이게 */
-    if ((swap || opening) && wide.matches) requestAnimationFrame(function(){
-      var bar = document.querySelector(".abar"), t = bar ? bar.getBoundingClientRect().bottom : 0, r = wrap.getBoundingClientRect();
-      if (r.top < t + 8) window.scrollBy(0, r.top - t - 24);
-    });
-    /* 편집 칸 전체(테두리 포함)가 라인 리빌로: 처음 열 땐 목록이 자리 잡을 때까지 0.22초 기다림, 바꿀 땐 바로 */
-    SC.menuLr(wrap, view.cat);   /* #115 편집 칸 열기 · 바꾸기 · 닫기 라인 리빌도 고른 메뉴 색 */
-    if ((opening || swap) && wide.matches){ wrap.style.setProperty("--lr-w", opening ? "145ms" : "0ms"); SC.lineReveal(wrap); }
+    /* #463 편집 칸은 화면 위에 붙어 있어서(sticky) 열거나 바꿀 때 페이지를 움직이지 않음(예전 11-18 scrollBy 없앰) */
+    SC.menuLr(wrap, view.cat);   /* #115 */
+    /* #464 열기 · 바꾸기 = 온보딩북 [편집]과 같은 움직임(#391 카드 21 · 23) — 라인 리빌은 뺌 */
+    if ((opening || swap) && motionOk()) edMotion(opening, obj, ghost);
     edKey = obj;
+  }
+  /* #464 ① 누른 카드 위 옅은 판(--acs + 1.5px --ac 안쪽 선)이 카드 자리 → 편집 칸 자리로 커지며 옮겨 감(0.5초 · 바꿀 땐 0.42초, (.16,1,.3,1))
+     → 판이 다 커지면 편집 칸이 그 자리에 나타나고 판은 0.18초에 사라짐 · ② 편집 칸 덩어리(머리 · 1 · 2 · 3 …) 아래 14px · 투명 → 제자리 0.5초, 60ms씩
+     ④ 바꿀 땐 앞 내용이 위로 8px · 투명 0.2초에 나감(흐림은 쓰지 않음 — 움직이는 것에 흐림 금지 규칙) · transform · opacity만 */
+  var edFrom = null;
+  function edMotion(opening, obj, ghost){
+    var ed = $("editor"), EZ = "cubic-bezier(.16,1,.3,1)", dur = opening ? 500 : 420;
+    ed.getAnimations && ed.getAnimations().forEach(function(a){ a.cancel(); });
+    var from = opening ? edFrom : null; edFrom = null;
+    requestAnimationFrame(function(){
+      if (!from){ var cs = cardSel(obj), ce = cs && document.querySelector(cs); from = ce ? ce.getBoundingClientRect() : null; }
+      var to = ed.getBoundingClientRect();
+      if (from && to.width && to.height){
+        var pl = document.createElement("div"); pl.className = "ed-plate"; pl.style.left = to.left + "px"; pl.style.top = to.top + "px"; pl.style.width = to.width + "px"; pl.style.height = to.height + "px";
+        document.body.appendChild(pl);
+        pl.animate([{ transform: "translate(" + (from.left - to.left) + "px," + (from.top - to.top) + "px) scale(" + (from.width / to.width) + "," + (from.height / to.height) + ")" }, { transform: "none" }], { duration: dur, easing: EZ });
+        pl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, delay: dur, fill: "forwards" }).onfinish = function(){ pl.remove(); };
+        ed.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: opening ? dur : 0, easing: "ease", fill: "backwards" });
+      } else dur = 0;
+      if (ghost){
+        var bd = $("edBody"); ghost.removeAttribute("id"); ghost.classList.add("ed-ghost"); ghost.style.top = bd.offsetTop + "px"; ghost.style.height = bd.offsetHeight + "px"; ed.appendChild(ghost);
+        ghost.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(-8px)", opacity: 0 }], { duration: 200, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }).onfinish = function(){ ghost.remove(); };
+      }
+      var start = opening ? dur : 200, chunks = [ed.querySelector(".ed-head")].concat(Array.prototype.slice.call($("edBody").children));
+      chunks.forEach(function(c, i){ if (c && c.animate) c.animate([{ transform: "translateY(14px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 500, delay: start + 60 * Math.min(i, 8), easing: EZ, fill: "backwards" }); });
+    });
   }
   function closeEditor(){ leaveEdit(function(){ dropBlank(); openV = openM = openA = null; armedDel = null; render(); }); }
   $("edClose").addEventListener("click", closeEditor);
@@ -2620,7 +2660,7 @@
     }
     function hm(iso){ var d = new Date(iso), z = function(n){ return (n < 10 ? "0" : "") + n; }; return isNaN(d) ? "" : z(d.getHours()) + ":" + z(d.getMinutes()); }
     /* #51 맨 위 바 칸: 사이트 반영 상태만 (이름 · 시각 없음) */
-    var TXT = { ok: "사이트 반영 완료", run: '사이트에 반영 중<span class="t2"> · 1~2분</span>', bad: "사이트 반영 실패" };
+    var TXT = { ok: '<span class="s1">사이트 </span>반영 완료', run: '<span class="s1">사이트에 </span>반영 중<span class="t2"> · 1~2분</span>', bad: '<span class="s1">사이트 </span>반영 실패' };   /* #466 1280 ~ 1799는 '사이트(에)'를 뺌(CSS) */
     /* #80 말풍선(모든 관리자) · 누르면 반영 기록 새 탭은 마스터만 — 마스터가 아니면 링크 아님(누르면 말풍선만) */
     var TIP = { ok: ["사이트에 모두 반영됐어요"], run: ["저장한 내용을 사이트에 올리는 중이에요", "1~2분 걸려요", "다른 일 하셔도 돼요"], bad: ["사이트 반영이 실패했어요", "저장한 내용은 안전해요", "소희수 프로에게 알려 주세요"] };
     var lastAt = "", tipT = null;
@@ -4272,11 +4312,11 @@
 
   /* ---------- #303 온보딩북: 화면 코드(onboard.js · ob-admin.js)는 [온보딩북]을 처음 열 때만 받음 ---------- */
   var OBAdm = (function(){
-    var P = null, V = "20261221b";
+    var P = null, V = "20261221c";
     function js(src){ return new Promise(function(ok, no){ var e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = function(){ no(new Error("load")); }; document.head.appendChild(e); }); }
     function css(href){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); return new Promise(function(ok){ l.onload = ok; l.onerror = ok; }); }
     function load(){
-      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261221b")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
+      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261221c")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
     }
     var hooks = {
       esc: esc, toast: toast, modal: Modal, reduce: REDUCE,
@@ -5124,7 +5164,8 @@
         var fab = document.querySelector(".fab"), on = wide.matches && !wrap.hidden && wrap.offsetHeight > 0;
         if (!on){ wrap.style.top = ""; if (fab){ fab.style.left = fab.style.right = fab.style.bottom = ""; } return; }
         var bar = document.querySelector(".abar"), bh = bar ? bar.getBoundingClientRect().height : 60;
-        wrap.style.top = Math.round(Math.min(bh + 16, innerHeight - wrap.offsetHeight - 16)) + "px";
+        /* #463 ② 편집 칸 = 맨 위 바 아래 24에 붙음 · 높이 = 화면 − 바 − 48(안에서 스크롤) — 목록을 내려 둔 채 눌러도 편집 칸이 바로 보이고, 편집 칸 내용이 바뀌어도 페이지 길이가 안 바뀜 */
+        wrap.style.top = Math.round(bh + 24) + "px"; wrap.style.setProperty("--edmax", Math.max(320, Math.round(innerHeight - bh - 48)) + "px");
         /* #301 (#300 취소) 버튼 = [강의 삭제] 바로 오른쪽 8px, 아래 끝을 강의 삭제 아래 끝에 맞춤(강의 삭제가 아직 화면 밑이면 화면 아래 20px) */
         var del = wrap.querySelector('[data-act="del"]');
         if (fab && del && del.offsetWidth){ var r = del.getBoundingClientRect();

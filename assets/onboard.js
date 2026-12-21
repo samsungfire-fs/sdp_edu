@@ -86,6 +86,9 @@
     }).join("");
   }
   var CI = "assets/ob-ci.png?v=1";
+  /* #465 경로 상자 · 안내 상자 색 5가지(blue · green · orange · pink · gray) — 저장된 색이 없으면 경로 = 파랑, 안내 = 회색 */
+  var BOXC = { blue: 1, green: 1, orange: 1, pink: 1, gray: 1 };
+  function boxC(b, def) { return BOXC[b && b.color] ? b.color : def; }
   function blockHtml(b) {
     var al = b.al === "c" ? " ob-al-c" : b.al === "r" ? " ob-al-r" : "";
     switch (b.t) {
@@ -93,8 +96,8 @@
       case "ul": return '<ul class="ob-ul">' + clean(b.html) + '</ul>';
       case "ol": return '<ol class="ob-ol"' + (b.start > 1 ? ' start="' + (+b.start) + '"' : '') + '>' + clean(b.html) + '</ol>';
       case "tbl": return '<table class="ob-tbl">' + clean(b.html) + '</table>';
-      case "call": return '<div class="ob-call"><span class="ci">' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/>', 18, 2.2) + '</span><div>' + (b.title ? '<b class="ct">' + esc(b.title) + '</b>' : '') + clean(b.html) + '</div></div>';
-      case "path": return '<div class="ob-path"><span class="pi">' + svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16 9.5"/>', 18, 2.4) + '</span><div class="ob-pst">' + (b.steps || []).map(function (t) { return '<span class="ob-ps">' + esc(t) + '</span>'; }).join('<span class="gt">' + svg('<path d="M9 5.5l6.5 6.5L9 18.5"/>', 16, 3) + '<i>›</i></span>') + '</div></div>';   /* #384 ② 단계 칸 + 꺾쇠 */
+      case "call": return '<div class="ob-call bc-' + boxC(b, "gray") + '"><span class="ci">' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/>', 18, 2.2) + '</span><div>' + (b.title ? '<b class="ct">' + esc(b.title) + '</b>' : '') + clean(b.html) + '</div></div>';
+      case "path": return '<div class="ob-path bc-' + boxC(b, "blue") + '"><span class="pi">' + svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16 9.5"/>', 18, 2.4) + '</span><div class="ob-pst">' + (b.steps || []).map(function (t) { return '<span class="ob-ps">' + esc(t) + '</span>'; }).join('<span class="gt">' + svg('<path d="M9 5.5l6.5 6.5L9 18.5"/>', 16, 3) + '<i>›</i></span>') + '</div></div>';   /* #384 ② 단계 칸 + 꺾쇠 */
       case "hr": return '<hr class="ob-hr">';
       default: return '<p class="ob-p' + al + '">' + clean(b.html) + '</p>';
     }
@@ -119,10 +122,21 @@
   /* ---------- ④ 사진: 쪽에 떠 있는 층. 저장한 사진은 사이트 열쇠로 잠근 파일(data/ob-img/<id>.json · 12-08 결정 — 긴 변 1,600 · WebP)로 저장소에.
      보는 곳에서 받아 열어 blob 주소로(IMGURL에 기억) · 저장 전 사진은 src(data: 주소)를 그대로 ---------- */
   var IMGURL = {}, IMGP = {};
+  /* #462 사진 자르기(원본은 그대로, 범위 = 원본에 대한 비율 x · y · w · h) · 사진 제목(사진 아래 10 · 가운데 · 최대 2줄 · 40자) */
+  function cropOf(m) { var c = m && m.crop; return c && c.w > 0 && c.h > 0 && (c.w < .999 || c.h < .999 || c.x > .001 || c.y > .001) ? c : null; }
+  function capOf(m) { return String((m && m.cap) || "").replace(/\s+/g, " ").trim().slice(0, 40); }
+  var CAPG = 10, CAPLH = 21;
+  function capH(m) {   /* 글이 사진을 피할 때 제목까지 한 덩어리로 — 줄 수는 글 폭으로 어림(1 · 2줄) */
+    var t = capOf(m); if (!t) return 0;
+    var cx = capH.cx || (capH.cx = d.createElement("canvas").getContext("2d")); cx.font = "14px RoundWind, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+    return CAPG + (cx.measureText(t).width > (+m.w || 100) - 4 ? 2 : 1) * CAPLH;
+  }
   function imgHtml(m) {
-    var u = m.src || IMGURL[m.id] || "";
-    return '<div class="ob-img' + (m.wrap === "over" ? ' over' : '') + (m.rd ? ' rd' : '') + '" data-img="' + esc(m.id || "") + '" style="left:' + (+m.x || 0) + 'px;top:' + (+m.y || 0) + 'px;width:' + (+m.w || 100) + 'px;height:' + (+m.h || 100) + 'px;z-index:' + (2 + (m.z || 0)) + '">' +
-      (u || m.f ? '<img' + (u ? ' src="' + esc(u) + '"' : '') + (m.f ? ' data-obf="' + esc(m.f) + '"' : '') + ' alt="" draggable="false">' : '') + '</div>';
+    var u = m.src || IMGURL[m.id] || "", c = cropOf(m), cap = capOf(m);
+    var ist = c ? ' style="position:absolute;max-width:none;object-fit:fill;width:' + (100 / c.w) + '%;height:' + (100 / c.h) + '%;left:' + (-c.x / c.w * 100) + '%;top:' + (-c.y / c.h * 100) + '%" data-crop="' + [c.x, c.y, c.w, c.h].join(",") + '"' : '';
+    return '<div class="ob-img' + (m.wrap === "over" ? ' over' : '') + (m.rd ? ' rd' : '') + (c ? ' crop' : '') + '" data-img="' + esc(m.id || "") + '" style="left:' + (+m.x || 0) + 'px;top:' + (+m.y || 0) + 'px;width:' + (+m.w || 100) + 'px;height:' + (+m.h || 100) + 'px;z-index:' + (2 + (m.z || 0)) + '">' +
+      (u || m.f ? '<img' + (u ? ' src="' + esc(u) + '"' : '') + (m.f ? ' data-obf="' + esc(m.f) + '"' : '') + ' alt="' + esc(cap) + '" draggable="false"' + ist + '>' : '') + '</div>' +
+      (cap ? '<div class="ob-cap" data-cap="' + esc(m.id || "") + '" style="left:' + (+m.x || 0) + 'px;top:' + ((+m.y || 0) + (+m.h || 100) + CAPG) + 'px;width:' + (+m.w || 100) + 'px;z-index:' + (2 + (m.z || 0)) + '">' + esc(cap) + '</div>' : '');
   }
   function b64e(u) { var s = "", i; for (i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
   function b64d(t) { var s = atob(String(t || "")), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
@@ -177,7 +191,7 @@
     var pin = flow.parentNode, fTop = (pin ? pin.offsetTop : MG) + flow.offsetTop, L = MG, R = PW - MG, CW = R - L;
     var lanes = { left: [], right: [] };
     imgs.forEach(function (m) {
-      var x = +m.x || 0, y = +m.y || 0, wd = +m.w || 0, ht = +m.h || 0;
+      var x = +m.x || 0, y = +m.y || 0, wd = +m.w || 0, ht = (+m.h || 0) + capH(m);   /* #462 제목까지 */
       var top = y - GAP / 2 - fTop, bot = y + ht + GAP - fTop; if (bot <= 0) return;
       top = Math.max(0, top);
       var leftRoom = x - GAP - L, rightRoom = R - (x + wd + GAP);
@@ -349,8 +363,9 @@
       if (out(r, clipOf(e.parentElement))) return;
       var inImg = !!e.closest(".ob-img");
       if (e.tagName.toLowerCase() === "svg") { svgs.push({ e: e, r: r, color: cs.color }); return; }
+      var cr = null; if (e.tagName === "IMG" && inImg && e.getAttribute("data-crop")) { cr = e.getAttribute("data-crop").split(",").map(Number); r = e.closest(".ob-img").getBoundingClientRect(); }   /* #462 자른 사진 = 사진 칸 자리에 자른 부분만 */
       (inImg ? boxesB : boxesA).push({ e: e, r: r, cs: cs });
-      if (e.tagName === "IMG") imgs.push({ e: e, r: r, photo: inImg });
+      if (e.tagName === "IMG") imgs.push({ e: e, r: r, photo: inImg, crop: cr });
     });
     /* 1) 그림 · 아이콘을 먼저 PDF에 넣어 둠(비동기) */
     var jobs = [], band = pg.querySelector(".cvw"), bandR = band && band.getBoundingClientRect();
@@ -377,7 +392,13 @@
         m.key = "f" + src; if (!cache[m.key]) cache[m.key] = bytes(src).then(function (b) { return pdf.embedPng(b); });
         jobs.push(cache[m.key]); return;
       }
-      m.key = "p" + src + "|" + Math.round(m.r.width) + "x" + Math.round(m.r.height);
+      m.key = "p" + src + "|" + Math.round(m.r.width) + "x" + Math.round(m.r.height) + (m.crop ? "|c" + m.crop.join(",") : "");
+      if (m.crop && !cache[m.key]) cache[m.key] = (im.decode ? im.decode() : Promise.resolve()).then(function () {   /* #462 자른 부분만 원래 해상도로(긴 변 최대 2400) */
+        var nw = im.naturalWidth, nh = im.naturalHeight, sx = m.crop[0] * nw, sy = m.crop[1] * nh, sw = m.crop[2] * nw, sh = m.crop[3] * nh, sc = Math.min(1, 2400 / Math.max(sw, sh));
+        var cv = d.createElement("canvas"); cv.width = Math.max(1, Math.round(sw * sc)); cv.height = Math.max(1, Math.round(sh * sc));
+        var x = cv.getContext("2d"); x.fillStyle = "#FFFFFF"; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(im, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+        return canvasBytes(cv, "image/jpeg", 0.9);
+      }).then(function (b) { return pdf.embedJpg(b); });
       if (!cache[m.key]) cache[m.key] = (im.decode ? im.decode() : Promise.resolve()).then(function () {   /* 사진: 칸에 맞춰 가운데 자르기(object-fit:cover), 2배 크기 JPEG */
         var nw = im.naturalWidth, nh = im.naturalHeight, bw = m.r.width, bh = m.r.height, sc = Math.max(bw / nw, bh / nh), sw = bw / sc, sh = bh / sc;
         var cw = Math.min(Math.round(bw * 2), Math.round(sw)), ch = Math.round(cw * bh / bw), cv = d.createElement("canvas"); cv.width = Math.max(1, cw); cv.height = Math.max(1, ch);
@@ -542,7 +563,7 @@
       });
     });
   }
-  w.OBP = { pubNo: pubNo, owners: owners, ownerHtml: ownerHtml, imgHtml: imgHtml, imgLock: imgLock, fillImgs: fillImgs, IMGURL: IMGURL, pageHtml: pageHtml, wrap: wrap, blockHtml: blockHtml, clean: clean, docNo: docNo, icon: gIcon, ICON: ICON, svg: svg, esc: esc, day: day, toc: toc, markers: markers, pdfPrep: pdfPrep, makePdf: makePdf, PW: PW, PH: PH, MG: MG };
+  w.OBP = { cropOf: cropOf, capOf: capOf, capH: capH, pubNo: pubNo, owners: owners, ownerHtml: ownerHtml, imgHtml: imgHtml, imgLock: imgLock, fillImgs: fillImgs, IMGURL: IMGURL, pageHtml: pageHtml, wrap: wrap, blockHtml: blockHtml, clean: clean, docNo: docNo, icon: gIcon, ICON: ICON, svg: svg, esc: esc, day: day, toc: toc, markers: markers, pdfPrep: pdfPrep, makePdf: makePdf, PW: PW, PH: PH, MG: MG };
 
   /* ---------- 자료실 보기 ---------- */
   var H = null;   /* index.html이 넘겨줌: root · isAdm · getJson · open(wrap) · toast · reduce · menuUrl */

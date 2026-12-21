@@ -702,6 +702,27 @@
       '<span class="oa-tic">' + svg(IC.team, 20, 2.2) + '</span><span class="nm">' + esc(t.name) + '</span><span class="ct">' + (all.length ? '세부 업무 ' + (q ? docs.length + ' / ' : '') + all.length + '개' : '아직 업무 없음') + '</span><span class="cv">' + svg(IC.cv, 20, 2.4) + '</span></button>' +
       (isOpen ? '<div class="oa-tb">' + rows + '</div>' : '') + '</div>' };
   }
+  /* #467 관리자 [온보딩북] 처음 들어올 때(보드 OB-Admin-Enter) — 곡선 (.16,1,.3,1) · 약 1.3초. 움직이는 것에는 흐림을 쓰지 않음(사용자 규칙 — 제목은 투명 · 위치만).
+     목록이 늦게 한 번 더 그려지면(담당자 · 사번 명단을 받은 뒤) 그때까지 흐른 시간만큼 앞당겨 이어서 재생 — 끊기지 않게 */
+  function enterAnim(el) {
+    if (!V || !V.animate || (H && H.reduce) || (w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches)) { ST.enter = false; return; }
+    var EZ = "cubic-bezier(.16,1,.3,1)", vh = innerHeight, k = 0;
+    /* 화면 안에 있는지 먼저 다 재 두고(레이아웃 한 번) 그다음 움직임을 붙임 */
+    var cards = Array.prototype.filter.call(V.querySelectorAll(".oa-teams > .ob-team, .oa-teams > .oa-oth, .oa-teams > .oa-empty, .oa-rules"), function (c) { return c.getBoundingClientRect().top <= vh; });
+    var rows = Array.prototype.filter.call(V.querySelectorAll(".ob-team .ob-th, .ob-team .ob-grow, .ob-team .ob-trow, .ob-team .ob-add"), function (row) { var r = row.getBoundingClientRect(); return r.height && r.top <= vh && r.bottom >= 0; });
+    function go(e, kf, dur, delay) { if (!e || !e.animate) return; e.animate(kf, { duration: dur, delay: delay - el, easing: EZ, fill: "backwards" }); }
+    var hd = V.querySelector(".oa-hd");
+    go(hd, [{ transform: "translateY(18px) scale(.985)", opacity: 0 }, { transform: "none", opacity: 1 }], 720, 0);
+    [V.querySelector(".oa-tt h1"), V.querySelector(".oa-tt .ob-chip"), V.querySelector(".oa-scope")].forEach(function (e, i) { go(e, [{ transform: "translateY(10px)", opacity: 0 }, { transform: "none", opacity: 1 }], 620, [120, 200, 260][i]); });
+    Array.prototype.forEach.call(V.querySelectorAll(".htile"), function (t, i) {
+      var dl = 280 + i * 70; go(t, [{ transform: "translateY(20px) scale(.94)", opacity: 0 }, { transform: "none", opacity: 1 }], 660, dl);
+      var b = t.querySelector("b"); if (b) { go(b, [{ transform: "translateY(.55em)", opacity: 0 }, { transform: "none", opacity: 1 }], 700, dl + 120); }
+      if (t.classList.contains("on") && el < 1700) { var sh = d.createElement("i"); sh.className = "htile-sh"; t.appendChild(sh); sh.animate([{ transform: "translateX(-120%)" }, { transform: "translateX(120%)" }], { duration: 900, delay: 800 - el, easing: "cubic-bezier(.65,0,.35,1)", fill: "both" }).onfinish = function () { sh.remove(); }; }
+    });
+    go(V.querySelector(".oa-tools"), [{ transform: "translateY(12px)", opacity: 0 }, { transform: "none", opacity: 1 }], 600, 460);
+    cards.forEach(function (c, i) { go(c, [{ transform: "translateY(18px)", opacity: 0 }, { transform: "none", opacity: 1 }], 700, 540 + i * 90); });
+    rows.forEach(function (row) { go(row, [{ transform: "translateX(-10px)", opacity: 0 }, { transform: "none", opacity: 1 }], 460, 640 + 28 * k++); });
+  }
   function draw() {
     if (!V || !M) return;
     ST.none = false; ST.noOrg = false;
@@ -770,6 +791,7 @@
       '<div class="oa-teams">' + body + '</div>' +
       (ST.ro ? '<p class="oa-note">' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', 16, 2.3) + '<span>저장소에 연결되지 않아 보기만 할 수 있어요. 설정에서 연결을 확인해 주세요.</span></p>' : '') + '</div>';
     if (focusQ) { var qi = d.getElementById("oaQ"); if (qi) { qi.focus(); try { qi.setSelectionRange(selS, selS); } catch (e) {} } }
+    if (ST.enter) { var nowE = performance.now(); if (!ST.enterAt) ST.enterAt = nowE; var elE = nowE - ST.enterAt; if (elE < 1400) enterAnim(elE); else ST.enter = false; }
     ST.drop = "";
     if (ST.flash) { var nr = V.querySelector(".oa-new"); if (nr && nr.scrollIntoView) nr.scrollIntoView({ block: "center", behavior: H.reduce ? "auto" : "smooth" }); ST.flash = ""; }
     if (w.OBTour) w.OBTour.setAgain(function () { if (w.OBEdit && w.OBEdit.isOpen() && w.OBEdit.tour) return w.OBEdit.tour(); if (V && !V.hidden) listTour(true); });
@@ -837,7 +859,7 @@
   function edLoad() {
     if (w.OBEdit) return Promise.resolve();
     return EDL || (EDL = new Promise(function (ok, no) {
-      ["assets/onboard.css?v=20261221b", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
+      ["assets/onboard.css?v=20261221c", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
       var sc = d.createElement("script"); sc.src = "assets/ob-edit.js?v=" + SELF_V; sc.onload = ok; sc.onerror = function () { EDL = null; no(new Error("load")); }; d.head.appendChild(sc);
     }));
   }
@@ -919,6 +941,7 @@
       H = hooks; V = view;
       if (!bound) { bound = true; d.addEventListener("click", onClick); d.addEventListener("input", onInput); }
       if (w.OBEdit && w.OBEdit.isOpen() && V.querySelector("#obEd")) return;   /* 편집 중에 다른 메뉴에 갔다 오면 편집 화면 그대로 */
+      ST.enter = true; ST.enterAt = 0;   /* #467 처음 들어올 때 움직임(다른 메뉴 → 온보딩북 · 새로고침 · 주소로 열기) */
       if (!M) V.innerHTML = '<div class="oa-wait">온보딩북 불러오는 중…</div>';
       (M ? refresh() : load()).then(function () { if (canDraw() || V.querySelector(".oa-wait:not(.ed)")) draw(); rtStart(); verWatch(); Promise.all([people().catch(function () {}), roster()]).then(function () { PART = {}; if (canDraw()) draw(); }); }, function (e) {
         V.innerHTML = '<div class="oa-wait">' + (e && e.message === "nokey" ? "사이트 열쇠가 없어서 온보딩북을 열 수 없어요. 사번으로 다시 로그인해 주세요." : "온보딩북을 불러오지 못했어요. 새로고침해 주세요.") + '</div>';

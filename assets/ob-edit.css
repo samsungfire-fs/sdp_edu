@@ -992,3 +992,64 @@ body .oe-tedit{font-weight:800 !important}
 .oe-acl .oe-tsv{justify-self:end;min-height:0;height:36px;padding:0 14px;border-radius:9px;background:var(--k-ac,#4F5BFF);color:#FFFFFF;font-size:13.5px;justify-content:center}
 .oe-acl .oe-tsv:hover{background:var(--k-acp,#0030B4)}
 .oe-acl .ft,.oe-acl .hint{margin-top:4px;padding:10px 12px 4px;font-size:12.5px;line-height:1.4;color:var(--k-t3);box-shadow:inset 0 1px 0 var(--k-ln)}
+
+/* #465 상자 색 고르기 — 상자 안 커서: 옅은 파란 선(1.5px · 3px 띄움) + 오른쪽 위 [● 색] 알약 · 목록(폭 168) · 쓰기 도구 '상자 색' 줄 */
+.oe-flow .ob-call.oe-bxon,.oe-flow .ob-path.oe-bxon{outline:1.5px solid rgba(79,91,255,.45);outline-offset:3px}
+.bcd{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none;background:linear-gradient(135deg,var(--bxi),var(--bxt));box-shadow:inset 0 0 0 1px rgba(18,18,26,.08)}
+.oe-bcp{position:fixed;z-index:60;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px 0 9px;border:0;border-radius:999px;background:#FFFFFF;color:#12121A;font:inherit;font-size:13px;font-weight:800 !important;box-shadow:0 0 0 1px rgba(18,18,26,.08),0 6px 16px -8px rgba(18,18,26,.35);cursor:pointer}
+.oe-bcp[hidden],.oe-bcm[hidden],.oe-bcg[hidden]{display:none !important}
+[data-theme="dark"] .oe-bcp{background:#1E1E28;color:#EEEEF4;box-shadow:0 0 0 1px #343442,0 6px 16px -8px rgba(0,0,0,.7)}
+.oe-bcm{position:fixed;z-index:61;width:168px;padding:6px;border-radius:14px;background:#FFFFFF;box-shadow:0 0 0 1px rgba(18,18,26,.08),0 18px 40px -16px rgba(18,18,26,.4);display:flex;flex-direction:column;gap:2px}
+[data-theme="dark"] .oe-bcm{background:#15151D;box-shadow:0 0 0 1px #343442,0 18px 40px -16px rgba(0,0,0,.8)}
+.oe-bcm button{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer;text-align:left}
+.oe-bcm button .bcd{width:18px;height:18px}
+.oe-bcm button .t{flex:1}
+.oe-bcm button .ck{display:none;color:#4F5BFF}
+.oe-bcm button[aria-checked="true"] .ck{display:inline-flex}
+@media (hover:hover) and (pointer:fine){ .oe-bcm button:hover{background:#F1F1F8} [data-theme="dark"] .oe-bcm button:hover{background:#272732} }
+.oe-bcg{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.oe-bcg .oe-bclb{font-size:12.5px;font-weight:800;color:var(--t3,#9494A8)}
+.oe-bcs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.oe-bcb{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0;border:0;background:transparent;color:var(--t2,#5C5C70);font:inherit;font-size:12px;cursor:pointer;border-radius:10px}
+.oe-bcb .bcd{position:relative;width:34px;height:34px}
+.oe-bcb.on{color:var(--t1,#12121A);font-weight:800 !important}
+.oe-bcb.on .bcd{box-shadow:0 0 0 2px var(--bg,#FFFFFF),0 0 0 4px #4F5BFF}
+.oe-bcb.on .bcd::after{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4L18 8'/%3E%3C/svg%3E") center/18px no-repeat}
+
+/* #462 편집 화면: 사진 제목 칸 · 자리 표시 · 자르는 화면 */
+#oePgs .ob-cap{cursor:text;border-radius:4px}
+#oePgs .ob-cap.ph{color:#B4B4C4 !important}
+#oePgs .ob-cap.ph:empty::before{content:attr(data-ph)}
+#oePgs .ob-cap.ed{outline:1.5px solid rgba(79,91,255,.5);outline-offset:2px;-webkit-line-clamp:unset;max-height:none;display:block;background:rgba(255,255,255,.6)}
+@media (hover:hover) and (pointer:fine){ #oePgs .ob-cap:not(.ed):hover{background:rgba(79,91,255,.06)} }
+.oe-rplb.oe-two{display:flex;gap:6px}
+.oe-capin{width:100%;height:36px;font-size:14px}
+.oe-crui{position:fixed;inset:0;z-index:80}
+.oe-crbk{position:absolute;inset:0;cursor:default}
+.oe-crim{position:absolute;overflow:hidden;touch-action:none}
+.oe-crim > img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;user-select:none;pointer-events:none}
+.oe-crs{position:absolute;box-shadow:0 0 0 2px #FFFFFF,0 0 0 9999px rgba(18,18,26,.56);cursor:move}
+.oe-crs .g{position:absolute;background:rgba(255,255,255,.55);opacity:0;transition:opacity .15s}
+.oe-crui.drag .oe-crs .g{opacity:1}
+.oe-crs .g1,.oe-crs .g2{top:0;bottom:0;width:1px} .oe-crs .g1{left:33.333%} .oe-crs .g2{left:66.666%}
+.oe-crs .g3,.oe-crs .g4{left:0;right:0;height:1px} .oe-crs .g3{top:33.333%} .oe-crs .g4{top:66.666%}
+.oe-crh{position:absolute;z-index:2}
+.oe-crh.c{width:18px;height:18px;border:4px solid #FFFFFF}
+.oe-crh.nw{left:-4px;top:-4px;border-right:0;border-bottom:0;cursor:nwse-resize}
+.oe-crh.ne{right:-4px;top:-4px;border-left:0;border-bottom:0;cursor:nesw-resize}
+.oe-crh.sw{left:-4px;bottom:-4px;border-right:0;border-top:0;cursor:nesw-resize}
+.oe-crh.se{right:-4px;bottom:-4px;border-left:0;border-top:0;cursor:nwse-resize}
+.oe-crh.ed{background:#FFFFFF;border-radius:2px}
+.oe-crh.ed.n,.oe-crh.ed.s{left:50%;width:24px;height:4px;margin-left:-12px}
+.oe-crh.ed.n{top:-3px;cursor:ns-resize} .oe-crh.ed.s{bottom:-3px;cursor:ns-resize}
+.oe-crh.ed.w,.oe-crh.ed.e{top:50%;width:4px;height:24px;margin-top:-12px}
+.oe-crh.ed.w{left:-3px;cursor:ew-resize} .oe-crh.ed.e{right:-3px;cursor:ew-resize}
+.oe-crbar{position:fixed;transform:translate(-50%,0);display:flex;align-items:center;gap:4px;padding:6px;border-radius:14px;background:#FFFFFF;color:#12121A;box-shadow:0 0 0 1px rgba(18,18,26,.08),0 18px 40px -14px rgba(18,18,26,.45);white-space:nowrap}
+[data-theme="dark"] .oe-crbar{background:#15151D;color:#EEEEF4;box-shadow:0 0 0 1px #343442,0 18px 40px -14px rgba(0,0,0,.8)}
+.oe-crbar button{height:34px;padding:0 11px;border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;font-size:13.5px;font-weight:800 !important;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+@media (hover:hover) and (pointer:fine){ .oe-crbar button:hover{background:#F1F1F8} [data-theme="dark"] .oe-crbar button:hover{background:#272732} }
+.oe-crbar button[aria-pressed="true"]{background:var(--acs,#EEEFFF);color:var(--act,#3F49E6)}
+[data-theme="dark"] .oe-crbar button[aria-pressed="true"]{background:rgba(102,112,255,.18);color:#A3A9FF}
+.oe-crbar button.ok{background:linear-gradient(135deg,#4F5BFF,#8A5CFF);color:#FFFFFF;padding:0 14px}
+.oe-crbar .sep{width:1px;height:20px;background:#DADAE6;margin:0 4px}
+[data-theme="dark"] .oe-crbar .sep{background:#343442}

@@ -38,12 +38,16 @@
       case "ul": return '<ul class="ob-ul">' + (cl(b.html) || '<li><br></li>') + '</ul>';
       case "ol": return '<ol class="ob-ol"' + (b.start > 1 ? ' start="' + (+b.start) + '"' : '') + '>' + (cl(b.html) || '<li><br></li>') + '</ol>';
       case "tbl": return '<table class="ob-tbl">' + cl(b.html) + '</table>';
-      case "call": return '<div class="ob-call"><span class="ci" contenteditable="false">' + svg(CI_CALL, 18, 2.2) + '</span><div class="oe-cb"><b class="ct" data-ph="제목(예: 물어볼 곳)">' + esc(b.title || "") + '</b><div class="oe-cx" data-ph="설명을 적어 주세요">' + (cl(b.html) || '') + '</div></div></div>';
-      case "path": return '<div class="ob-path"><span class="pi" contenteditable="false">' + svg(CI_PATH, 18, 2.4) + '</span><div class="oe-px" data-ph="메뉴 이름을 적고 > 를 치면 › 로 바뀌어요">' + (b.steps || []).map(function (t) { return '<span class="ob-ps">' + esc(t) + '</span>'; }).join(GT) + '</div></div>';
+      case "call": return '<div class="ob-call bc-' + bcOf(b, "gray") + '"><span class="ci" contenteditable="false">' + svg(CI_CALL, 18, 2.2) + '</span><div class="oe-cb"><b class="ct" data-ph="제목(예: 물어볼 곳)">' + esc(b.title || "") + '</b><div class="oe-cx" data-ph="설명을 적어 주세요">' + (cl(b.html) || '') + '</div></div></div>';
+      case "path": return '<div class="ob-path bc-' + bcOf(b, "blue") + '"><span class="pi" contenteditable="false">' + svg(CI_PATH, 18, 2.4) + '</span><div class="oe-px" data-ph="메뉴 이름을 적고 > 를 치면 › 로 바뀌어요">' + (b.steps || []).map(function (t) { return '<span class="ob-ps">' + esc(t) + '</span>'; }).join(GT) + '</div></div>';
       case "hr": return '<hr class="ob-hr" contenteditable="false">';
       default: return '<p class="ob-p' + al(b) + '">' + (cl(b.html) || '<br>') + '</p>';
     }
   }
+  /* #465 상자 색: 저장 = 블록 color(기본색이면 저장 안 함 — 경로 = blue · 안내 = gray) */
+  var BC = [["blue", "파랑"], ["green", "초록"], ["orange", "주황"], ["pink", "분홍"], ["gray", "회색"]];
+  function bcOf(b, def) { return BC.some(function (x) { return x[0] === (b && b.color); }) ? b.color : def; }
+  function bcIn(el) { var m = /(?:^|\s)bc-(blue|green|orange|pink|gray)(?:\s|$)/.exec(el.className || ""); return m ? m[1] : ""; }
   function alOf(el) { return el.classList.contains("ob-al-c") ? "c" : el.classList.contains("ob-al-r") ? "r" : ""; }
   function inner(el) { var h = w.OBP.clean(toClass(el).innerHTML).replace(/^(\s|<br>)+$/, "").replace(/<br>$/, ""); return h; }
   function parseFlow(flow) {
@@ -55,8 +59,8 @@
       else if (t === "UL" || t === "OL") { b = { t: t === "UL" ? "ul" : "ol", html: w.OBP.clean(toClass(c).innerHTML) }; if (t === "OL" && +c.getAttribute("start") > 1) b.start = +c.getAttribute("start"); }
       else if (t === "TABLE") b = { t: "tbl", html: w.OBP.clean(toClass(c).innerHTML) };
       else if (t === "HR") b = { t: "hr" };
-      else if (c.classList.contains("ob-call")) { var ct = c.querySelector(".ct"), cx = c.querySelector(".oe-cx"); b = { t: "call", title: ct ? ct.textContent.trim() : "", html: cx ? inner(cx) : "" }; }
-      else if (c.classList.contains("ob-path")) { var px = c.querySelector(".oe-px"); b = { t: "path", steps: (px ? px.textContent : "").split("›").map(function (s) { return s.trim(); }).filter(Boolean) }; }
+      else if (c.classList.contains("ob-call")) { var ct = c.querySelector(".ct"), cx = c.querySelector(".oe-cx"); b = { t: "call", title: ct ? ct.textContent.trim() : "", html: cx ? inner(cx) : "" }; var bc1 = bcIn(c); if (bc1 && bc1 !== "gray") b.color = bc1; }
+      else if (c.classList.contains("ob-path")) { var px = c.querySelector(".oe-px"); b = { t: "path", steps: (px ? px.textContent : "").split("›").map(function (s) { return s.trim(); }).filter(Boolean) }; var bc2 = bcIn(c); if (bc2 && bc2 !== "blue") b.color = bc2; }
       else b = { t: "p", html: inner(c) };
       var a = (b.t === "p" || b.t === "h") ? alOf(c) : ""; if (a) b.al = a;
       if (b.t === "h" && !b.html) return;   /* 빈 제목 자리는 저장하지 않음 */
@@ -234,7 +238,8 @@
       '<div class="g4">' + tile("b", "굵게", '<b class="gl">가</b>', "굵게 (" + KM + "B)") + tile("u", "밑줄", '<u class="gl">가</u>', "밑줄 (" + KM + "U)") +
       tile("fc", "글자 색", '<span class="gl fcg">가<i class="fcb c-' + fcBar + '" id="oeFcBar"></i></span>', "글자 색") + tile("hl", "형광펜", '<span class="gl hlg">가</span>', "형광펜") + '</div></div>' +
       '<div class="oe-sg"><span class="lb">문단</span><div class="g3">' + tile("al", "왼쪽", svg(IC.al, 20, 2.2), "왼쪽 맞춤") + tile("ac", "가운데", svg(IC.ac, 20, 2.2), "가운데 맞춤") + tile("ar", "오른쪽", svg(IC.ar, 20, 2.2), "오른쪽 맞춤") +
-      tile("ul", "• 목록", svg(IC.ul, 20, 2.2), "• 목록 (- 다음 한 칸)") + tile("ol", "1. 목록", svg(IC.ol, 20, 2.2), "1. 목록 (1. 다음 한 칸)") + tile("ind", "들여쓰기", svg(IND, 20, 2.2), "들여쓰기 (Tab · 목록 안에서)") + '</div></div>' +
+      tile("ul", "• 목록", svg(IC.ul, 20, 2.2), "• 목록 (- 다음 한 칸)") + tile("ol", "1. 목록", svg(IC.ol, 20, 2.2), "1. 목록 (1. 다음 한 칸)") + tile("ind", "들여쓰기", svg(IND, 20, 2.2), "들여쓰기 (Tab · 목록 안에서)") + '</div>' +
+        '<div class="oe-bcg" id="oeBcg" hidden><span class="oe-bclb">상자 색</span><div class="oe-bcs" role="group" aria-label="상자 색">' + BC.map(function (x) { return '<button type="button" class="oe-bcb" data-bc="' + x[0] + '" aria-pressed="false" title="' + x[1] + '"><i class="bcd bc-' + x[0] + '" aria-hidden="true"></i><span>' + x[1] + '</span></button>'; }).join("") + '</div></div></div>' +   /* #465 (나) 커서가 상자 안에 있을 때만 */
       '<div class="oe-sg"><span class="lb">넣기</span><div class="g3">' + tile("img", "사진", svg(IC.img, 20, 2.2), "사진 (끌어다 놓아도 돼요)") + tile("tbl", "표", svg(IC.tbl, 20, 2.2), "표") + tile("call", "안내 상자", svg(IC.call, 20, 2.2), "안내 상자") +
       tile("path", "경로 상자", svg(IC.path, 20, 2.2), "경로 상자") + tile("hr", "구분선", svg(IC.hr, 20, 2.2), "구분선") + tile("link", "링크", svg(IC.link, 20, 2.2), "링크 (" + KM + "K)") + '</div>' +
       '<button type="button" class="oe-sb full" data-cmd="page" title="쪽 추가">' + svg(IC.plus, 16, 2.6) + '<span>쪽 추가</span></button></div>' +
@@ -279,6 +284,8 @@
       '<aside class="oe-rp" id="oeRp">' + saveCard(empty) + toolsCard() + '</aside></div>' +   /* #363 ① 새 세부 업무 설명 카드 없앰 → 가이드 */
       '<div class="oe-pop" id="oePop" hidden></div><div class="oe-ttools" id="oeTT" hidden></div><div class="oe-ttools oe-imt" id="oeIT" hidden></div>' +
       '<div class="oe-mt" id="oeMt" role="toolbar" aria-label="고른 글 도구" hidden></div>' +
+      '<button type="button" class="oe-bcp" id="oeBcp" aria-haspopup="menu" aria-expanded="false" aria-label="상자 색 고르기" hidden><i class="bcd" aria-hidden="true"></i>색</button>' +
+      '<div class="oe-bcm" id="oeBcm" role="menu" aria-label="상자 색" hidden>' + BC.map(function (x) { return '<button type="button" role="menuitemradio" aria-checked="false" data-bc="' + x[0] + '"><i class="bcd bc-' + x[0] + '" aria-hidden="true"></i><span class="t">' + x[1] + '</span><span class="ck" aria-hidden="true">' + svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 16, 2.8) + '</span></button>'; }).join("") + '</div>' +   /* #465 (가) */
       '<div class="oe-bs" id="oeBs" hidden><button type="button" class="oe-bh" data-oe="bsdrag" aria-label="끌어서 옮기기" title="끌어서 옮기기">' + svg('<circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/>', 16, 2.4) + '</button><button type="button" class="oe-bx2" data-oe="bsdel" aria-label="지우기 (Del)" title="지우기 (Del)">' + svg(IC.x, 13, 2.8) + '</button></div><div class="oe-bl" id="oeBl" hidden></div></div>';
   }
   function keysDlg() {
@@ -1113,9 +1120,9 @@
   /* 그 쪽 사진 층만 다시 그리고 글이 사진을 피하게(wrap) → 넘친 글은 다음 쪽으로 */
   function imgsChanged(pi, structural) {
     var pg = pageOf(pi); if (!pg) return;
-    Array.prototype.slice.call(pg.querySelectorAll(":scope > .ob-img")).forEach(function (n) { n.remove(); });
+    Array.prototype.slice.call(pg.querySelectorAll(":scope > .ob-img, :scope > .ob-cap")).forEach(function (n) { n.remove(); });
     var foot = pg.querySelector(".ob-pfoot"), tmp = d.createElement("div");
-    pgImgs(pi).slice().sort(function (a, b) { return (a.z || 0) - (b.z || 0); }).forEach(function (m) { tmp.innerHTML = w.OBP.imgHtml(m); pg.insertBefore(tmp.firstChild, foot); });
+    pgImgs(pi).slice().sort(function (a, b) { return (a.z || 0) - (b.z || 0); }).forEach(function (m) { tmp.innerHTML = w.OBP.imgHtml(m); while (tmp.firstChild) pg.insertBefore(tmp.firstChild, foot); });   /* #462 사진 + 제목 */
     fillEd(pg);
     w.OBP.wrap(pg, E.doc.pages[pi]);
     imgPaint(); changed(!!structural); if (!structural) { clearTimeout(rfT); reflow(); }
@@ -1138,18 +1145,26 @@
     var bx = d.createElement("button"); bx.type = "button"; bx.className = "oe-ih oe-bx"; bx.dataset.im = "del"; bx.setAttribute("aria-label", "사진 삭제"); bx.title = "사진 삭제 (Del)"; bx.innerHTML = svg(IC.x, 14, 2.8); b.appendChild(bx);
     if (it) it.hidden = true;
     var rp = d.getElementById("oeRp"); if (!rp) return;
-    var html = '<div class="oe-cardh">' + svg(IC.img, 17, 2.3) + '사진 서식</div>' + '<button type="button" class="oe-pt full oe-rplb" data-im="rpl">' + svg(IC.img, 15, 2.3) + '사진 바꾸기</button>' +
+    var html = '<div class="oe-cardh">' + svg(IC.img, 17, 2.3) + '사진 서식</div>' + '<div class="oe-two oe-rplb"><button type="button" class="oe-pt" data-im="rpl">' + svg(IC.img, 15, 2.3) + '사진 바꾸기</button><button type="button" class="oe-pt" data-im="crop">' + svg(CROP_IC, 15, 2.3) + '자르기</button></div>' +   /* #462 ⑤ */
+      '<div class="oe-prow"><label for="oeCap">제목</label><input class="k-in oe-capin" id="oeCap" maxlength="40" placeholder="사진 제목" autocomplete="off" value="' + esc(w.OBP.capOf(m)) + '" aria-label="사진 제목"></div>' +
       '<div class="oe-prow"><label>크기</label><div class="oe-wh"><input class="k-in" id="oeIw" inputmode="numeric" value="' + Math.round(m.w) + '" aria-label="너비"><span>×</span><input class="k-in" id="oeIh" inputmode="numeric" value="' + Math.round(m.h) + '" aria-label="높이">' +
       '<button type="button" class="oe-lockb" data-im="lock" aria-pressed="' + (m.free ? 'false' : 'true') + '" title="' + (m.free ? '비율 따로' : '비율 고정') + '">' + svg(m.free ? '<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 6.8-1.2"/>' : IC.lock, 16, 2.3) + '</button></div></div>' +
       '<div class="oe-prow"><label>배치</label><div class="oe-seg2"><button type="button" data-im="side" aria-pressed="' + (m.wrap !== "over") + '">글 옆에 두기</button><button type="button" data-im="over" aria-pressed="' + (m.wrap === "over") + '">글 위에 겹치기</button></div></div>' +
       '<div class="oe-prow"><label>앞뒤 순서</label><div class="oe-two"><button type="button" class="oe-pt" data-im="front">맨 앞으로</button><button type="button" class="oe-pt" data-im="back">맨 뒤로</button></div></div>' +
       '<button type="button" class="oe-pt dg full" data-im="del">' + svg(IC.bin, 15, 2.3) + '사진 삭제</button>';
     if (!card) { card = d.createElement("div"); card.className = "oe-card oe-imgc"; card.id = "oeImgC"; var tools = rp.querySelector(".oe-tools"); tools.parentNode.insertBefore(card, tools); }   /* #369 ① 저장 → 사진 서식 → 쓰기 도구 */
-    var focusId = d.activeElement && /^oeI[wh]$/.test(d.activeElement.id) ? d.activeElement.id : "";
+    var focusId = d.activeElement && /^oeI[wh]$|^oeCap$/.test(d.activeElement.id) ? d.activeElement.id : "";
     if (!focusId) { card.innerHTML = html; wireCard(card); }
-    else { var o = card.querySelector(focusId === "oeIw" ? "#oeIh" : "#oeIw"); if (o) o.value = Math.round(focusId === "oeIw" ? m.h : m.w); }
+    else if (focusId !== "oeCap") { var o = card.querySelector(focusId === "oeIw" ? "#oeIh" : "#oeIw"); if (o) o.value = Math.round(focusId === "oeIw" ? m.h : m.w); }
+    capPh(b, m);
   }
   function wireCard(card) {
+    var ci = card.querySelector("#oeCap");   /* #462 ④ 사진 제목 — 쓰는 대로 사진 아래에 · 칸을 떠나면 저장(글이 피하는 자리도 다시) */
+    if (ci) {
+      ci.addEventListener("input", function () { var m = imgOf(E.selPi, E.selId); if (!m) return; m.cap = ci.value.slice(0, 40); capLive(E.selPi, m); });
+      ci.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); ci.blur(); } });
+      ci.addEventListener("change", function () { capDone(E.selPi, E.selId); });
+    }
     ["oeIw", "oeIh"].forEach(function (id) {
       var el = card.querySelector("#" + id);
       el.addEventListener("input", function () {
@@ -1165,6 +1180,7 @@
   function imgAct(a) {
     var pi = E.selPi, m = imgOf(pi, E.selId); if (!m) return;
     if (a === "rpl") { imgPick(pi, m.id); return; }
+    if (a === "crop") { cropStart(pi, m.id); return; }
     var list = pgImgs(pi);
     if (a === "del") { list.splice(list.indexOf(m), 1); E.selId = null; imgsChanged(pi, true); A.H.toast("사진을 지웠어요"); return; }
     if (a === "front") { m.z = list.reduce(function (x, z) { return Math.max(x, z.z || 0); }, 0) + 1; }
@@ -1187,7 +1203,7 @@
     flush();
     shrink(file).then(function (r) {
       var nid = A.uid("i"), nh = Math.round(m.w * r.h / r.w); if (m.y + nh > PH) nh = Math.max(20, PH - m.y);
-      m.id = nid; m.src = r.src; m.h = nh; delete m.f; if (A.keepOrig) A.keepOrig(nid, file);   /* 새 파일 이름 — 이전 사진은 지우지 않고 버전 기록에 남음 */
+      m.id = nid; m.src = r.src; m.h = nh; delete m.f; delete m.crop;   /* #462 사진을 바꾸면 자르기 범위는 풀림 */ if (A.keepOrig) A.keepOrig(nid, file);   /* 새 파일 이름 — 이전 사진은 지우지 않고 버전 기록에 남음 */
       E.selId = nid; E.selPi = pi; imgsChanged(pi, true);
       var nb = pageOf(pi) && pageOf(pi).querySelector('.ob-img[data-img="' + nid + '"]'); mv(nb, [{ opacity: 0 }, { opacity: 1 }], 240);
       toastUndo("사진을 바꿨어요", function () { if (E) undo(); });
@@ -1216,7 +1232,7 @@
     if (!ro) imgSel(pi, id);
     var it = function (k, ic, t, cls, on) { return '<button type="button" role="menuitem" data-imm="' + k + '"' + (cls ? ' class="' + cls + '"' : '') + '><span class="ic">' + (on ? svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 15, 2.8) : ic ? svg(ic, 15, 2.3) : '') + '</span>' + t + '</button>'; };
     var h = ro ? it("copy", '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/>', '복사<kbd>' + (MAC ? '⌘C' : 'Ctrl+C') + '</kbd>') :
-      it("rpl", IC.img, "사진 바꾸기…", "ac") + it("nat", '<path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/>', "원래 크기로") + '<i class="sep"></i>' +
+      it("rpl", IC.img, "사진 바꾸기…", "ac") + it("crop", CROP_IC, "자르기") + it("cap", '<path d="M4 7h16M4 12h16M8 17h8"/>', "제목 넣기") + it("nat", '<path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/>', "원래 크기로") + '<i class="sep"></i>' +
       it("side", "", "글 옆에 두기", "", m.wrap !== "over") + it("over", "", "글 위에 겹치기", "", m.wrap === "over") + it("front", '<path d="M12 19V5M6 11l6-6 6 6"/>', "맨 앞으로") + it("back", '<path d="M12 5v14M6 13l6 6 6-6"/>', "맨 뒤로") + '<i class="sep"></i>' +
       it("copy", '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/>', '복사<kbd>' + (MAC ? '⌘C' : 'Ctrl+C') + '</kbd>') + it("del", IC.bin, '지우기<kbd>Del</kbd>', "dg");
     var mm = d.createElement("div"); mm.id = "oeIm"; mm.className = "oe-im"; mm.setAttribute("role", "menu"); mm.innerHTML = h; d.body.appendChild(mm);
@@ -1224,7 +1240,7 @@
     mm.style.left = x + "px"; mm.style.top = y + "px"; mm.style.transformOrigin = (x < cx ? "100%" : "0") + " " + (y < cy ? "100%" : "0");
     mv(mm, [{ opacity: 0, transform: "translateY(6px) scale(.96)" }, { opacity: 1, transform: "none" }], 160);
     mm.addEventListener("click", function (e) { var b = e.target.closest("[data-imm]"); if (!b) return; var k = b.dataset.imm; imClose();
-      if (k === "rpl") imgPick(pi, id); else if (k === "nat") imgNat(pi, id); else if (k === "copy") imgCopy(pi, id); else { E.selId = id; E.selPi = pi; imgAct(k); } });
+      if (k === "rpl") imgPick(pi, id); else if (k === "crop") cropStart(pi, id); else if (k === "cap") capEdit(pi, id); else if (k === "nat") imgNat(pi, id); else if (k === "copy") imgCopy(pi, id); else { E.selId = id; E.selPi = pi; imgAct(k); } });
     setTimeout(function () { d.addEventListener("mousedown", imOut, true); d.addEventListener("keydown", imKey, true); w.addEventListener("scroll", imClose, true); }, 0);
     var fb = mm.querySelector("button"); if (fb) fb.focus({ preventScroll: true });
   }
@@ -1255,6 +1271,7 @@
     if (E && E.ro) return;
     if (e.button !== 0) return;
     if (e.target.closest && e.target.closest(".oe-bx")) return;
+    if (e.target.closest && e.target.closest("#oePgs .ob-cap, .oe-crui")) return;   /* #462 제목 칸 · 자르는 화면 */
     var box = e.target.closest && e.target.closest("#oePgs .ob-img"); if (!box) { if (E.selId && !e.target.closest("#oeIT,#oeImgC,#oeTb,.oe-twb")) imgSel(null); return; }
     e.preventDefault(); e.stopPropagation();
     var pw = box.closest(".oe-pw"), pi = +pw.dataset.i, id = box.dataset.img, m = imgOf(pi, id); if (!m) return;
@@ -1278,6 +1295,7 @@
         m.x = Math.max(0, Math.min(w.OBP.PW - m.w, m.x)); m.y = Math.max(0, Math.min(PH - m.h, m.y));
       }
       var bb = imgBox(); if (bb) { bb.style.left = m.x + "px"; bb.style.top = m.y + "px"; bb.style.width = m.w + "px"; bb.style.height = m.h + "px"; }
+      var cpe = pg.querySelector('.ob-cap[data-cap="' + id + '"]'); if (cpe) { cpe.style.left = m.x + "px"; cpe.style.top = (m.y + m.h + 10) + "px"; cpe.style.width = m.w + "px"; }   /* #462 제목도 같이 */
       drawGuides(pg, gx, gy, m);
       var it = d.getElementById("oeIT"); if (it) it.hidden = true;
     }
@@ -1287,6 +1305,137 @@
       if (moved) imgsChanged(pi, true); else imgPaint();
     }
     w.addEventListener("pointermove", mv, true); w.addEventListener("pointerup", up, true); w.addEventListener("pointercancel", up, true);
+  }
+  /* ---------- #462 사진 제목 — 사진 바로 아래 10 · 가운데 · 14px 보통 굵기 · 최대 2줄 · 40자. 편집 화면에서 고른 사진에 제목이 없으면 흐린 '사진 제목' 자리 ---------- */
+  function capEl(pi, id) { var pg = pageOf(pi); return pg && pg.querySelector('.ob-cap[data-cap="' + id + '"]'); }
+  function capPh(b, m) {
+    Array.prototype.forEach.call(d.querySelectorAll("#oePgs .ob-cap.ph"), function (n) { if (n !== d.activeElement && (!m || n.dataset.cap !== m.id)) n.remove(); });
+    if (!b || !m || (E.ro && !E.ro.free) || w.OBP.capOf(m) || capEl(E.selPi, m.id)) return;
+    var c = d.createElement("div"); c.className = "ob-cap ph"; c.dataset.cap = m.id; c.style.cssText = "left:" + m.x + "px;top:" + (m.y + m.h + 10) + "px;width:" + m.w + "px;z-index:" + (2 + (m.z || 0));
+    c.setAttribute("data-ph", "사진 제목"); b.parentNode.insertBefore(c, b.nextSibling);
+  }
+  function capLive(pi, m) {   /* 쓰는 동안: 제목 칸만 바꿈(다시 그리지 않음) */
+    var c = capEl(pi, m.id), t = String(m.cap || "").slice(0, 40), b = pageOf(pi) && pageOf(pi).querySelector('.ob-img[data-img="' + m.id + '"]');
+    if (!c && b) { c = d.createElement("div"); c.className = "ob-cap"; c.dataset.cap = m.id; c.style.cssText = "left:" + m.x + "px;top:" + (m.y + m.h + 10) + "px;width:" + m.w + "px;z-index:" + (2 + (m.z || 0)); b.parentNode.insertBefore(c, b.nextSibling); }
+    if (c && c !== d.activeElement) { c.textContent = t; c.classList.toggle("ph", !t.trim()); if (!t.trim()) c.setAttribute("data-ph", "사진 제목"); }
+    var im = b && b.querySelector("img"); if (im) im.alt = t.trim();
+  }
+  function capDone(pi, id) {   /* 저장 — 비워 두고 나가면 제목 자리 없어짐 · 자동 저장 · 노란 점 · 버전 기록은 그대로 */
+    var m = imgOf(pi, id); if (!m) return; var t = String(m.cap || "").replace(/\s+/g, " ").trim().slice(0, 40);
+    if (t) m.cap = t; else delete m.cap;
+    if ((E.capWas || "") === t) { capPh(imgBox(), imgOf(E.selPi, E.selId)); return; }
+    E.capWas = t; imgsChanged(pi, true);
+  }
+  function capEdit(pi, id) {
+    var m = imgOf(pi, id); if (!m) return; if (E.selId !== id) imgSel(pi, id);
+    var c = capEl(pi, id); if (!c) { capPh(imgBox(), m); c = capEl(pi, id); } if (!c) return;
+    E.capWas = w.OBP.capOf(m);
+    try { c.contentEditable = "plaintext-only"; } catch (er) { c.contentEditable = "true"; } if (c.contentEditable !== "plaintext-only") c.contentEditable = "true";
+    c.classList.add("ed"); c.focus({ preventScroll: true });
+    var r = d.createRange(); r.selectNodeContents(c); r.collapse(false); var s = w.getSelection(); s.removeAllRanges(); s.addRange(r);
+    c.oninput = function () { var t = c.textContent.replace(/\n/g, " "); if (t.length > 40) { t = t.slice(0, 40); c.textContent = t; var r2 = d.createRange(); r2.selectNodeContents(c); r2.collapse(false); s.removeAllRanges(); s.addRange(r2); } m.cap = t; c.classList.toggle("ph", !t.trim()); var ci = d.getElementById("oeCap"); if (ci) ci.value = t; };
+    c.onblur = function () { c.onblur = c.oninput = null; c.removeAttribute("contenteditable"); c.classList.remove("ed"); capDone(pi, id); };
+  }
+  function capKey(e) {
+    var c = e.target;
+    if (e.key === "Enter") { e.preventDefault(); c.blur(); return; }
+    if (e.key === "Escape") { e.preventDefault(); var m = imgOf(E.selPi, c.dataset.cap); if (m) { if (E.capWas) m.cap = E.capWas; else delete m.cap; c.textContent = E.capWas || ""; } c.blur(); return; }
+    e.stopPropagation();   /* 제목 칸에서는 쓰기 도구 단축키 · 사진 지우기 안 먹음 */
+  }
+
+  /* ---------- #462 사진 자르기 — 그 자리에서: 원본 전체 · 남길 범위 밖 어둡게(rgba(18,18,26,.56)) · 흰 2px 선 + 모서리 L 손잡이 · 변 가운데 손잡이 · 끄는 동안 3칸 격자.
+     모서리 · 변 = 범위, 범위 안 = 사진 움직이기, Shift = 비율 고정. 아래 막대 [자유][원래 비율][1:1][4:3][16:9] | [원래대로][취소][✓ 완료] · Enter 완료 · Esc 취소.
+     원본은 지우지 않고 범위(원본에 대한 비율)만 저장 — 다시 누르면 원본 전체가 보이고 범위를 고침 ---------- */
+  var CROP_IC = '<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/>', CR = null;
+  var RATIOS = [["free", "자유"], ["orig", "원래 비율"], ["1", "1:1"], ["1.3333", "4:3"], ["1.7778", "16:9"]];
+  function cropStart(pi, id) {
+    if (!E || (E.ro && !E.ro.free)) return; imClose(); if (CR) cropEnd(false);
+    var m = imgOf(pi, id), pg = pageOf(pi), box = pg && pg.querySelector('.ob-img[data-img="' + id + '"]'), im = box && box.querySelector("img");
+    if (!m || !im || !im.naturalWidth) { A.H.toast("사진을 아직 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요"); return; }
+    imgSel(pi, id); mtHide();
+    var R = im.naturalWidth / im.naturalHeight, c = w.OBP.cropOf(m), sel, B = m.w / m.h;
+    if (c) sel = { x: c.x, y: c.y, w: c.w, h: c.h };
+    else sel = B > R ? { x: 0, y: (1 - R / B) / 2, w: 1, h: R / B } : { x: (1 - B / R) / 2, y: 0, w: B / R, h: 1 };   /* 지금 칸에 보이던 부분(가운데 채우기) */
+    var fw = m.w / sel.w, fh = fw / R;
+    CR = { pi: pi, id: id, m: m, R: R, sel: sel, fx: m.x - sel.x * fw, fy: m.y - sel.y * fh, fw: fw, fh: fh, ratio: "free", src: im.currentSrc || im.src };
+    var ui = d.createElement("div"); ui.className = "oe-crui"; ui.innerHTML = '<div class="oe-crbk"></div><div class="oe-crim"><img alt="" draggable="false" src="' + esc(CR.src) + '"><div class="oe-crs" data-cr="move"><i class="g g1"></i><i class="g g2"></i><i class="g g3"></i><i class="g g4"></i>' +
+      ["nw", "ne", "sw", "se"].map(function (k) { return '<span class="oe-crh c ' + k + '" data-cr="' + k + '"></span>'; }).join("") + ["n", "s", "w", "e"].map(function (k) { return '<span class="oe-crh ed ' + k + '" data-cr="' + k + '"></span>'; }).join("") + '</div></div>' +
+      '<div class="oe-crbar" role="toolbar" aria-label="자르기">' + RATIOS.map(function (r) { return '<button type="button" data-crr="' + r[0] + '" aria-pressed="' + (r[0] === "free") + '">' + r[1] + '</button>'; }).join("") + '<i class="sep"></i>' +
+      '<button type="button" data-cra="reset">원래대로</button><button type="button" data-cra="cancel">취소</button><button type="button" class="ok" data-cra="done">' + svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 15, 2.8) + '완료</button></div>';
+    d.body.appendChild(ui); CR.ui = ui; crPlace();
+    if (mvOk()) { mv(ui.querySelector(".oe-crim"), [{ opacity: 0 }, { opacity: 1 }], 160); mv(ui.querySelector(".oe-crbar"), [{ opacity: 0, transform: "translate(-50%,6px)" }, { opacity: 1, transform: "translate(-50%,0)" }], 200); }
+    ui.addEventListener("pointerdown", crDown);
+    ui.addEventListener("click", function (ev) {
+      var r = ev.target.closest("[data-crr]"); if (r) { crRatio(r.dataset.crr); return; }
+      var a = ev.target.closest("[data-cra]"); if (!a) return; var k = a.dataset.cra;
+      if (k === "reset") { CR.sel = { x: 0, y: 0, w: 1, h: 1 }; CR.ratio = "free"; crSync(); } else cropEnd(k === "done");
+    });
+  }
+  function crSync() { if (!CR) return; CR.ui.querySelectorAll("[data-crr]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.crr === CR.ratio); }); crPlace(); }
+  function crPlace() {
+    if (!CR || !CR.ui) return; var pg = pageOf(CR.pi); if (!pg) { cropEnd(false); return; }
+    var pr = pg.getBoundingClientRect(), k = pr.width / w.OBP.PW, s = CR.sel, imb = CR.ui.querySelector(".oe-crim"), sb = CR.ui.querySelector(".oe-crs"), bar = CR.ui.querySelector(".oe-crbar");
+    var L = pr.left + CR.fx * k, T = pr.top + CR.fy * k, Wd = CR.fw * k, Ht = CR.fh * k;
+    imb.style.cssText = "left:" + L + "px;top:" + T + "px;width:" + Wd + "px;height:" + Ht + "px";
+    sb.style.cssText = "left:" + (s.x * 100) + "%;top:" + (s.y * 100) + "%;width:" + (s.w * 100) + "%;height:" + (s.h * 100) + "%";
+    var bx = L + (s.x + s.w / 2) * Wd, by = Math.min(innerHeight - 64, T + Ht + 14);
+    bar.style.left = Math.max(bar.offsetWidth / 2 + 8, Math.min(innerWidth - bar.offsetWidth / 2 - 8, bx)) + "px"; bar.style.top = Math.max(8, by) + "px";
+  }
+  function crRatio(r) {
+    var s = CR.sel, t = r === "free" ? 0 : r === "orig" ? CR.R : +r; CR.ratio = r;
+    if (t) {   /* 지금 가운데 그대로 · 사진 안에서 그 비율의 가장 큰 범위 쪽으로 */
+      var cx = (s.x + s.w / 2) * CR.fw, cy = (s.y + s.h / 2) * CR.fh, wp = s.w * CR.fw, hp = wp / t;
+      if (hp > CR.fh) { hp = CR.fh; wp = hp * t; } if (wp > CR.fw) { wp = CR.fw; hp = wp / t; }
+      var x = Math.max(0, Math.min(CR.fw - wp, cx - wp / 2)), y = Math.max(0, Math.min(CR.fh - hp, cy - hp / 2));
+      CR.sel = { x: x / CR.fw, y: y / CR.fh, w: wp / CR.fw, h: hp / CR.fh };
+    }
+    crSync();
+  }
+  function crDown(ev) {
+    var h = ev.target.closest("[data-cr]"); if (!h || ev.button > 0) return; ev.preventDefault();
+    var kind = h.dataset.cr, pg = pageOf(CR.pi), k = pg.getBoundingClientRect().width / w.OBP.PW, x0 = ev.clientX, y0 = ev.clientY, s0 = { x: CR.sel.x, y: CR.sel.y, w: CR.sel.w, h: CR.sel.h }, fx0 = CR.fx, fy0 = CR.fy;
+    var fixT = CR.ratio === "free" ? 0 : CR.ratio === "orig" ? CR.R : +CR.ratio, MINW = 24 / CR.fw, MINH = 24 / CR.fh;
+    CR.ui.classList.add("drag");
+    function mvp(e2) {
+      var dx = (e2.clientX - x0) / k, dy = (e2.clientY - y0) / k, s = { x: s0.x, y: s0.y, w: s0.w, h: s0.h };
+      if (kind === "move") {   /* 범위 안 끌기 = 사진 움직이기(범위 자리는 그대로) */
+        s.x = Math.max(0, Math.min(1 - s.w, s0.x - dx / CR.fw)); s.y = Math.max(0, Math.min(1 - s.h, s0.y - dy / CR.fh));
+        CR.fx = fx0 + (s0.x - s.x) * CR.fw; CR.fy = fy0 + (s0.y - s.y) * CR.fh;
+      } else {
+        var r0 = s0.x + s0.w, b0 = s0.y + s0.h;
+        if (/w/.test(kind)) s.x = Math.max(0, Math.min(r0 - MINW, s0.x + dx / CR.fw));
+        if (/e/.test(kind)) s.w = Math.max(MINW, Math.min(1 - s0.x, s0.w + dx / CR.fw));
+        if (/n/.test(kind)) s.y = Math.max(0, Math.min(b0 - MINH, s0.y + dy / CR.fh));
+        if (/s/.test(kind)) s.h = Math.max(MINH, Math.min(1 - s0.y, s0.h + dy / CR.fh));
+        if (/w/.test(kind)) s.w = r0 - s.x; if (/n/.test(kind)) s.h = b0 - s.y;
+        var t = fixT || (e2.shiftKey ? (s0.w * CR.fw) / (s0.h * CR.fh) : 0);
+        if (t && kind.length === 2) {   /* 모서리: 비율 고정(높이를 너비에 맞춤) */
+          var hp = s.w * CR.fw / t; s.h = hp / CR.fh;
+          if (/n/.test(kind)) { s.y = b0 - s.h; if (s.y < 0) { s.y = 0; s.h = b0; s.w = s.h * CR.fh * t / CR.fw; if (/w/.test(kind)) s.x = r0 - s.w; } }
+          else if (s.y + s.h > 1) { s.h = 1 - s.y; s.w = s.h * CR.fh * t / CR.fw; if (/w/.test(kind)) s.x = r0 - s.w; }
+        } else if (t) {   /* 변: 비율 고정이면 다른 쪽도 가운데로 */
+          if (/[ns]/.test(kind)) { var nw2 = s.h * CR.fh * t / CR.fw, cx2 = s0.x + s0.w / 2; s.w = Math.min(1, nw2); s.x = Math.max(0, Math.min(1 - s.w, cx2 - s.w / 2)); }
+          else { var nh2 = s.w * CR.fw / t / CR.fh, cy2 = s0.y + s0.h / 2; s.h = Math.min(1, nh2); s.y = Math.max(0, Math.min(1 - s.h, cy2 - s.h / 2)); }
+        }
+      }
+      CR.sel = s; crPlace();
+    }
+    function upp() { w.removeEventListener("pointermove", mvp, true); w.removeEventListener("pointerup", upp, true); w.removeEventListener("pointercancel", upp, true); if (CR) CR.ui.classList.remove("drag"); }
+    w.addEventListener("pointermove", mvp, true); w.addEventListener("pointerup", upp, true); w.addEventListener("pointercancel", upp, true);
+  }
+  function cropEnd(ok) {
+    if (!CR) return; var c = CR; CR = null;
+    var ui = c.ui; if (ui) { if (mvOk()) { var a = ui.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: "forwards" }); a.onfinish = function () { ui.remove(); }; } else ui.remove(); }
+    if (!ok) return;
+    var m = imgOf(c.pi, c.id); if (!m) return; var s = c.sel, full = s.x < .001 && s.y < .001 && s.w > .999 && s.h > .999;
+    var rnd = function (v) { return Math.round(v * 10000) / 10000; }, pw = s.w * c.fw, ph = s.h * c.fh, nh = Math.round(m.w * ph / pw), nw = m.w;
+    if (m.y + nh > PH) { nh = Math.max(20, PH - m.y); nw = Math.round(nh * pw / ph); }
+    var before = w.OBP.cropOf(m), same = before ? Math.abs(before.x - s.x) + Math.abs(before.y - s.y) + Math.abs(before.w - s.w) + Math.abs(before.h - s.h) < .0005 : full;
+    if (same && nh === m.h) return;
+    if (full) delete m.crop; else m.crop = { x: rnd(s.x), y: rnd(s.y), w: rnd(s.w), h: rnd(s.h) };   /* 새 물건으로(버전 기록이 같이 바뀌지 않게) */
+    m.w = nw; m.h = nh; delete m.free;
+    imgsChanged(c.pi, true);
+    toastUndo(full ? "자르기를 풀었어요" : "사진을 잘랐어요", function () { if (E) undo(); });
   }
   function imgKey(e) {   /* 고른 사진: Delete 지우기 · 화살표 1px(Shift 10px) · Esc 풀기 */
     if (!E || !E.selId) return false;
@@ -1347,6 +1496,39 @@
     Array.prototype.forEach.call(d.querySelectorAll("#oeFcBar, #oeMt .fcb"), function (x) { x.className = "fcb c-" + bar; });
     mtSync(on);
     tb.querySelectorAll("[data-cmd]").forEach(function (x) { var k = x.dataset.cmd; if (k in on) { x.classList.toggle("on", !!on[k]); x.setAttribute("aria-pressed", !!on[k]); } });
+    bcSync(b && b.classList && (b.classList.contains("ob-call") || b.classList.contains("ob-path")) && !E.ro ? b : null);
+  }
+  /* #465 상자 색 고르기: 커서가 상자 안 → 상자에 옅은 파란 선 + 오른쪽 위 [● 색] 알약(누르면 목록) · 쓰기 도구 '상자 색' 줄 */
+  function bcSync(bx) {
+    if (E.bcBox && E.bcBox !== bx && E.bcBox.classList) E.bcBox.classList.remove("oe-bxon");
+    E.bcBox = bx && bx.isConnected ? bx : null;
+    var g = d.getElementById("oeBcg"), p = d.getElementById("oeBcp"), m = d.getElementById("oeBcm"), c = E.bcBox ? bcIn(E.bcBox) || (E.bcBox.classList.contains("ob-path") ? "blue" : "gray") : "";
+    if (g) { g.hidden = !E.bcBox; g.querySelectorAll("[data-bc]").forEach(function (x) { var on = x.dataset.bc === c; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); }); }
+    if (m) m.querySelectorAll("[data-bc]").forEach(function (x) { x.setAttribute("aria-checked", x.dataset.bc === c); });
+    if (!E.bcBox) { if (p) p.hidden = true; bcMenu(false); return; }
+    E.bcBox.classList.add("oe-bxon");
+    if (p) { p.querySelector(".bcd").className = "bcd bc-" + c; p.hidden = false; bcPlace(); }
+  }
+  function bcPlace() {
+    var p = d.getElementById("oeBcp"), m = d.getElementById("oeBcm"); if (!p || p.hidden || !E || !E.bcBox) return;
+    if (!E.bcBox.isConnected) { bcSync(null); return; }
+    var r = E.bcBox.getBoundingClientRect(), pw = p.offsetWidth || 58;
+    p.style.left = Math.round(r.right - pw - 8) + "px"; p.style.top = Math.round(r.top + 8) + "px";
+    p.style.visibility = r.bottom < 60 || r.top > innerHeight - 20 ? "hidden" : "";
+    if (m && !m.hidden) { m.style.left = Math.round(Math.min(innerWidth - 176, r.right - 168 - 8)) + "px"; m.style.top = Math.round(r.top + 8 + 34) + "px"; }
+  }
+  function bcMenu(open) {
+    var p = d.getElementById("oeBcp"), m = d.getElementById("oeBcm"); if (!m) return;
+    if (open == null) open = m.hidden;
+    if (m.hidden === !open) return;
+    m.hidden = !open; if (p) p.setAttribute("aria-expanded", open);
+    if (open) { bcPlace(); if (mvOk() && m.animate) m.animate([{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }], { duration: 160, easing: "cubic-bezier(.16,1,.3,1)" }); }
+  }
+  function boxColor(c) {
+    var bx = E.bcBox; if (!bx || !bx.isConnected || E.ro) return;
+    var def = bx.classList.contains("ob-path") ? "blue" : "gray", was = bcIn(bx) || def; bcMenu(false); if (was === c) return;
+    bx.classList.remove("bc-" + was); bx.classList.add("bc-" + c);
+    changed(true); bcSync(bx);
   }
 
   /* ---------- #389 서식(워드 · 한글처럼) — 한 글자 묶음(span)이 굵게(ob-b) · 보통 굵기(ob-n, 제목 · 표 머리) · 밑줄(ob-u) · 색(tc-b/tc-r) · 형광펜(hl)을 같이 들고 다님
@@ -1646,8 +1828,10 @@
   /* ---------- 키 · 입력 ---------- */
   function onKey(e) {
     if (!E) return;
+    if (CR) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cropEnd(false); } else if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); cropEnd(true); } else if (!/^(Shift|Alt|Control|Meta)$/.test(e.key)) { e.preventDefault(); e.stopPropagation(); } return; }   /* #462 자르는 동안 */
+    if (e.target && e.target.classList && e.target.classList.contains("ob-cap")) { capKey(e); return; }
     if (E.ro && E.doc && (e.ctrlKey || e.metaKey) && /^(z|y|b|u|s|k)$/i.test(e.key || "") && e.target.closest && e.target.closest("#obEd")) { e.preventDefault(); return; }   /* #388 보기만 */
-    if (e.key === "Escape") mtHide();
+    if (e.key === "Escape") { mtHide(); var bm = d.getElementById("oeBcm"); if (bm && !bm.hidden) { e.preventDefault(); e.stopPropagation(); bcMenu(false); return; } }   /* #465 색 목록 닫기 */
     var mod = e.ctrlKey || e.metaKey;
     if (!mod && imgKey(e)) return;
     if (e.key === "Escape") { var rp = d.getElementById("oeTb"); if (rp && rp.classList.contains("fl") && !d.getElementById("oePop").hidden === false) { e.preventDefault(); toolsFloat(false); var bt = d.querySelector('[data-oe="tools"]'); if (bt) bt.focus(); return; } }
@@ -2406,7 +2590,7 @@
     }
     w.addEventListener("pointermove", mv, { passive: false }); w.addEventListener("pointerup", up); w.addEventListener("pointercancel", up);
   }
-  function onEdScroll() { mtHide(); bsPlace(); if (E && E.lcA && E.lcA.isConnected) lcShow(E.lcA); }
+  function onEdScroll() { mtHide(); bsPlace(); bcPlace(); crPlace(); if (E && E.lcA && E.lcA.isConnected) lcShow(E.lcA); }
   function selDragged() { var s0 = w.getSelection && w.getSelection(); if (!s0 || s0.isCollapsed || !s0.rangeCount) return false; var n = s0.anchorNode; n = n && (n.nodeType === 1 ? n : n.parentNode); return !!(n && n.closest && n.closest("#oePgs .oe-flow")); }
   function wire(ed) {
     ed.addEventListener("mouseup", function (e) { if ((e.target.closest && e.target.closest(".oe-flow")) || selDragged()) mtSoon(); });   /* 글 밖에서 손을 떼도 고른 글이 있으면 글자 도구 */
@@ -2416,6 +2600,8 @@
     ed.addEventListener("mousedown", function (e) {
       if (E.ro && E.doc && e.target.closest("#oePgs")) return;   /* #388 보기만 */
       if (e.target.closest("#oeTb button, #oeTT button, .oe-twb, #oeMt button")) { e.preventDefault(); mv(e.target.closest("button, .oe-twb"), [{ transform: "scale(1)" }, { transform: "scale(.9)", offset: .4 }, { transform: "scale(1)" }], 200); }   /* 32 누름 0.9배 */   /* 누르는 동안 글 칸 커서를 그대로 */
+      if (e.target.closest("#oeBcp, #oeBcm")) { e.preventDefault(); return; }   /* #465 상자 색: 커서를 상자 안에 둔 채 */
+      bcMenu(false);
       if (e.target.closest(".oe-bh")) { bselDrag(e); return; }
       if (e.target.closest(".oe-bx2")) { e.preventDefault(); return; }
       var pk = e.button === 0 ? bselPick(e) : null;
@@ -2431,11 +2617,14 @@
         var ob = e.target.closest("[data-oe]"), oa = ob && ob.dataset.oe;
         if (e.target.closest("#oeTb [data-cmd], #oeMt [data-cmd], .oe-bx2, #oeTT, #oeIT, #oeImgC, #oePgs .oe-bx, #oePgs .ob-img") || /^(dren|dvis|dup|ddn|ddel|desc|title|own|save|padd)$/.test(oa || "") || (oa === "dpen" && ob.dataset.di === E.doc.id)) { e.preventDefault(); return; }
       }
+      if (e.target.closest("#oeBcp")) { bcMenu(); return; }   /* #465 */
+      var bcb = e.target.closest("#oeBcm [data-bc], #oeBcg [data-bc]"); if (bcb) { if (E.doc && !E.ro) boxColor(bcb.dataset.bc); return; }
       var tb = e.target.closest("#oeTb [data-cmd], #oeMt [data-cmd]"); if (tb) { if (E.doc && !tb.disabled) run(tb.dataset.cmd, tb); if (tb.closest("#oeMt") && !/^(fc|hl|link)$/.test(tb.dataset.cmd)) setTimeout(mtShow, 0); return; }
       if (e.target.closest(".oe-bx2")) { bselDel(); return; }
       var t2 = e.target.closest("#oeTT [data-tt]"); if (t2) { tt(t2.dataset.tt); return; }
       var t3 = e.target.closest("#oeIT [data-im], #oeImgC [data-im], #oePgs .oe-bx"); if (t3) { imgAct(t3.dataset.im); return; }
       if (e.target.closest("#oePgs .ob-img")) return;
+      var cpc = e.target.closest("#oePgs .ob-cap"); if (cpc) { if (!E.ro || E.ro.free) { var pwc = cpc.closest(".oe-pw"); capEdit(pwc ? +pwc.dataset.i : E.selPi, cpc.dataset.cap); } return; }   /* #462 사진 아래 칸 바로 누르기 */
       var b = e.target.closest("[data-oe]"); if (!b) { var pg = e.target.closest(".oe-ps"); if (pg && !e.target.closest(".oe-flow") && !selDragged()) { var f = pg.querySelector(".oe-flow"); caretIn(f.lastElementChild || f, true); } return; }   /* 12-15 끌어 고르다 글 밖(쪽 여백)에서 손을 떼도 고른 것 그대로 — 빈 곳 누름일 때만 커서를 끝으로 */
       var a = b.dataset.oe, i = +b.dataset.pi;
       if (a === "back") return close();
@@ -2508,6 +2697,10 @@
       addImgs(fl, +ps.closest(".oe-pw").dataset.i, { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k });
     });
     ed.addEventListener("pointerdown", imgDown, true);
+    ed.addEventListener("dblclick", function (e) {   /* #462 ① 사진 두 번 누르기 = 자르기 */
+      var box = e.target.closest && e.target.closest("#oePgs .ob-img"); if (!box || (E.ro && !E.ro.free)) return;
+      e.preventDefault(); var pw = box.closest(".oe-pw"); cropStart(pw ? +pw.dataset.i : E.selPi || 0, box.dataset.img);
+    });
     ed.addEventListener("contextmenu", function (e) {   /* #396 ① 사진에서 오른쪽 버튼(휴대폰은 길게 누르기) */
       var box = e.target.closest && e.target.closest("#oePgs .ob-img"); if (!box) return;
       e.preventDefault(); if (Date.now() - LP.at < 900) return;   /* 길게 누르기로 이미 연 메뉴(안드로이드는 contextmenu도 옴) */

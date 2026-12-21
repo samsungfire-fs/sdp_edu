@@ -664,8 +664,8 @@
     if (window.OBView) return Promise.resolve();
     return OB_LOAD || (OB_LOAD = new Promise(function(ok, no){
       var n = 2, one = function(){ if (--n === 0) ok(); };   /* 글꼴 · 첫 화면 모양(css)까지 받은 뒤에 — 모양 없는 첫 화면이 한 프레임도 안 보이게 */
-      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = ROOT + "assets/onboard.css?v=20261221b"; l.onload = one; l.onerror = one; document.head.appendChild(l);
-      var sc = document.createElement("script"); sc.src = ROOT + "assets/onboard.js?v=20261221b"; sc.onload = one; sc.onerror = function(){ OB_LOAD = null; no(); }; document.head.appendChild(sc);
+      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = ROOT + "assets/onboard.css?v=20261221c"; l.onload = one; l.onerror = one; document.head.appendChild(l);
+      var sc = document.createElement("script"); sc.src = ROOT + "assets/onboard.js?v=20261221c"; sc.onload = one; sc.onerror = function(){ OB_LOAD = null; no(); }; document.head.appendChild(sc);
     }).then(function(){
       OBView.init({ root: ROOT, isAdm: isAdm, org: function(){ return PV ? (PV.org || "") : SES && SES.p ? (SES.p === "소속 파트 없음" ? "-" : SES.p) : (SES && SES.o) || ""; },   /* #448 직접 지정 > 사번 명단 · 없음 = 받은 파트만 */ perm: function(){ return PV || !SES || SES.m ? "*" : SES.v == null ? [] : SES.v; },   /* #438 */ reduce: REDUCE, menuUrl: menuUrl, toast: toast, key: function(){ return PV ? PV.key : (SES && SES.k) || ""; },   /* ④ 사진 열기 */
         getJson: PV ? function(u){ return /onboarding\.enc/.test(u) ? Promise.resolve({ pv: 1 }) : getJson(u); } : getJson,
