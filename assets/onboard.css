@@ -993,3 +993,8 @@ html:has(body.ob-mf), body.ob-on.ob-mf{overflow:hidden}
 [data-theme="dark"] .ob-pvt{background:rgba(255,255,255,.08); color:#A3A3B5}
 .mf-dc .tt:has(.ob-pvt){display:flex; flex-wrap:wrap; align-items:center; row-gap:4px}
 @media print{ .ob-pvt{display:none} }
+
+/* #500 ② [모두 접기] [모두 펴기] — 아이콘 잉크 가운데 · 글자 잉크 가운데를 버튼 가운데로(보드 잰 값: 아이콘 18.4 · 글자 17.3 → 아이콘 −0.4 · 글자 +0.5). ^ v 둘 다 선이 9 ~ 15인 SVG */
+.oa-fb{gap:6px}
+.oa-fb svg,.oe-dlf2 button svg,.ob-fold button svg{transform:translateY(-.4px)}
+.oa-fb .fx,.oe-dlf2 button .fx,.ob-fold button .fx{display:inline-block;transform:translateY(.5px)}

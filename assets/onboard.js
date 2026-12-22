@@ -786,7 +786,7 @@
     var side = '<aside class="ob-side"><div class="ob-sideT"><div class="ob-ttl"><b' + (mobile() ? '' : ' class="oc-home" title="온보딩북 첫 화면"') + '>온보딩북</b><span class="ob-chip ob-test">테스트 중</span></div>' +
       '<div class="ob-psw"><button type="button" class="ob-psel" data-obpsel aria-haspopup="listbox" aria-expanded="false"><span class="pi">' + svg(TEAM_IC, 18, 2.2) + '</span><span class="pn">' + esc(ct.name || "파트") + '</span><span class="cv">' + svg('<path d="M6 9l6 6 6-6"/>', 16, 2.6) + '</span></button></div>' +
       '<label class="ob-srch">' + svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>', 18, 2.3) + '<input type="search" id="obQ" placeholder="업무 검색" autocomplete="off" value="' + esc(ST.q) + '" aria-label="업무 검색"></label>' +
-      (mobile() ? '' : '<div class="ob-fold"><button type="button" data-obfold="0">' + svg('<path d="M6 15l6-6 6 6"/>', 13, 2.6) + '모두 접기</button><button type="button" data-obfold="1">' + svg('<path d="M6 9l6 6 6-6"/>', 13, 2.6) + '모두 펴기</button></div>') +   /* #426 B */
+      (mobile() ? '' : '<div class="ob-fold"><button type="button" data-obfold="0">' + svg('<path d="M6 15l6-6 6 6"/>', 13, 2.6) + '<span class="fx">모두 접기</span></button><button type="button" data-obfold="1">' + svg('<path d="M6 9l6 6 6-6"/>', 13, 2.6) + '<span class="fx">모두 펴기</span></button></div>') +   /* #426 B */
       '</div><div class="ob-scroll"><nav class="ob-tree" id="obTree" aria-label="업무"></nav></div></aside>';
     var intro = INTRO && !rm() && !NOINTRO; INTRO = false; NOINTRO = false;
     box.classList.remove("ob-intro", "ob-mintro"); void box.offsetWidth;
@@ -1623,7 +1623,7 @@
     var ct = curTeam() === ALL ? { name: "전체" } : (DATA.teams || []).filter(function (z) { return z.id === curTeam(); })[0] || {};
     return '<div class="ob-psw"><button type="button" class="ob-psel" data-obpsel aria-haspopup="listbox" aria-expanded="false"><span class="pi">' + svg(TEAM_IC, 18, 2.2) + '</span><span class="pn">' + esc(ct.name || "파트") + '</span><span class="cv">' + svg(MI.dn, 16, 2.6) + '</span></button></div>';
   }
-  function mFoldHtml() { return '<div class="ob-fold"><button type="button" data-mff="0">' + svg(MI.up, 13, 2.6) + '모두 접기</button><button type="button" data-mff="1">' + svg(MI.dn, 13, 2.6) + '모두 펴기</button></div>'; }
+  function mFoldHtml() { return '<div class="ob-fold"><button type="button" data-mff="0">' + svg(MI.up, 13, 2.6) + '<span class="fx">모두 접기</span></button><button type="button" data-mff="1">' + svg(MI.dn, 13, 2.6) + '<span class="fx">모두 펴기</span></button></div>'; }
   function mHomeHtml() {
     var one = '<span>삼성화재금융서비스<i>·</i></span><span>ONBOARDING BOOK<i>·</i></span><span>온보딩북<i>·</i></span>', mq = "";
     for (var i = 0; i < 6; i++) mq += one;   /* 짝수 번 — 반 바퀴(-50%)가 처음과 같은 모습 */

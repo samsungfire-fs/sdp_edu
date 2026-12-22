@@ -775,6 +775,7 @@
   }
   function draw() {
     if (!V || !M) return;
+    if (w.SC && SC.imeBusy && SC.imeBusy() && V.contains(d.activeElement)) { if (!ST.drawQ) { ST.drawQ = 1; SC.afterIme(function () { ST.drawQ = 0; draw(); }); } return; }   /* #500 한글 조합 중에는 다시 그리지 않음(검색칸이 바뀌면 자모로 쪼개짐) */
     ST.none = false; ST.noOrg = false;
     if (fillParts(M)) save();
     var ceo = isCeo(); if (!ceo) ensureMyTeam();
@@ -837,7 +838,7 @@
       '<div class="oa-scope">' + scope + '</div></div>' +
       (btns ? '<div class="oa-hb">' + btns + '</div>' : '') + tl + '</div>' +
       '' +   /* #363 ① 처음 안내 카드 없앰 → 게임식 가이드 */
-      (srch ? '<div class="oa-tools">' + srch + '<span class="oa-cnt">' + cntTxt + '</span><span class="oa-fold"' + (ST.none ? ' hidden' : '') + '><button type="button" class="oa-fb" data-oa="foldall">' + svg('<path d="M6 15l6-6 6 6"/>', 15, 2.6) + '모두 접기</button><button type="button" class="oa-fb" data-oa="openall">' + svg('<path d="M6 9l6 6 6-6"/>', 15, 2.6) + '모두 펴기</button></span></div>' : '') +
+      (srch ? '<div class="oa-tools">' + srch + '<span class="oa-cnt">' + cntTxt + '</span><span class="oa-fold"' + (ST.none ? ' hidden' : '') + '><button type="button" class="oa-fb" data-oa="foldall">' + svg('<path d="M6 15l6-6 6 6"/>', 15, 2.6) + '<span class="fx">모두 접기</span></button><button type="button" class="oa-fb" data-oa="openall">' + svg('<path d="M6 9l6 6 6-6"/>', 15, 2.6) + '<span class="fx">모두 펴기</span></button></span></div>' : '') +
       '<div class="oa-teams">' + body + '</div>' +
       (ST.ro ? '<p class="oa-note">' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', 16, 2.3) + '<span>저장소에 연결되지 않아 보기만 할 수 있어요. 설정에서 연결을 확인해 주세요.</span></p>' : '') + '</div>';
     if (focusQ) { var qi = d.getElementById("oaQ"); if (qi) { qi.focus(); try { qi.setSelectionRange(selS, selS); } catch (e) {} } }
@@ -909,7 +910,7 @@
   function edLoad() {
     if (w.OBEdit) return Promise.resolve();
     return EDL || (EDL = new Promise(function (ok, no) {
-      ["assets/onboard.css?v=20261222a", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
+      ["assets/onboard.css?v=20261222i", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
       var sc = d.createElement("script"); sc.src = "assets/ob-edit.js?v=" + SELF_V; sc.onload = ok; sc.onerror = function () { EDL = null; no(new Error("load")); }; d.head.appendChild(sc);
     }));
   }

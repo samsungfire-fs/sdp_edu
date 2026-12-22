@@ -1119,3 +1119,34 @@ body.oe-grabbing, body.oe-grabbing *{cursor:grabbing !important}
 @media (prefers-reduced-motion:reduce){ .oe-dbx.dr.sv b::before{animation:none} }
 .oe-dbx.dr .tm{background:none !important;box-shadow:none !important;border:0 !important;padding:0 0 0 8px !important;height:auto !important;border-radius:0 !important}
 .oe-dbx.dr .tm:empty{display:none}
+
+/* #500 ② [모두 접기] [모두 펴기] — 아이콘 잉크 가운데 · 글자 잉크 가운데를 버튼 가운데로(보드 잰 값: 아이콘 18.4 · 글자 17.3 → 아이콘 −0.4 · 글자 +0.5). ^ v 둘 다 선이 9 ~ 15인 SVG */
+.oa-fb{gap:6px}
+.oa-fb svg,.oe-dlf2 button svg,.ob-fold button svg{transform:translateY(-.4px)}
+.oa-fb .fx,.oe-dlf2 button .fx,.ob-fold button .fx{display:inline-block;transform:translateY(.5px)}
+
+/* ================= #473 · #502 여러 개 고르기 · 배치 도구 · #504 점선 ================= */
+.oe-ps .ob-img.oe-msel{box-shadow:0 0 0 calc(2px * var(--ik,1)) #4F5BFF;overflow:visible}
+.oe-msbox{position:absolute;z-index:39;pointer-events:none;outline:calc(1px * var(--ik,1)) dashed #4F5BFF;outline-offset:calc(6px * var(--ik,1));border-radius:2px;transition:opacity .16s ease}
+.oe-mq{position:absolute;z-index:45;pointer-events:none;border:calc(1px * var(--ik,1)) solid #4F5BFF;background:rgba(79,91,255,.08);border-radius:2px}
+body.oe-msing,body.oe-msing *{user-select:none !important;-webkit-user-select:none !important;cursor:crosshair !important}
+.oe-alt{position:fixed;z-index:120;display:flex;align-items:center;gap:6px;padding:6px;border-radius:14px;background:#12121A;color:#fff;box-shadow:0 12px 32px -8px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.06);transition:opacity .16s ease}
+.oe-alt-g{display:flex;align-items:center;gap:2px}
+.oe-alt-g + .oe-alt-g{padding-left:6px;margin-left:2px;box-shadow:inset 1px 0 0 rgba(255,255,255,.14)}
+.oe-alt button{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border:0;border-radius:9px;background:transparent;color:#fff;cursor:pointer;transition:background-color .16s ease}
+@media (hover:hover) and (pointer:fine){ .oe-alt button:hover{background:rgba(255,255,255,.12)} }
+.oe-alt button.off,.oe-msa-g button.off{opacity:.38;cursor:not-allowed}
+.oe-alt-gap{display:flex;align-items:center;gap:6px;margin-left:4px;font-size:12.5px;color:rgba(255,255,255,.7)}
+.oe-alt-gap input{width:52px;height:30px;padding:0 8px;border:0;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:13px;text-align:center;outline:none}
+.oe-alt-gap input:focus{box-shadow:0 0 0 2px #6670FF}
+.oe-alt-gap input::placeholder{color:rgba(255,255,255,.45)}
+.oe-msal{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.oe-msa-g{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.oe-msa-g button{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:0;border-radius:9px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--ln2);color:var(--t1);cursor:pointer;transition:background-color .16s ease}
+@media (hover:hover) and (pointer:fine){ .oe-msa-g button:not(.off):hover{background:var(--acs);color:var(--act)} }
+.oe-msa-gap{display:flex;align-items:center;gap:6px;margin-left:4px;font-size:12.5px;color:var(--t3)}
+.oe-msa-gap input{width:60px;height:34px;padding:0 8px;border:0;border-radius:9px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--ln2);color:var(--t1);font:inherit;font-size:13px;text-align:center;outline:none}
+.oe-msa-gap input:focus{box-shadow:inset 0 0 0 2px var(--ac)}
+.oe-msn{margin:6px 0 10px;font-size:13px;color:var(--t3);line-height:1.5}
+.oe-msc .oe-pt.full{margin-top:10px}
+@media (prefers-reduced-motion:reduce){ .oe-msbox,.oe-alt{transition:none} }

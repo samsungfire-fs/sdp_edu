@@ -133,6 +133,22 @@
      '미리보기 없음'으로 기억된 주소도 새 주소로 다시 읽게 함(제목 · 썸네일이 바뀌어도 지문이 바뀜).
      아직 없으면(방금 올려 페이지가 안 생김) fb = 홈 주소(?v=…) — 사이트 로고 그림 카드가 나옴. 15초 뒤 다시 확인 */
   var OGC = {};
+  /* #500 [긴급] 검색칸 한글 자모 쪼개짐 — 조합(IME) 중 'input'마다 화면을 다시 그려 검색칸이 바뀌던 것.
+     모든 검색칸(input[type=search])은 조합 중 'input'을 앱에 넘기지 않고(값은 브라우저가 그대로), 조합이 끝나면 'input'을 한 번 보냄.
+     조합 중에 다른 이유로 다시 그리려는 곳은 SC.imeBusy()로 확인해 미룸 */
+  var IME = { on: false, el: null };
+  function imeSearch(t) { return !!(t && t.tagName === "INPUT" && (t.type === "search" || t.hasAttribute("data-ime"))); }
+  w.addEventListener("compositionstart", function (e) { if (imeSearch(e.target)) { IME.on = true; IME.el = e.target; } }, true);
+  w.addEventListener("compositionend", function (e) {
+    if (!imeSearch(e.target)) return; IME.on = false; var t = e.target; IME.el = null;
+    setTimeout(function () { if (t.isConnected) { var ev; try { ev = new InputEvent("input", { bubbles: true, inputType: "insertCompositionText", data: e.data }); } catch (x) { ev = d0.createEvent("Event"); ev.initEvent("input", true, false); } ev.__imeEnd = 1; t.dispatchEvent(ev); } if (IME.q) { var q = IME.q; IME.q = null; q.forEach(function (f) { try { f(); } catch (x) {} }); } }, 0);
+  }, true);
+  w.addEventListener("input", function (e) { if (imeSearch(e.target) && (e.isComposing || IME.on) && !e.__imeEnd) e.stopImmediatePropagation(); }, true);
+  w.addEventListener("blur", function (e) { if (IME.el && e.target === IME.el) { IME.on = false; IME.el = null; } }, true);
+  var d0 = w.document;
+  SC.imeBusy = function () { return IME.on && IME.el && IME.el.isConnected && d0.activeElement === IME.el; };
+  SC.afterIme = function (f) { if (!SC.imeBusy()) return f(); (IME.q = IME.q || []).push(f); };
+
   SC.ogCheck = function (url) {
     var c = OGC[url];
     if (c && (c.p || c.k || Date.now() - c.t < 15000)) return c.p || Promise.resolve(c.k || "");

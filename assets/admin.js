@@ -4358,11 +4358,11 @@
 
   /* ---------- #303 온보딩북: 화면 코드(onboard.js · ob-admin.js)는 [온보딩북]을 처음 열 때만 받음 ---------- */
   var OBAdm = (function(){
-    var P = null, V = "20261222h";
+    var P = null, V = "20261222j";
     function js(src){ return new Promise(function(ok, no){ var e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = function(){ no(new Error("load")); }; document.head.appendChild(e); }); }
     function css(href){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); return new Promise(function(ok){ l.onload = ok; l.onerror = ok; }); }
     function load(){
-      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261222b")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
+      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261222i")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
     }
     var hooks = {
       esc: esc, toast: toast, modal: Modal, reduce: REDUCE,
@@ -5219,7 +5219,7 @@
     $("anaMain").addEventListener("input", function(e){
       if (e.target.id !== "anaOrg" && e.target.id !== "anaWho") return;
       var id = e.target.id, pos = e.target.selectionStart; clearTimeout(mT);
-      mT = setTimeout(function(){ fOrg = $("anaOrg").value; fWho = $("anaWho").value; page = 1; paintMain(); var el = $(id); if (el){ el.focus(); try { el.setSelectionRange(pos, pos); } catch(er){} } }, 200);
+      mT = setTimeout(function(){ var go = function(){ fOrg = $("anaOrg").value; fWho = $("anaWho").value; page = 1; paintMain(); var el = $(id); if (el){ el.focus(); try { el.setSelectionRange(pos, pos); } catch(er){} } }; if (SC.afterIme) SC.afterIme(go); else go(); }, 200);   /* #500 한글 조합 중엔 다시 그리지 않음 */
     });
     var wantKey = "";
     function want(k){ kind = /^r:/.test(k) ? "r" : "v"; LS.set("sc-ana-kind", kind); sel = k; wantKey = k; LS.set("sc-ana-key", k); chip = ""; openF = {}; tab = kind === "r" ? "down" : "view"; }
