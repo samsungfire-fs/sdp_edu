@@ -71,10 +71,13 @@
     LS.set("sc-gh-token", remember ? token : ""); LS.set("sc-api-key", remember ? apiKey : "");
     SS.set("sc-gh-token", token); SS.set("sc-api-key", apiKey);
   }
-  function clearSession(){ keepSession("", "", false); SS.set("sc-gh-token", ""); SS.set("sc-api-key", ""); setDKey(""); try { localStorage.removeItem("sc-admin-cache"); } catch(e){} SS.set("sc-audit", ""); SS.set("sc-gate-st", ""); }
+  function clearSession(){ keepSession("", "", false); SS.set("sc-gh-token", ""); SS.set("sc-api-key", ""); setDKey(""); setOKey(""); try { localStorage.removeItem("sc-admin-cache"); } catch(e){} SS.set("sc-audit", ""); SS.set("sc-gate-st", ""); }
   /* 기획 P2 (11-11): 강의 · 상품연구 목록을 잠그는 열쇠 — 사번 목록이 로그인한 관리자에게만 줌, 이 탭에만 보관 */
   var DKEY = SS.get("sc-data-key") || "";
   function setDKey(k){ DKEY = k || ""; SS.set("sc-data-key", DKEY); }
+  /* #482 온보딩북 전용 열쇠 — 창구가 관리자 로그인 답에만 줌(사이트 열쇠와 다름 · RC는 못 받음). 이 탭에만 보관 */
+  var OKEY = SS.get("sc-ob-key") || "";
+  function setOKey(k){ var was = OKEY; OKEY = k || ""; SS.set("sc-ob-key", OKEY); if (OKEY && !was && window.OBAdmin && document.body.dataset.view === "onboarding" && typeof OBAdm !== "undefined" && OBAdm && OBAdm.show) OBAdm.show(); }
   var VPATH = "data/videos.json", RPATH = "data/research.json";   /* 지금 sha가 가리키는 파일 (잠근 뒤엔 .enc.json) */
   var ENC_V = "data/videos.enc.json", ENC_R = "data/research.enc.json", needLock = false;
   /* 기획 P5: 관리자 사번 로그인 — 창구(Apps Script) 주소 · 로그인한 관리자 · 세션(그날 밤 12시까지) */
@@ -2962,7 +2965,7 @@
       adminSes = { sid: r.sid || (sidGet() || {}).sid, sabun: r.sabun, name: r.name, master: !!r.master, exp: r.exp, keep: !!keep, org: r.org || "", keepRule: r.keepRule, obOnly: !!r.obOnly, obv: r.obv == null ? null : r.obv, obp: r.obp || "" };   /* #448 obp = 직접 지정한 소속 파트(창구 v67) */   /* #444 obv = 설정 › 온보딩북에서 받은 파트(창구 v66) */
       sidSet({ sid: adminSes.sid, exp: r.exp, keep: !!keep, p: { sabun: r.sabun, name: r.name, master: !!r.master, org: r.org || "", keepRule: r.keepRule, obOnly: !!r.obOnly, obp: r.obp || "" } }, keep);
       if (GATE_URL) LS.set("sdp-gate-url", GATE_URL);
-      keepSession(r.secrets.ghToken, r.secrets.apiKey, false); setDKey(r.secrets.dataKey);
+      keepSession(r.secrets.ghToken, r.secrets.apiKey, false); setDKey(r.secrets.dataKey); setOKey(r.secrets.obKey);
       useTheme(r.theme);
       enterApp();
     }
@@ -3034,13 +3037,14 @@
          새 탭이라 열쇠(토큰 · 데이터 열쇠)가 아직 없으면 화면만 먼저 열고 확인이 끝나는 대로 목록을 불러옴 */
       enterApp(!ready);
       gateFetch({ action:"adminSession", sid: saved.sid }).then(function(r){
-        if (r.ok && !r.must && !ready && r.secrets){ keepSession(r.secrets.ghToken, r.secrets.apiKey, false); setDKey(r.secrets.dataKey); ready = true; load(); }
+        if (r.ok && !r.must && !ready && r.secrets){ keepSession(r.secrets.ghToken, r.secrets.apiKey, false); setDKey(r.secrets.dataKey); setOKey(r.secrets.obKey); ready = true; load(); }
         if (r.ok && !r.must){
           adminSes.master = !!r.master; adminSes.name = r.name; adminSes.org = r.org || ""; adminSes.exp = r.exp; adminSes.keepRule = r.keepRule; adminSes.obOnly = !!r.obOnly;
           var obv0 = JSON.stringify([adminSes.obv == null ? null : adminSes.obv, adminSes.obp || ""]); adminSes.obv = r.obv == null ? null : r.obv; if (r.obp != null) adminSes.obp = r.obp; if (JSON.stringify([adminSes.obv, adminSes.obp || ""]) !== obv0 && window.OBAdmin && OBAdmin.redraw) OBAdmin.redraw();   /* #444 */
           sidSet({ sid: saved.sid, exp: r.exp, keep: !!saved.keep, p: { sabun: r.sabun, name: r.name, master: !!r.master, org: r.org || "", keepRule: r.keepRule, obOnly: !!r.obOnly, obp: adminSes.obp || "" } }, !!saved.keep);
           if (r.secrets && r.secrets.ghToken && r.secrets.ghToken !== token) keepSession(r.secrets.ghToken, r.secrets.apiKey, false);
           if (r.secrets && r.secrets.dataKey && r.secrets.dataKey !== DKEY) setDKey(r.secrets.dataKey);
+          if (r.secrets && r.secrets.obKey !== undefined && r.secrets.obKey !== OKEY) setOKey(r.secrets.obKey);   /* #482 */
           paintMe(); Route.master(); useTheme(r.theme);   /* #439 ② 다른 기기에서 바꾼 모드도 */
           return;
         }
@@ -3407,7 +3411,7 @@
         var wide = all.filter(function(x){ return opKind(x) === "wide"; }).length, none = all.filter(function(x){ return opKind(x) === "none"; }).length, open = q ? true : !!OP.open[pn];
         html += '<section class="op-pc' + (open ? '' : ' fold') + (pn === OP_NONE ? ' op-nop' : '') + '" data-opg="' + esc(pn) + '"><button type="button" class="op-pc-h" aria-expanded="' + open + '">' + OP_DN + '<span class="pn">' + esc(pn) + '</span><span class="n">' + nf(all.length) + '명</span><span class="sm2">' +
           (wide ? '<span class="k-pill s in2">다른 파트 포함 ' + wide + '</span>' : '') + (none ? '<span class="k-pill s er2">볼 수 있는 파트 없음 ' + none + '</span>' : '') + '</span></button>' +
-          '<div class="op-pb"' + (open ? '' : ' hidden') + '><div class="op-r th"><span>이름</span><span>사번</span><span>소속 파트</span><span>볼 수 있는 파트</span><span>바꾼 날</span><span></span></div>' +   /* #448 ⑥ 더 보기 없음 — 모두 */
+          '<div class="op-pb"' + (open ? '' : ' hidden') + '><div class="op-r th"><span>이름</span><span>사번</span><span>소속 파트</span><span>관리자 페이지에서 볼 수 있는 파트</span><span>바꾼 날</span><span></span></div>' +   /* #448 ⑥ 더 보기 없음 — 모두 */
           rows.map(opRowHtml).join("") + '</div></section>';
       });
       if (!html){
@@ -4331,15 +4335,16 @@
 
   /* ---------- #303 온보딩북: 화면 코드(onboard.js · ob-admin.js)는 [온보딩북]을 처음 열 때만 받음 ---------- */
   var OBAdm = (function(){
-    var P = null, V = "20261221e";
+    var P = null, V = "20261222d";
     function js(src){ return new Promise(function(ok, no){ var e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = function(){ no(new Error("load")); }; document.head.appendChild(e); }); }
     function css(href){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); return new Promise(function(ok){ l.onload = ok; l.onerror = ok; }); }
     function load(){
-      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261221c")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
+      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261222b")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
     }
     var hooks = {
       esc: esc, toast: toast, modal: Modal, reduce: REDUCE,
-      key: function(){ return DKEY; },
+      key: function(){ return OKEY; },          /* #482 온보딩북 = 관리자 전용 열쇠로 잠그고 풂 */
+      oldKey: function(){ return DKEY; },       /* 예전(사이트 열쇠로 잠긴) 파일 · 사진 · 작성 중 내용을 읽을 때만 — 쓰기는 늘 key() */
       who: function(){ return adminSes ? { name: adminSes.name || "", sabun: adminSes.sabun || "", org: adminSes.obp ? (adminSes.obp === "소속 파트 없음" ? "" : adminSes.obp) : adminSes.org || "", master: !!adminSes.master, obv: adminSes.obv == null ? [] : adminSes.obv } : {}; },   /* #325 소속 팀 · 마스터 */
       isMaster: function(){ return Route.isMaster(); },
       /* #346 [저장] = 자료실에 바로 반영 — 저장소 파일 읽기(sha 포함 · 1MB 넘으면 blob으로) · 쓰기(사이트 반영 표시와 같이) */

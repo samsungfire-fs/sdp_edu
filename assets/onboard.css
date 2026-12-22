@@ -983,3 +983,13 @@ html:has(body.ob-mf), body.ob-on.ob-mf{overflow:hidden}
 @media screen{ [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-cap{color:#A3A3B8} }
 .mf .ob-cap{font-size:13px}
 @media print{ .ob-cap{font-size:10pt;color:#5C5C70 !important} }
+
+/* #479 ④ 같은 파트 관리자에게만 보이는 비공개 세부 업무 — 흐리게 + 칩(눌러서 읽기 가능) */
+.ob-si.pv > span:not(.ob-pvt){opacity:.55}
+.ob-si.pv[aria-current="true"] > span{opacity:1}
+.ob-si.pv{align-items:center}
+.ob-si.pv .ob-pvt{margin-left:auto; flex:none}
+.ob-pvt{display:inline-flex; align-items:center; height:18px; margin-left:6px; padding:0 7px; border-radius:999px; background:rgba(120,120,140,.14); color:#6B6B7B; font-size:10.5px; font-weight:700; white-space:nowrap; opacity:1 !important}
+[data-theme="dark"] .ob-pvt{background:rgba(255,255,255,.08); color:#A3A3B5}
+.mf-dc .tt:has(.ob-pvt){display:flex; flex-wrap:wrap; align-items:center; row-gap:4px}
+@media print{ .ob-pvt{display:none} }

@@ -3096,3 +3096,13 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
   #app.hero-l #cHero .vfilter button{min-height:62px !important; height:62px; padding:8px 12px !important}
   #app.hero-l #cHero .vfilter button .vn{font-size:24px !important}
 }
+
+/* #481 ④ 설정 › 온보딩북 — 교육 자료실은 모든 파트라는 작은 글 */
+.spage[data-page="obperm"] .op-note{display:inline-block; margin-top:4px; font-size:13px; color:var(--k-t3)}
+
+/* #483 ① 설정 화면 끝선(판 모양은 그대로, 머리 카드 없음) — 왼쪽 메뉴 아이콘 · 묶음 이름 왼쪽 끝 = 바 `관리자 페이지` 왼쪽 끝(1800~ 44 · 1280 ~ 1799 30),
+   오른쪽 내용 카드 위끝 = 첫 묶음 이름 위끝 */
+@media (min-width:1280px){
+  #setNav{padding-left:calc(var(--pvx) - 12px) !important}
+  #setMain{padding-top:28px !important}
+}

@@ -777,6 +777,12 @@
       return aesKey(key).then(function (k) { return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, k, new TextEncoder().encode(JSON.stringify(obj))); })
         .then(function (ct) { return JSON.stringify({ v: 1, gate: gate || "", iv: b64e(iv), ct: b64e(ct) }) + "\n"; });
     },
+    /* #482 여러 열쇠 중 맞는 것으로(온보딩북: 관리자 전용 열쇠 → 예전 사이트 열쇠). 답 = 내용 · 어느 열쇠였는지는 o.__k(0, 1 …)로 따로 */
+    openAny: function (wrap, keys, which) {
+      keys = [].concat(keys).filter(Boolean); var i = 0;
+      function next(e) { if (i >= keys.length) return Promise.reject(e || new Error("nokey")); var n = i++; return SC.box.open(wrap, keys[n]).then(function (o) { if (which) which(n); return o; }, next); }
+      return next();
+    },
     open: function (wrap, key) {
       return aesKey(key).then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: b64d(wrap.iv) }, k, b64d(wrap.ct)); })
         .then(function (pt) { return JSON.parse(new TextDecoder().decode(pt)); });

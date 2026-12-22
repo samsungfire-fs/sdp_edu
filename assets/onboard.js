@@ -146,10 +146,16 @@
     return aes(key).then(function (k) { return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, k, bytes); })
       .then(function (ct) { return JSON.stringify({ v: 1, t: type || "image/webp", iv: b64e(iv), ct: b64e(new Uint8Array(ct)) }) + "\n"; });
   }
-  function imgOpen(wr, key) { return aes(key).then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: b64d(wr.iv) }, k, b64d(wr.ct)); }).then(function (pt) { return new Blob([pt], { type: wr.t || "image/webp" }); }); }
+  function imgOpen1(wr, key) { return aes(key).then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: b64d(wr.iv) }, k, b64d(wr.ct)); }).then(function (pt) { return new Blob([pt], { type: wr.t || "image/webp" }); }); }
+  /* #482 key = 열쇠 하나 또는 여러 개(관리자 전용 → 예전 사이트 열쇠 순서로 맞는 것) */
+  function imgOpen(wr, key) {
+    var ks = [].concat(key).filter(Boolean), i = 0;
+    function next(e) { if (i >= ks.length) return Promise.reject(e || new Error("nokey")); return imgOpen1(wr, ks[i++]).catch(next); }
+    return next();
+  }
   /* root 안 아직 안 열린 사진을 열어 넣음. alt(path) = 사이트에 아직 없을 때(막 저장한 직후) 다른 곳에서 받기 */
   function fillImgs(root, key, base, alt) {
-    if (!root || !key || !(w.crypto && crypto.subtle)) return Promise.resolve();
+    if (!root || ![].concat(key).filter(Boolean).length || !(w.crypto && crypto.subtle)) return Promise.resolve();
     var list = Array.prototype.slice.call(root.querySelectorAll("img[data-obf]:not([src])"));
     return Promise.all(list.map(function (im) {
       var f = im.getAttribute("data-obf"), box = im.closest(".ob-img"), id = box && box.dataset.img;
@@ -186,7 +192,9 @@
   function wrap0(pageEl, pg) {
     var flow = pageEl.querySelector(".ob-flow"); if (!flow) return;
     Array.prototype.slice.call(flow.querySelectorAll(":scope > .ob-shim")).forEach(function (n) { n.remove(); });
-    var imgs = (pg && pg.imgs || []).filter(function (m) { return m.wrap !== "over"; });
+    /* #475 ① 어느 배치에서도 글이 사진 뒤 · 아래로 깔리지 않음 — 자유 배치(예전 '겹치기')도 글이 사진 사각형을 피함.
+       글 사이(line) = 사진이 줄을 차지(옆으로 글 안 감) · 글 옆(side) · 자유 배치(over) = 왼쪽/오른쪽 자리가 있으면 감싸고, 없으면 줄 차지 */
+    var imgs = (pg && pg.imgs || []).slice();
     if (!imgs.length) return;
     var pin = flow.parentNode, fTop = (pin ? pin.offsetTop : MG) + flow.offsetTop, L = MG, R = PW - MG, CW = R - L;
     var lanes = { left: [], right: [] };
@@ -195,20 +203,44 @@
       var top = y - GAP / 2 - fTop, bot = y + ht + GAP - fTop; if (bot <= 0) return;
       top = Math.max(0, top);
       var leftRoom = x - GAP - L, rightRoom = R - (x + wd + GAP);
-      if (rightRoom >= MIN_SIDE && (x + wd / 2) < PW / 2) lanes.left.push({ top: top, bot: bot, w: Math.min(CW, Math.max(0, x + wd + GAP - L)) });
+      if (m.wrap === "line") lanes.left.push({ top: top, bot: bot, w: CW, full: true });
+      else if (rightRoom >= MIN_SIDE && (x + wd / 2) < PW / 2) lanes.left.push({ top: top, bot: bot, w: Math.min(CW, Math.max(0, x + wd + GAP - L)) });
       else if (leftRoom >= MIN_SIDE && (x + wd / 2) >= PW / 2) lanes.right.push({ top: top, bot: bot, w: Math.min(CW, Math.max(0, R - x + GAP)) });
       else lanes.left.push({ top: top, bot: bot, w: CW, full: true });
     });
-    var frag = d.createDocumentFragment();
-    ["left", "right"].forEach(function (side) {
-      var ls = lanes[side].sort(function (a, b) { return a.top - b.top; }), merged = [];
-      ls.forEach(function (s) { var p = merged[merged.length - 1]; if (p && s.top <= p.bot) { p.bot = Math.max(p.bot, s.bot); p.w = Math.max(p.w, s.w); } else merged.push({ top: s.top, bot: s.bot, w: s.w }); });
-      var at = 0;
-      merged.forEach(function (s) {
-        var push = d.createElement("i"); push.className = "ob-shim"; push.style.cssText = "float:" + side + ";clear:" + side + ";width:0;height:" + Math.max(0, s.top - at) + "px";
-        var box = d.createElement("i"); box.className = "ob-shim"; box.style.cssText = "float:" + side + ";clear:" + side + ";width:" + s.w + "px;height:" + (s.bot - s.top) + "px";
-        frag.appendChild(push); frag.appendChild(box); at = s.bot;
-      });
+    /* #475 ① 칸 순서 문제 고침: 예전엔 왼쪽 칸을 다 넣고 오른쪽 칸을 넣어, 줄 차지(전체 폭) 칸 뒤의 오른쪽 칸이 아래로 밀려 글이 사진 밑으로 들어갔음.
+       → 모든 칸을 위끝 순서로 한 줄에 세우고, 칸마다 '바로 앞 칸 위끝 · 같은 쪽 아래끝 · 전체 폭 칸 아래끝' 중 가장 낮은 곳부터 띄움.
+       양쪽이 겹치는데 폭이 모자라거나 전체 폭 칸과 겹치면 하나의 전체 폭 칸으로 합침 */
+    var segs = [];
+    lanes.left.forEach(function (s) { segs.push({ side: s.full ? "full" : "left", top: s.top, bot: s.bot, w: s.full ? CW : s.w }); });
+    lanes.right.forEach(function (s) { segs.push({ side: "right", top: s.top, bot: s.bot, w: s.w }); });
+    segs.sort(function (a, b) { return a.top - b.top; });
+    var mg = [];
+    segs.forEach(function (s) {
+      var hit = true;
+      while (hit) {
+        hit = false;
+        for (var q = mg.length - 1; q >= 0; q--) {
+          var p = mg[q]; if (s.top >= p.bot || s.bot <= p.top) continue;
+          var same = p.side === s.side, full = p.side === "full" || s.side === "full", tight = !same && p.w + s.w > CW - 200;   /* 가운데 남는 폭이 좁으면 글이 끼지 않게 한 칸으로 */
+          if (same || full || tight) {
+            mg.splice(q, 1); s = { side: same ? s.side : "full", top: Math.min(p.top, s.top), bot: Math.max(p.bot, s.bot), w: same ? Math.max(p.w, s.w) : CW };
+            hit = true; break;
+          }
+        }
+      }
+      mg.push(s);
+    });
+    mg.sort(function (a, b) { return a.top - b.top; });
+    var frag = d.createDocumentFragment(), bottom = { left: 0, right: 0 }, lastTop = 0, fullBot = 0;
+    function fl(side, clr, wd, ht) { var e = d.createElement("i"); e.className = "ob-shim"; e.style.cssText = "float:" + side + ";clear:" + clr + ";width:" + wd + "px;height:" + Math.max(0, ht) + "px"; frag.appendChild(e); }
+    mg.forEach(function (s) {
+      var side = s.side === "full" ? "left" : s.side, both = s.side === "full" || fullBot > bottom[side];
+      var from = Math.max(both ? Math.max(bottom.left, bottom.right, fullBot) : bottom[side], lastTop);
+      fl(side, both ? "both" : side, 0, s.top - from);
+      fl(side, both ? "both" : side, s.w, s.bot - s.top);
+      bottom[side] = s.bot; lastTop = s.top;
+      if (s.side === "full") { fullBot = s.bot; bottom.left = bottom.right = s.bot; }
     });
     flow.insertBefore(frag, flow.firstChild);
   }
@@ -563,7 +595,7 @@
       });
     });
   }
-  w.OBP = { cropOf: cropOf, capOf: capOf, capH: capH, pubNo: pubNo, owners: owners, ownerHtml: ownerHtml, imgHtml: imgHtml, imgLock: imgLock, fillImgs: fillImgs, IMGURL: IMGURL, pageHtml: pageHtml, wrap: wrap, blockHtml: blockHtml, clean: clean, docNo: docNo, icon: gIcon, ICON: ICON, svg: svg, esc: esc, day: day, toc: toc, markers: markers, pdfPrep: pdfPrep, makePdf: makePdf, PW: PW, PH: PH, MG: MG };
+  w.OBP = { cropOf: cropOf, capOf: capOf, capH: capH, pubNo: pubNo, owners: owners, ownerHtml: ownerHtml, imgHtml: imgHtml, imgLock: imgLock, imgOpen: imgOpen, fillImgs: fillImgs, IMGURL: IMGURL, pageHtml: pageHtml, wrap: wrap, blockHtml: blockHtml, clean: clean, docNo: docNo, icon: gIcon, ICON: ICON, svg: svg, esc: esc, day: day, toc: toc, markers: markers, pdfPrep: pdfPrep, makePdf: makePdf, PW: PW, PH: PH, MG: MG };
 
   /* ---------- 자료실 보기 ---------- */
   var H = null;   /* index.html이 넘겨줌: root · isAdm · getJson · open(wrap) · toast · reduce · menuUrl */
@@ -597,8 +629,11 @@
     var ok = {}; ok[own] = 1; (Array.isArray(p) ? p : []).forEach(function (n) { ok[orgTeam(n)] = 1; });
     return ok;
   }
+  /* #481 ① 교육 자료실에서는 파트로 거르지 않음 — 업로드된 공개 세부 업무는 모든 파트(볼 수 있는 사람 = 지금처럼 관리자만, #482).
+     관리자 페이지는 본인 파트 + 받은 파트만(ob-admin.js). permOf는 다시 쓸 때를 위해 남겨 둠 */
+  var CUT_BY_PART = false;
   function permCut(o) {
-    FULL = o; var ok = permOf(); if (!ok || !o) return o;
+    FULL = o; var ok = CUT_BY_PART ? permOf() : null; if (!ok || !o) return o;
     var tids = {}; (o.teams || []).forEach(function (t) { if (ok[orgTeam(t.name)]) tids[t.id] = 1; });
     var docs = (o.docs || []).filter(function (x) { return x && tids[x.team]; }), gids = {}; docs.forEach(function (x) { gids[x.gid] = 1; });
     var n = {}; Object.keys(o).forEach(function (k) { n[k] = o[k]; });
@@ -608,7 +643,19 @@
   function hiddenDoc(id) { return !!(id && FULL && FULL !== DATA && (FULL.docs || []).some(function (x) { return x && x.id === id; }) && !(DATA.docs || []).some(function (x) { return x && x.id === id; })); }
   /* #377 ① 파트 고르기 — 고른 파트의 업무만 나무에(처음엔 내 파트 · 소속 '○○P'는 ○○파트로) */
   var TEAM_IC = '<circle cx="9" cy="8.5" r="3.4"/><path d="M2.8 19.5c1-3.1 3.4-4.8 6.2-4.8s5.2 1.7 6.2 4.8"/><path d="M15.5 5.6a3.3 3.3 0 0 1 0 6.1M17.6 14.9c1.8.6 3 2.2 3.6 4.6"/>';
-  function pubDocs() { return (DATA.docs || []).filter(function (x) { return x && !x.off && x.pages && x.pages.length; }); }
+  /* #479 ④ 같은 파트 관리자가 자료실에서 볼 때만 비공개 세부 업무도(흐리게 + 칩) — RC(관리자 아님) · 다른 파트에는 업로드된 공개본만 */
+  var MYT = { k: null, m: {} };
+  function myTeams() {
+    var own = orgTeam(H.org ? H.org() : ""), k = own + "|" + (DATA && DATA.teams ? DATA.teams.length : 0);
+    if (MYT.k === k) return MYT.m; MYT.k = k; MYT.m = {};
+    if (own && own !== "-") (DATA.teams || []).forEach(function (t) { if (orgTeam(t.name) === own) MYT.m[t.id] = 1; });
+    return MYT.m;
+  }
+  function privMine(x) { return !!(x && x.off && !PV_ON() && H.isAdm && H.isAdm() && myTeams()[x.team]); }
+  function PV_ON() { return !!(H.pv && H.pv()); }
+  function pubDocs() { return (DATA.docs || []).filter(function (x) { return x && (!x.off || privMine(x)) && x.pages && x.pages.length; }); }
+  function pvTag(dd) { return dd && dd.off ? '<span class="ob-pvt">비공개 · 같은 파트만</span>' : ''; }
+  function noTxt(dd) { return dd && dd.off ? '–' : pubNo(dd) + '.'; }
   /* #386 처음엔 '전체'(모든 파트) · 파트는 가나다순(새 파트도 가나다순 자리) */
   var ALL = "*";
   function koName(a, b) { return String(a.name || "").localeCompare(String(b.name || ""), "ko"); }
@@ -763,7 +810,7 @@
       if (!docs.length) return; hit += docs.length;
       var open = q ? true : !!ST.open[x.g.id], cur = docs.some(function (dd) { return dd.id === ST.id; });
       html += '<div class="ob-grp" data-g="' + esc(x.g.id) + '" data-open="' + open + '"><button type="button" class="ob-gh' + (cur ? ' cur' : '') + '" aria-expanded="' + open + '" style="--i:' + (k++) + '"><span class="gn">' + mk(x.g.name, gm ? q : "") + '</span><span class="gc">' + docs.length + '</span><span class="cv">' + svg('<path d="M6 9l6 6 6-6"/>', 16, 2.4) + '</span></button>' +
-        '<ul class="ob-sub">' + docs.map(function (dd) { return '<li><a class="ob-si" href="' + url(dd.id) + '" data-ob="' + esc(dd.id) + '" aria-current="' + (dd.id === ST.id) + '" style="--i:' + (open ? k++ : k) + '"><span class="no">' + pubNo(dd) + '.</span><span>' + mk(dd.title, gm ? "" : q) + '</span></a></li>'; }).join("") + '</ul></div>';
+        '<ul class="ob-sub">' + docs.map(function (dd) { return '<li><a class="ob-si' + (dd.off ? ' pv' : '') + '" href="' + url(dd.id) + '" data-ob="' + esc(dd.id) + '" aria-current="' + (dd.id === ST.id) + '" style="--i:' + (open ? k++ : k) + '"><span class="no">' + noTxt(dd) + '</span><span>' + mk(dd.title, gm ? "" : q) + '</span>' + pvTag(dd) + '</a></li>'; }).join("") + '</ul></div>';
     });
     nav.innerHTML = '<div class="ob-ind" aria-hidden="true"></div>' + (hit ? html : (q ? '<div class="ob-nomatch"><b>찾는 업무가 없어요</b><span>다른 단어로 검색해 보세요.</span><button type="button" class="ob-btn ob-b2" data-obclr>검색어 지우기</button></div>' : ''));
     placeInd(true);
@@ -1526,6 +1573,7 @@
   /* 첫 화면 → 읽기: [시작하기] · 아래로 휠 · ↓ · Space · Enter — 표지 카드가 첫 업무 첫 쪽 자리로 날아가 그 쪽이 됨 */
   function cvStart() {
     if (!CV.on || CV.leaving || !CV.el) return;
+    if (!DATA) { load().then(function () { if (DATA) cvStart(); }); return; }   /* #482 열쇠를 막 받아 다시 읽는 중이면 다 읽은 뒤 */
     var box = d.getElementById("obView"), el = CV.el, L = flat(); if (!box || !L.length) return;
     CV.leaving = true; CV.want = false; ST.lock = Date.now() + 1300; endOff();
     var wasBig = ST.big; ST.pct = "w"; ST.big = bigNow();   /* #414 ① 읽기로 들어오면 폭 맞춤 */
@@ -1609,7 +1657,7 @@
       if (!docs.length) return; hit += docs.length;
       var op = q ? true : !!open[x.g.id], cur = docs.some(function (dd) { return dd.id === ST.id; });
       html += '<div class="ob-grp" data-g="' + esc(x.g.id) + '" data-open="' + op + '"><button type="button" class="ob-gh' + (cur ? ' cur' : '') + '" aria-expanded="' + op + '"><span class="gn">' + mk(x.g.name, gm ? q : "") + '</span><span class="gc">' + docs.length + '</span><span class="cv">' + cv + '</span></button>' +
-        '<ul class="ob-sub">' + docs.map(function (dd) { return '<li><a class="ob-si" href="' + url(dd.id) + '" data-ob="' + esc(dd.id) + '" aria-current="' + (dd.id === ST.id) + '"><span class="no">' + pubNo(dd) + '.</span><span>' + mk(dd.title, gm ? "" : q) + '</span></a></li>'; }).join("") + '</ul></div>';
+        '<ul class="ob-sub">' + docs.map(function (dd) { return '<li><a class="ob-si' + (dd.off ? ' pv' : '') + '" href="' + url(dd.id) + '" data-ob="' + esc(dd.id) + '" aria-current="' + (dd.id === ST.id) + '"><span class="no">' + noTxt(dd) + '</span><span>' + mk(dd.title, gm ? "" : q) + '</span>' + pvTag(dd) + '</a></li>'; }).join("") + '</ul></div>';
     });
     return { html: html, hit: hit };
   }
@@ -1666,7 +1714,7 @@
   }
   function mCard(z, di) {
     var team = teamOf(z.doc), tab = MV.kind === "t";
-    var l = '<div class="pt"><span class="ob-tm">' + svg(TEAM_IC, 16, 2.2) + esc(team.name || "—") + '</span></div><div class="g">' + esc(z.g.name) + ' · ' + pubNo(z.doc) + '</div><div class="tt">' + esc(z.doc.title) + '</div>';
+    var l = '<div class="pt"><span class="ob-tm">' + svg(TEAM_IC, 16, 2.2) + esc(team.name || "—") + '</span></div><div class="g">' + esc(z.g.name) + (z.doc.off ? '' : ' · ' + pubNo(z.doc)) + '</div><div class="tt">' + esc(z.doc.title) + pvTag(z.doc) + '</div>';
     var r = '<dl><dt>담당자</dt><dd>' + mOwners(z.doc) + '</dd><dt>마지막 수정</dt><dd>' + day(z.doc.updated) + '</dd></dl>' +
       '<div class="bt"><button type="button" class="ob-btn ob-b2" data-obprint title="인쇄할 범위를 골라 A4로 인쇄">' + svg(ICO.print, 16, 2.3) + '인쇄</button><button type="button" class="ob-btn ob-b2 ob-pdfb" data-obpdf title="인쇄할 범위를 골라 A4 PDF로 받기">' + pdfLabel(false) + '</button></div>';
     return '<div class="mf-dc" data-di="' + di + '">' + (tab ? '<div class="l">' + l + '</div><div class="r">' + r + '</div>' : l + r) + '</div>';

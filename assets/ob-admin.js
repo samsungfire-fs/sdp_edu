@@ -26,6 +26,9 @@
   var DAYS = "일월화수목금토";
   function when(iso) { if (!iso) return ""; var t = new Date(iso); if (isNaN(t)) return ""; var p = function (n) { return ("0" + n).slice(-2); }; return p(t.getFullYear() % 100) + "/" + p(t.getMonth() + 1) + "/" + p(t.getDate()) + "(" + DAYS[t.getDay()] + ") " + p(t.getHours()) + ":" + p(t.getMinutes()); }
   function me() { return (H.who() || {}).name || ""; }
+  /* #482 열쇠: 쓰기 = 관리자 전용 열쇠(H.key) · 읽기 = 관리자 전용 → 안 되면 예전 사이트 열쇠(H.oldKey, 다시 잠그기 전 파일 · 사진 · 작성 중 내용) */
+  function rkeys() { return [H.key(), H.oldKey ? H.oldKey() : ""]; }
+  function openK(wrap, which) { return SC.box.openAny(wrap, rkeys(), which); }
   /* #474 올린 사람이 나인지 — 사번(savedSa)이 있으면 사번으로, 예전 저장본은 이름으로 */
   function mySa() { return String((H.who() || {}).sabun || ""); }
   function byMe(sa, nm) { return sa ? String(sa) === mySa() : !!nm && nm === me(); }
@@ -72,7 +75,7 @@
   }
   /* #348 ③ 김문주 대표: 소속과 상관없이 9개 파트 모두 보기(보기만) */
   /* 사용자 12-15 10:35 '일시적으로 영업개발파트 인원은 모든 파트 업무를 고칠 수 있게' — 끝낼 때 SALES_ALL = false (창구 v61 OB_SALES_ALL도 같이) */
-  var SALES_ALL = true;
+  var SALES_ALL = false;   // #481 ③ 끔(12-21) — 영업개발파트도 본인 파트 + 받은 파트만(창구 v69 OB_SALES_ALL도 false)
   /* #444 ③ 정식 오픈 전에 켬: 마스터 포함 모두 본인 파트만 고침(받은 파트 = 보기만). 지금(테스트)은 꺼 둠 — 창구 OB_OWN_EDIT_ONLY와 같이 */
   var OWN_EDIT_ONLY = false;
   function wide() { return master() || (SALES_ALL && orgTeam((H.who() || {}).org) === "영업개발파트"); }
@@ -126,10 +129,11 @@
     var get = H.repoRead ? H.repoRead(PATH) : Promise.reject(new Error("norepo"));
     return get.then(function (f) {
       if (!f) return { sha: null, m: blank() };
-      return SC.box.open(JSON.parse(f.text), key).then(function (m) { return { sha: f.sha, m: norm(m) }; });
+      var old = false;
+      return openK(JSON.parse(f.text), function (n) { old = n > 0; }).then(function (m) { if (old) ST.oldEnc = true; return { sha: f.sha, m: norm(m), old: old }; });
     }, function (e) {
       if (e && e.message === "notoken") return fetch(PATH + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
-        .then(function (wr) { return wr ? SC.box.open(wr, key).then(function (m) { return { sha: null, m: norm(m), ro: true }; }) : { sha: null, m: blank(), ro: true }; });
+        .then(function (wr) { return wr ? openK(wr).then(function (m) { return { sha: null, m: norm(m), ro: true }; }) : { sha: null, m: blank(), ro: true }; });
       throw e;
     });
   }
@@ -139,7 +143,7 @@
     var key = H.key();
     if (!key || !(w.SC && SC.box && SC.box.ok)) return Promise.reject(new Error("nokey"));
     var raw = LSget(DKEY);
-    var local = raw ? Promise.resolve().then(function () { return SC.box.open(JSON.parse(raw), key); }).catch(function () { return null; }) : Promise.resolve(null);
+    var local = raw ? Promise.resolve().then(function () { return openK(JSON.parse(raw)); }).catch(function () { return null; }) : Promise.resolve(null);
     return (LOADING = Promise.all([readRemote(), local]).then(function (a) {
       var r = a[0].m, st = a[1]; remember(clone(r)); ST.ro = !!a[0].ro;
       M = clone(r); fillParts(M); telsPeople(); if (w.OBP) w.OBP.telsSrc = telsOf; BASE = {}; BASEV = {}; M.docs.forEach(function (x) { BASE[x.id] = SAVED[x.id]; BASEV[x.id] = x.ver || 1; });
@@ -311,7 +315,7 @@
       if (!need.length) return gone.map(function (x) { return x.id; });
       return H.gate("obDraftGet", { ids: need.slice(0, 30) }).then(function (r) {
         var list = (r && r.ok && r.drafts) || [], key = H.key(), got = [];
-        return list.reduce(function (p, z) { return p.then(function () { return SC.box.open(JSON.parse(z.data), key).then(function (o) { if (applyDraft(z, o)) got.push(z.id); }).catch(function () {}); }); }, Promise.resolve()).then(function () { stash(); return got.concat(gone.map(function (x) { return x.id; })); });
+        return list.reduce(function (p, z) { return p.then(function () { return openK(JSON.parse(z.data)).then(function (o) { if (applyDraft(z, o)) got.push(z.id); }).catch(function () {}); }); }, Promise.resolve()).then(function () { stash(); return got.concat(gone.map(function (x) { return x.id; })); });
       });
       });
     }).catch(function () { return []; });
@@ -390,7 +394,7 @@
   }
   function rtDr(z) {   /* v63 보고 있는 세부 업무의 글이 확인 답에 같이 옴 — 한 번 덜 왕복 */
     DR[z.id] = { id: z.id, team: z.team, by: z.by, at: z.at, base: z.base, eds: z.eds, mine: z.mine };
-    return SC.box.open(JSON.parse(z.data), H.key()).then(function (o) { return applyDraft(z, o) ? [z.id] : []; }, function () { return []; });
+    return openK(JSON.parse(z.data)).then(function (o) { return applyDraft(z, o) ? [z.id] : []; }, function () { return []; });
   }
   function rtApply(ev, pre) {
     var pulls = {}, freed = [], up = [], shape = false, t = Date.now();
@@ -425,7 +429,7 @@
       return list.reduce(function (p, z) { return p.then(function () {
         var x = M && M.docs.filter(function (q) { return q.id === z.id; })[0]; if (x && x._uns) return;   /* 이 컴퓨터에만 있는 고친 것 = 그대로 */
         DR[z.id] = { id: z.id, team: z.team, by: z.by, at: z.at, base: z.base, eds: z.eds, mine: z.mine };
-        return SC.box.open(JSON.parse(z.data), key).then(function (o) { if (applyDraft(z, o)) got.push(z.id); }).catch(function () {});
+        return openK(JSON.parse(z.data)).then(function (o) { if (applyDraft(z, o)) got.push(z.id); }).catch(function () {});
       }); }, Promise.resolve()).then(function () { stash(); return got; });
     }, function () { return []; });
   }
@@ -477,6 +481,30 @@
     return dot + (l.k === "edit" ? '<span class="oa-lv on"><i class="av">' + svg('<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1.2-3.6 3.8-5.4 7-5.4s5.8 1.8 7 5.4"/>', 11, 2.6) + '</i>' + esc(pro0(l.by)) + ' 고치는 중</span>' : '<span class="oa-lv">' + esc(pro0(l.by)) + ' · ' + esc(l.ago) + ' 자동 저장</span>');
   }
   function publishDoc(x) { return publishDocs([x]); }
+  /* #482 ⛔ 다시 잠그기: 저장소의 온보딩북 파일 · 사진이 아직 예전 사이트 열쇠(RC도 받는 열쇠)로 잠겨 있으면 관리자 전용 열쇠로 다시 잠가 덮어씀.
+     저장소 쓰기 권한이 있는 관리자가 온보딩북을 열 때 한 번(뒤에서). 사진은 하나씩(이미 새 열쇠면 건너뜀) */
+  var RL = null, RLD = false;
+  function reLock() {
+    if (RLD || RL || ST.ro || !H.repoWrite || !H.key() || !H.oldKey || !H.oldKey() || !M) return RL || Promise.resolve(false);
+    RL = (ST.oldEnc ? push(null, "온보딩북: 관리자 전용 열쇠로 다시 잠금", "s").then(function () { ST.oldEnc = false; }) : Promise.resolve()).then(reLockImgs)
+      .then(function (n) { RLD = true; RL = null; return n; }, function (e) { RL = null; try { console.warn("온보딩북 다시 잠그기 못 함", e && (e.message || e)); } catch (er) {} return false; });
+    return RL;
+  }
+  function reLockImgs() {
+    var paths = {}, nk = H.key(), ok0 = H.oldKey(), n = 0;
+    (R ? R.docs : []).forEach(function (x) { (x.pages || []).forEach(function (pg) { (pg.imgs || []).forEach(function (m) { if (m.f && /^data\/ob-img\//.test(m.f)) paths[m.f] = 1; }); }); });
+    return Object.keys(paths).reduce(function (p, path) {
+      return p.then(function () {
+        return H.repoRead(path).then(function (f) {
+          if (!f) return; var wr = JSON.parse(f.text);
+          return w.OBP.imgOpen(wr, nk).then(function () {}, function () {   /* 새 열쇠로 안 열림 = 예전 열쇠 → 다시 잠금 */
+            return w.OBP.imgOpen(wr, ok0).then(function (b) { return b.arrayBuffer(); }).then(function (buf) { return w.OBP.imgLock(new Uint8Array(buf), wr.t, nk); })
+              .then(function (txt) { return H.repoWrite(path, txt, f.sha, "온보딩북 사진: 관리자 전용 열쇠로 다시 잠금"); }).then(function () { n++; });
+          });
+        }).catch(function () {});   /* 한 장이 안 돼도 나머지는 계속(다음에 열 때 다시) */
+      });
+    }, Promise.resolve()).then(function () { return n; });
+  }
   function verOf(o) { var v = { ver: o.ver || 1, at: o.edited || o.updated || "", by: o.editedBy || "" }; if (o.eds && o.eds.length > 1) v.eds = o.eds.slice(); if (o.savedBy) v.sb = o.savedBy; if (o.savedSa) v.ss = o.savedSa; if (o.editedSa) v.sa = o.editedSa; if (o.editedRk) v.rk = o.editedRk; ["title", "desc", "owner", "rank", "tel", "owners", "pages"].forEach(function (k) { if (o[k] !== undefined) v[k] = clone(o[k]); }); if (o.revFrom) v.revFrom = o.revFrom; return v; }
   function remoteDoc(id) { return R ? R.docs.filter(function (z) { return z.id === id; })[0] || null : null; }
   /* 목록 바꿈(업무 이름 · 순서 · 세부 업무 옮기기 · 지우기 · 공개 스위치) — 그때그때 */
@@ -879,7 +907,7 @@
   function edLoad() {
     if (w.OBEdit) return Promise.resolve();
     return EDL || (EDL = new Promise(function (ok, no) {
-      ["assets/onboard.css?v=20261221c", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
+      ["assets/onboard.css?v=20261222a", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
       var sc = d.createElement("script"); sc.src = "assets/ob-edit.js?v=" + SELF_V; sc.onload = ok; sc.onerror = function () { EDL = null; no(new Error("load")); }; d.head.appendChild(sc);
     }));
   }
@@ -970,8 +998,8 @@
       if (w.OBEdit && w.OBEdit.isOpen() && V.querySelector("#obEd")) return;   /* 편집 중에 다른 메뉴에 갔다 오면 편집 화면 그대로 */
       ST.enter = true; ST.enterAt = 0;   /* #467 처음 들어올 때 움직임(다른 메뉴 → 온보딩북 · 새로고침 · 주소로 열기) */
       if (!M) V.innerHTML = '<div class="oa-wait">온보딩북 불러오는 중…</div>';
-      (M ? refresh() : load()).then(function () { if (canDraw() || V.querySelector(".oa-wait:not(.ed)")) draw(); rtStart(); verWatch(); Promise.all([people().catch(function () {}), roster()]).then(function () { PART = {}; if (canDraw()) draw(); }); }, function (e) {
-        V.innerHTML = '<div class="oa-wait">' + (e && e.message === "nokey" ? "사이트 열쇠가 없어서 온보딩북을 열 수 없어요. 사번으로 다시 로그인해 주세요." : "온보딩북을 불러오지 못했어요. 새로고침해 주세요.") + '</div>';
+      (M ? refresh() : load()).then(function () { if (canDraw() || V.querySelector(".oa-wait:not(.ed)")) draw(); rtStart(); verWatch(); setTimeout(reLock, 1500);   /* #482 예전 열쇠로 잠긴 파일 · 사진 다시 잠그기(뒤에서) */ Promise.all([people().catch(function () {}), roster()]).then(function () { PART = {}; if (canDraw()) draw(); }); }, function (e) {
+        V.innerHTML = '<div class="oa-wait">' + (e && e.message === "nokey" ? "온보딩북 열쇠가 없어서 열 수 없어요. 사번으로 다시 로그인해 주세요." : "온보딩북을 불러오지 못했어요. 새로고침해 주세요.") + '</div>';
       });
     },
     /* #454 설정 › 내 계정 › 내선번호 = #427과 같은 값(담당자 목록에서 '나' 줄의 번호) */
@@ -984,7 +1012,7 @@
       if (w.OBEdit && w.OBEdit.isOpen()) w.OBEdit.flush();
       var who = H.who() || {};
       var curId = w.OBEdit && w.OBEdit.curId ? w.OBEdit.curId() : "";
-      return { key: H.key(), sabun: who.sabun || "", name: who.name || "", org: who.org || "", master: master(), model: function () { var c = JSON.parse(JSON.stringify(M)), ov = PVOVER; c.docs = c.docs.map(function (x) { if (ov && x.id === ov.id) { x = JSON.parse(JSON.stringify(ov)); } if (x.id === curId) delete x.off; return x; }); return c; } };
+      return { key: H.key(), okey: H.oldKey ? H.oldKey() : "", sabun: who.sabun || "", name: who.name || "", org: who.org || "", master: master(), model: function () { var c = JSON.parse(JSON.stringify(M)), ov = PVOVER; c.docs = c.docs.map(function (x) { if (ov && x.id === ov.id) { x = JSON.parse(JSON.stringify(ov)); } if (x.id === curId) delete x.off; return x; }); return c; } };
     }
   };
 })(window);
