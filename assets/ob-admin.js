@@ -433,6 +433,7 @@
       }); }, Promise.resolve()).then(function () { stash(); return got; });
     }, function () { return []; });
   }
+  function iga0(t) { var c = String(t).charCodeAt(String(t).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? "이" : "가"; }
   function pro0(n) { var ps = (PEOPLE || []).filter(function (z) { return z.name === n; }), r = ps.length === 1 ? ps[0].rank : "프로"; return n + " " + (/^(파트장|대표|단장)$/.test(r) ? r : "프로"); }
   function rtRemote() {   /* 남이 업로드 · 목록을 바꿈 → 저장소 최신본(편집 화면이 열려 있어도) */
     if (!(w.OBEdit && w.OBEdit.isOpen())) return refresh();
@@ -478,7 +479,7 @@
     if (!l && !mineDr) return "";
     var dot = '<i class="oa-ydot" title="' + (l ? esc(pro0(l.by)) + "가 고침 · 업로드 전" : "자동 저장됨 · 업로드 전") + '"></i>';
     if (!l) return dot;
-    return dot + (l.k === "edit" ? '<span class="oa-lv on"><i class="av">' + svg('<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1.2-3.6 3.8-5.4 7-5.4s5.8 1.8 7 5.4"/>', 11, 2.6) + '</i>' + esc(pro0(l.by)) + ' 고치는 중</span>' : '<span class="oa-lv">' + esc(pro0(l.by)) + ' · ' + esc(l.ago) + ' 자동 저장</span>');
+    return dot + (l.k === "edit" ? '<span class="oa-lv on" title="두명이 동시에 작업을 할 수 없어요. ' + esc(pro0(l.by)) + iga0(pro0(l.by)) + ' 나가면 작업해주세요"><i class="av">' + svg('<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1.2-3.6 3.8-5.4 7-5.4s5.8 1.8 7 5.4"/>', 11, 2.6) + '</i>' + esc(pro0(l.by)) + ' 고치는 중</span>' : '<span class="oa-lv">' + esc(pro0(l.by)) + ' · ' + esc(l.ago) + ' 자동 저장</span>');
   }
   function publishDoc(x) { return publishDocs([x]); }
   /* #482 ⛔ 다시 잠그기: 저장소의 온보딩북 파일 · 사진이 아직 예전 사이트 열쇠(RC도 받는 열쇠)로 잠겨 있으면 관리자 전용 열쇠로 다시 잠가 덮어씀.

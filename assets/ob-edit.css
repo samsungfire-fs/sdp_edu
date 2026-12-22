@@ -1103,3 +1103,19 @@ body.oe-grabbing, body.oe-grabbing *{cursor:grabbing !important}
 .oe-pvesc{align-self:center;margin-right:4px;font-size:13px;color:rgba(255,255,255,.55);white-space:nowrap}
 @media (max-width:900px){ .oe-pvesc{display:none} }
 .oe-pv{right:auto;width:100vw}   /* #495 오른쪽 스크롤 막대 자리(scrollbar-gutter)까지 덮어 좌우 24가 같게 */
+
+/* #496 저장 상자 — 제목 줄 높이 고정 · 점 자리 10(점 8 / 도는 원 10 · 선 2 · 주황 · 0.8초) · 저장 끝 초록 점 1.2초 · 오른쪽 끝 시각 12px 글자3. 본문 두 줄은 줄 단위로만 */
+.oe-dbx.dr b{align-items:center;height:1.4em}
+.oe-dbx.dr b::before{width:8px;height:8px;margin:0 1px !important;box-sizing:border-box;transition:background-color .16s ease}
+.oe-dbx.dr.ok b::before{background:#22C55E}
+.oe-dbx.dr.sv b::before{width:10px;height:10px;margin:0 !important;background:transparent;border:2px solid rgba(245,165,36,.28);border-top-color:#F5A524;animation:oeDrSpin .8s linear infinite}
+@keyframes oeDrSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.oe-dbx.dr .tt{color:inherit}
+.oe-dbx.dr .tm{margin-left:auto;padding-left:8px;font-style:normal;font-weight:400;font-size:12px;line-height:1;color:var(--t3);white-space:nowrap}
+/* #497 나갈 때 창 셋째 줄 */
+.oe-q .oe-q3{font-size:13px;color:var(--t3)}
+/* #498 저장 안 됨 상자 — 경고 세모(15) · 여섯 줄 */
+.oe-dbx.er .tt{color:inherit}
+@media (prefers-reduced-motion:reduce){ .oe-dbx.dr.sv b::before{animation:none} }
+.oe-dbx.dr .tm{background:none !important;box-shadow:none !important;border:0 !important;padding:0 0 0 8px !important;height:auto !important;border-radius:0 !important}
+.oe-dbx.dr .tm:empty{display:none}

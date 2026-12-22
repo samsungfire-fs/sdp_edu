@@ -485,7 +485,7 @@
     if (st === "dirty") { l.textContent = "업로드"; ic.outerHTML = svg(IC.up, 16, 2.6); }
     else if (st === "saving") { l.textContent = "업로드하는 중…"; ic.outerHTML = svg(IC.spin, 16, 2.6).replace('class="ob-ic"', 'class="ob-ic oe-spin"'); }
     else if (st === "saved") { var none = !!E && !E.doc; l.textContent = none ? "업로드할 내용이 없어요" : "업로드됨"; ic.outerHTML = svg(IC.ok, 16, 2.6); b.classList.toggle("none", none); }   /* #370 ① 업무 없는 편집 화면 */
-    else if (st === "drfail") { b.className = "oe-save st-fail st-drfail"; b.disabled = false; l.textContent = "다시 저장"; ic.outerHTML = svg(IC.retry, 16, 2.4); }   /* #390 ③ 같은 파트에 못 남김 → 눌러서 다시 보내기 */
+    else if (st === "drfail") { b.className = "oe-save st-fail st-drfail"; b.disabled = !!(E && E.drRetry); l.textContent = E && E.drRetry ? "저장하는 중…" : "다시 저장"; ic.outerHTML = E && E.drRetry ? svg(IC.spin, 16, 2.6).replace('class="ob-ic"', 'class="ob-ic oe-spin"') : svg('<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.6h-4.6"/>', 17, 2.4); }   /* #498 도는 화살표 ↻ */   /* #390 ③ 같은 파트에 못 남김 → 눌러서 다시 보내기 */
     else if (st === "ro") { l.textContent = "보기만 하는 중"; ic.outerHTML = svg(IC.lock || '<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>', 16, 2.4); b.disabled = true; }   /* #388 ④ */
     else { l.textContent = "다시 업로드"; ic.outerHTML = svg(IC.retry, 16, 2.4); }
   }
@@ -502,10 +502,12 @@
      · 남이 잠근 세부 업무 = 보기만(E.ro) — 몇 초마다 고친 내용 따라 바뀜 · 그 사람이 나가면 창 */
   function draftSoon() {   /* 손 멈춤 2초 · #398 ② 계속 치는 중에도 5초마다 한 번 */
     if (!A.draftPut) return; clearTimeout(E.drT); var t = Date.now(); if (!E.drFirst) E.drFirst = t;
+    E.drPend = true; if (!E.drSaving) { E.drSaving = true; if (d.querySelector("#oeDbx .oe-dbx.dr")) drUi(); else { flush(); saveSync(); } }   /* #496 치기 시작 = 저장하는 중…(상자가 아직 없으면 지금 그림) */
     if (t - E.drFirst >= 3000) { E.drFirst = 0; draftNow(); return; }   /* 사용자 12-15 13:00 '안전한 선에서 최대한 빠르게' — 손 멈춤 1.2초 · 치는 중 3초마다 */
     E.drT = setTimeout(function () { E.drFirst = 0; draftNow(); }, Math.min(1200, 3000 - (t - E.drFirst)));
   }
-  function draftNow() { clearTimeout(E && E.drT); if (!E || !E.doc || E.ro || !A.draftPut) return Promise.resolve(false); flush(); var x = E.doc; if (!unsaved(x) && !x._uns) { var m0 = A.drMeta && A.drMeta(x.id); if (m0 && m0.mine && A.draftDel) A.draftDel(x, true); return Promise.resolve(true); }   /* 12-15 고친 걸 다시 원래대로 되돌리면 남아 있던 자동 저장도 지움 */ return A.draftPut(x).then(function (ok) { if (E) { dbx(); dotsSync(); } return ok; }); }
+  function draftNow() { clearTimeout(E && E.drT); if (!E || !E.doc || E.ro || !A.draftPut) return Promise.resolve(false); flush(); var x = E.doc; if (!unsaved(x) && !x._uns) { E.drSaving = false; E.drPend = false; var m0 = A.drMeta && A.drMeta(x.id); if (m0 && m0.mine && A.draftDel) A.draftDel(x, true); return Promise.resolve(true); }   /* 12-15 고친 걸 다시 원래대로 되돌리면 남아 있던 자동 저장도 지움 */ E.drPend = false; E.drSaving = true; drUi(); var e0 = E; return A.draftPut(x).then(function (ok) { if (E && E === e0) { E.drSaving = !!E.drPend || (!ok && !!x._uns && !x._drFail); if (ok) { E.drOkAt = Date.now(); drFlash(); } dbx(); dotsSync(); } return ok; }   /* 다시 보내는 중(2 · 5 · 10초)이면 '저장하는 중…' 그대로 */, function (er) { if (E && E === e0) { E.drSaving = false; dbx(); } throw er; }); }
+  function drFlash() { var bx = d.querySelector("#oeDbx .oe-dbx.dr"); if (!bx) return; bx.classList.add("ok"); clearTimeout(E.drFl); E.drFl = setTimeout(function () { bx.classList.remove("ok"); }, 1200); }   /* #496 초록 점 1.2초 */
   /* 12-15 사용자 '업무가 없는데 업로드 안 한 업무가 있다고 뜸' — 이 편집 화면 목록에 보이는 세부 업무만(이 파트 · 있는 업무 안). 다른 파트 것 · 업무가 지워져 목록에 없는 것은 묻지 않음 */
   function inView(x) { if (!E || !x || x.team !== E.team) return false; var gs = myGroups(); for (var i = 0; i < gs.length; i++) if (gs[i].id === x.gid) return true; return false; }
   function saveList() { var cur0 = E && E.doc; return pendingDocs().filter(function (x) { if (!inView(x)) return false; var m = A.drMeta ? A.drMeta(x.id) : null; return x === cur0 || x._mine || x._uns || (m && m.mine) || (!m && !x._drAt); }); }   /* ⑦ 지금 보는 것 + 내가 고친 것(남이 고쳐 놓고 내가 안 연 것은 그대로) */
@@ -573,12 +575,28 @@
   function dbx() {
     var b = d.getElementById("oeDbx"); if (!b || !E) return;
     var x = E.doc, h = "", st = A.drSt ? A.drSt() : "ok";
-    if (x && E.ro && !E.ro.free) h = '<div class="oe-dbx bl"><b>' + esc(pro(E.ro.by)) + iga(pro(E.ro.by)) + ' 지금 고치는 중</b><span>지금은 보기만 할 수 있어요.<br>' + esc(pro(E.ro.by)) + iga(pro(E.ro.by)) + ' 나가면<br>바로 고칠 수 있어요.</span></div>';
-    else if (x && x._drFail && unsaved(x)) h = '<div class="oe-dbx er"><b>' + svg('<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.3h4.3"/>', 15, 2.6) + '자동 저장이 안 됐어요</b><span>연결이 끊겨서<br>이 컴퓨터에만 있어요.<br>다시 연결되면 저절로 저장해요.</span></div>';   /* #390 ③ 버튼은 맨 위 [저장] 자리 */
+    if (x && E.ro && !E.ro.free) h = '<div class="oe-dbx bl"><b>' + esc(pro(E.ro.by)) + iga(pro(E.ro.by)) + ' 지금 고치는 중</b><span><span class="nw">두명이 동시에 작업을 할 수 없어요.</span><br><span class="nw">' + esc(pro(E.ro.by)) + iga(pro(E.ro.by)) + ' 나가면 작업해주세요</span></span></div>';   /* #499 사용자 문구 그대로 */
+    else if (x && x._drFail && unsaved(x)) h = '<div class="oe-dbx er"><b>' + svg('<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.3h.01"/>', 15, 2.6) + '<span class="tt">저장 안 됨</span></b><span>인터넷 연결이 끊겨서 저장하지 못했어요.<br>쓴 글은 이 컴퓨터에 남아 있으니<br>창을 닫지 마세요.<br>인터넷이 연결되면 저절로 저장돼요.<br>저절로 안 되면<br>위 [다시 저장]을 눌러 주세요.</span></div>';   /* #498 사용자 14:19 문구 · 경고 세모 */   /* #390 ③ 버튼은 맨 위 [저장] 자리 */
     else if (x && unsaved(x) && x._drBy && !x._drMine && !E.touched) h = '<div class="oe-dbx"><b>' + esc(pro(x._drBy)) + iga(pro(x._drBy)) + ' 고친 내용이에요</b><span><span class="nw">' + vday(x._drAt || x.edited) + ' 자동 저장</span> <span class="ub">업로드 전</span><br>이어서 고치거나<br>바로 업로드할 수 있어요.</span><button type="button" class="oe-dbd" data-oe="drdrop">이전 버전으로 돌아가기</button></div>';
-    else if (x && unsaved(x)) h = '<div class="oe-dbx"><b>자동 저장됨 · 업로드 전</b><span>같은 파트는 <span class="nw">지금 내용을 바로 봐요.</span><br>[업로드]를 해야 <span class="nw">RC가 볼 수 있어요.</span></span></div>';   /* #402 ② · #437 ② 덩어리째 줄바꿈 · #479 ⑤ 문구(#477 업로드는 고르기 창이라 '지금 연 것만' 줄은 뺌) */
+    else if (x && unsaved(x)) h = '<div class="oe-dbx dr"><b><span class="tt">자동 저장됨</span><em class="tm"></em></b><span><span class="nw">같은 파트끼리는 볼 수 있지만</span><br><span class="nw">[업로드]를 해야 RC가 볼 수 있어요.</span></span></div>';   /* #496 문구 · 저장 상태는 drUi()가 글자 · 점만 바꿈(상자 크기 그대로) */   /* #402 ② · #437 ② 덩어리째 줄바꿈 · #479 ⑤ 문구(#477 업로드는 고르기 창이라 '지금 연 것만' 줄은 뺌) */
+    var cur0 = b.querySelector(".oe-dbx.dr");
+    if (cur0 && h.indexOf('oe-dbx dr"') > -1) { drUi(); return; }   /* #496 같은 상자면 다시 그리지 않음(점 · 시각 · 글자만) */
     if (b.innerHTML !== h) { var was0 = b.innerHTML; b.innerHTML = h; if (h && (!was0 || was0.slice(0, 30) !== h.slice(0, 30))) mv(b.firstElementChild, [{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], 300); }   /* 38 상자 0.3 */
+    drUi();
   }
+  /* #496 저장 상태 보이기 — 치기 시작 = '저장하는 중…' + 도는 원 → 창구 저장 끝 = '자동 저장됨' + 초록 점 1.2초 → 주황. 오른쪽 끝 시각(방금 · N분 전 · HH:MM) */
+  function drAgo(t) { if (!t) return ""; var s0 = (Date.now() - t) / 1000; if (s0 < 60) return "방금"; if (s0 < 3600) return Math.floor(s0 / 60) + "분 전"; var dt = new Date(t); return ("0" + dt.getHours()).slice(-2) + ":" + ("0" + dt.getMinutes()).slice(-2); }
+  function drUi() {
+    var bx = d.querySelector("#oeDbx .oe-dbx.dr"), er = d.querySelector("#oeDbx .oe-dbx.er"); if (!E) return;
+    if (er) { var et = er.querySelector(".tt"); if (et) { var e1 = E.drRetry ? "저장하는 중…" : "저장 안 됨"; if (et.textContent !== e1) et.textContent = e1; } }
+    if (!bx) return;
+    var tt = bx.querySelector(".tt"), tm = bx.querySelector(".tm"), sv = !!E.drSaving, t1 = sv ? "저장하는 중…" : "자동 저장됨";
+    bx.classList.toggle("sv", sv);
+    if (tt.textContent !== t1) { tt.textContent = t1; mv(tt, [{ opacity: .35 }, { opacity: 1 }], 160); }
+    var at = E.drOkAt || (E.doc && E.doc._drAt ? Date.parse(String(E.doc._drAt).slice(0, 19) + "+09:00") || 0 : 0), a1 = sv ? "" : drAgo(at);
+    if (tm.textContent !== a1) tm.textContent = a1;
+  }
+  setInterval(function () { if (E && E.doc) drUi(); }, 20000);
   /* ⑤ [고친 것 버리기] */
   function drDrop() {
     var x = E && E.doc; if (!x) return;
@@ -644,14 +662,19 @@
   function keepSoon() { clearTimeout(kpT); kpT = setTimeout(keep, 1200); }
   /* #350 ⑥ 편집 화면을 나갈 때만(온보딩북 목록 · 다른 관리자 메뉴) 노란 점이 있으면 묻기 */
   function pending() { if (!E) return false; flush(); return saveList().length > 0; }
+  /* 12-22 사용자 '[나중에]를 눌러도 자꾸 뜸' → 2번: [나중에]를 누른 그 상태(업무마다 내용 지문)를 이 창에서 기억 — 그 뒤 새로 고친 게 없으면 나갈 때 묻지 않음.
+     노란 점 · '업로드 전' 표시는 그대로. 페이지를 새로 열면 다시 한 번 물음 */
+  var LATER = {};
+  function lvSig(x) { var P = x.pages || [], t = JSON.stringify([x.title || "", x.desc || "", w.OBP && w.OBP.owners ? w.OBP.owners(x) : [x.owner || "", x.rank || "", x.tel || ""], P.map(function (p) { return (p.imgs || []).map(function (m) { return [m.id, m.x, m.y, m.w, m.h, m.wrap]; }); }), [].concat.apply([], P.map(function (p) { return p.blocks || []; }))]), h = 5381;   /* 쪽 나눔이 다시 계산돼 블록이 옆 쪽으로 옮겨진 것은 고친 것으로 안 봄 */ for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return t.length + ":" + h; }
   function askLeave(go) {   /* #402 ①ⓐ · #403 ① · #404 나갈 때 — 업로드할 세부 업무만 골라서 */
     if (!pending()) return go();
+    if (saveList().every(function (x) { return LATER[x.id] && LATER[x.id] === lvSig(x); })) { draftNow(); keep(); return go(); }
     var L = saveList(), on = L.map(function () { return true; });
     var rows = L.map(function (x, i) { return '<button type="button" class="oe-qr on" data-qi="' + i + '" role="checkbox" aria-checked="true"><span class="ck" aria-hidden="true">' + svg(IC.ok, 12, 3) + '</span><i class="oe-ydot"></i><span class="nm">' + esc(x.title || "이름 없는 세부 업무") + '</span><span class="at">' + esc(vday(x._drAt || x.edited || x.updated)) + '</span></button>'; }).join("");
     var lbl = function () { var n = on.filter(Boolean).length; return n + "개 업로드하고 나가기"; };
-    qDlg({ cls: "oe-lvq", icon: IC.info, title: "업로드 안 한 업무가 있어요", desc: "같은 파트 관리자는 지금 내용을 바로 볼 수 있어요.<br>RC는 업로드해야 볼 수 있어요.",
+    qDlg({ cls: "oe-lvq", icon: IC.info, title: "업로드 안 한 업무가 있어요", desc: "자동 저장 돼서 나가도 유지되지만,<br>업로드를 해야 RC가 볼 수 있어요.<br><span class=\"oe-q3\">(같은 파트끼리는 볼 수 있음)</span>",   /* #497 사용자 문구(#402) 그대로 */
       body: '<p class="oe-qh">업로드할 업무만 골라 주세요</p><div class="oe-ql">' + rows + '</div>', no: "나중에", ok: lbl(), okIc: IC.up,
-      onNo: function () { draftNow(); keep(); go(); },   /* 12-15 '목록으로 돌아갈 때 너무 느림' — 자동 저장은 뒤에서 마저 하고 바로 나감 */
+      onNo: function () { L.forEach(function (x) { LATER[x.id] = lvSig(x); }); draftNow(); keep(); go(); },   /* 12-22 사용자 '2번' — [나중에] 뒤엔 새로 고치기 전까지 다시 안 물음 */   /* 12-15 '목록으로 돌아갈 때 너무 느림' — 자동 저장은 뒤에서 마저 하고 바로 나감 */
       onOk: function () { var pick = L.filter(function (x, i) { return on[i]; }); doSave(false, pick).then(function (ok) { if (ok) { draftNow(); keep(); go(); } }); },
       wire: function (mb, ob) {
         mb.querySelector(".oe-ql").addEventListener("click", function (e) {
@@ -2865,7 +2888,7 @@
       if (a === "title") return titleEdit(b);
       if (a === "own") return ownEdit(b);
       if (a === "edsave") return;
-      if (a === "save") { if (SV.st === "drfail") { if (A.draftRetry) A.draftRetry().then(function () { if (E) { saveSync(); dbx(); dotsSync(); } }); return; } return askUpload(); }
+      if (a === "save") { if (SV.st === "drfail") { if (A.draftRetry && E && !E.drRetry) { E.drRetry = true; saveBtn("drfail"); drUi(); var e1 = E; A.draftRetry().then(function () { if (E && E === e1) { E.drRetry = false; if (!(E.doc && E.doc._drFail)) { E.drOkAt = Date.now(); } saveSync(); dbx(); dotsSync(); drFlash(); } }, function () { if (E && E === e1) { E.drRetry = false; saveSync(); dbx(); } }); } return; } return askUpload(); }   /* #498 누르면 바로 다시 저장 → 되면 자동 저장됨 · 안 되면 그대로 */
       if (a === "lockgo") return lockFor(E.doc);
       if (a === "drretry") { if (A.draftRetry) A.draftRetry().then(function () { if (E) { saveSync(); dotsSync(); } }); return; }
       if (a === "drdrop") return drDrop();
@@ -3047,5 +3070,5 @@
     var s0 = w.getSelection && w.getSelection(); if (s0 && !s0.isCollapsed) return true;
     return false;
   }
-  w.OBEdit = { rtSync: rtSync, isRo: function () { return !!(E && E.ro && !E.ro.free); }, drState: function (st, by) { if (!E) return; if (st === "locked" && by && E.doc && !E.ro) roOn(by); saveSync(); dbx(); }, repage: function () { return repageRun(); }, PAGE_REV: PAGE_REV, tour: function () { edTour(null, null, true); }, quiet: quiet, curId: function () { return PEEK || (E && E.doc ? E.doc.id : ""); }, peek: peek, open: open, close: close, flush: function () { return E ? flush() : false; }, isOpen: function () { return !!E; }, save: doSave, pending: pending, askLeave: function (go) { if (!E) return go(); askLeave(go); } };
+  w.OBEdit = { rtSync: rtSync, isRo: function () { return !!(E && E.ro && !E.ro.free); }, drState: function (st, by) { if (!E) return; if (st === "locked" && by && E.doc && !E.ro) roOn(by); if (st === "ok" && E.drSaving && !E.drPend) { E.drSaving = false; E.drOkAt = Date.now(); setTimeout(drFlash, 0); } if (st === "fail") E.drSaving = false; saveSync(); dbx(); }   /* #496 뒤에서 다시 보내기가 되면 자동 저장됨 */, repage: function () { return repageRun(); }, PAGE_REV: PAGE_REV, tour: function () { edTour(null, null, true); }, quiet: quiet, curId: function () { return PEEK || (E && E.doc ? E.doc.id : ""); }, peek: peek, open: open, close: close, flush: function () { return E ? flush() : false; }, isOpen: function () { return !!E; }, save: doSave, pending: pending, askLeave: function (go) { if (!E) return go(); askLeave(go); } };
 })(window);
