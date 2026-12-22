@@ -156,6 +156,7 @@ body .oe-isv{font-weight:800 !important}
 .oe-tbtn{position:relative}
 .oe-tw .no{position:absolute;left:5px;top:5px;z-index:2;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:rgba(18,18,26,.62);color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center;box-sizing:border-box}
 .oe-tw.on .no{background:#4F5BFF}
+.oe-tw .no{transition:background-color .16s ease}   /* #494 지금 쪽 바뀜 = 색만 0.16초 */
 .oe-tbtn{display:block;padding:0;border:0;border-radius:6px;background:transparent;cursor:pointer;box-shadow:0 0 0 1px var(--ln2);overflow:hidden;transition:box-shadow .16s ease}
 .oe-tw.on .oe-tbtn{box-shadow:0 0 0 2.5px var(--ac)}
 .oe-tsc{display:block;overflow:hidden;pointer-events:none;background:#fff}
@@ -1095,3 +1096,10 @@ body .oe-tedit{font-weight:800 !important}
 body.oe-grabbing, body.oe-grabbing *{cursor:grabbing !important}
 .oe-seg3{grid-template-columns:repeat(3,1fr) !important}
 .oe-seg3 button{white-space:nowrap; padding-left:4px !important; padding-right:4px !important}
+
+/* #495 미리 보기 최대한 크게 — 틀 둘레 위아래 16 · 좌우 24만 남김(크기는 JS fit). 아래 'Esc를 누르면 닫혀요' 글 없애고 맨 위 띠 [‹ 편집으로] 왼쪽에 작은 'Esc 닫기' */
+.oe-pvs{padding:16px 24px}
+.oe-pvn{display:none}
+.oe-pvesc{align-self:center;margin-right:4px;font-size:13px;color:rgba(255,255,255,.55);white-space:nowrap}
+@media (max-width:900px){ .oe-pvesc{display:none} }
+.oe-pv{right:auto;width:100vw}   /* #495 오른쪽 스크롤 막대 자리(scrollbar-gutter)까지 덮어 좌우 24가 같게 */

@@ -3034,6 +3034,11 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
   /* 12-22 고침: 11-18 규칙(#app .ed-body{overflow:visible})이 더 세서 안에서 스크롤이 안 되고 편집 칸 아래가 잘렸음 → 같은 세기 이상으로 다시 */
   #app.admin > .ed-wrap > .editor{overflow:hidden}
   #app.admin > .ed-wrap > .editor > .ed-body{flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain}
+  /* #491 ① 머리 위 빈 공간 — 원인: 머리(.ed-head)가 sticky · top 60(맨 위 바 아래에 붙는 규칙)인데, 편집 칸이 위 고침으로 스크롤 상자(overflow hidden)가 되면서
+     그 60이 편집 칸 안 위쪽 빈자리로 나왔음. 이제 몸통만 스크롤하니 머리는 제자리(relative · top 0) · 카드 위끝 → 제목 위끝 24 */
+  #app.admin > .ed-wrap > .editor > .ed-head{position:relative; top:0; padding-top:24px}
+  #app.admin > .ed-wrap > .editor > .ed-head #edSteps{margin-top:2px}   /* 제목 아래 → 단계 줄 10 */
+  #app.admin > .ed-wrap > .editor > .ed-head{padding-bottom:16px}   /* 단계 줄(뒤로가기 줄 있으면 그 아래) → 머리 끝 16 — 연령 편집도 */
 }
 /* #467 고른 숫자 칸 흰 빛 한 번 */
 .htile{position:relative; overflow:hidden}
@@ -3126,3 +3131,31 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
 /* #487 · #488 마스터 설정 메뉴 — Apps Script 배포 = 구글 공식 Apps Script 로고(원본 그대로 · 색 안 바꿈 · 18 칸 안 비율 유지) */
 .gas-ic{width:18px; height:18px; object-fit:contain; flex:none; display:block; filter:none !important; opacity:1 !important}
 .nav-i .gas-ic{margin:0}
+/* ================= #490 설정 왼쪽 메뉴 아이콘 = 메뉴마다 다른 색(선 색만 · 모양 · 크기 그대로) — 고른 메뉴 · 마우스 올림 · 휴대폰 가로 메뉴에서도 그대로. 글자 · 숫자 · 묶음 이름은 그대로 회색 */
+.pv2 .nav-i[data-set="me"]{--ic:#4F5BFF}
+.pv2 .nav-i[data-set="notice"]{--ic:#0D9488}
+.pv2 .nav-i[data-set="obperm"]{--ic:#2563EB}
+.pv2 .nav-i[data-set="admins"]{--ic:#16A34A}
+.pv2 .nav-i[data-set="roster"]{--ic:#EA7A00}
+.pv2 .nav-i[data-set="update"]{--ic:#7C3AED}
+.pv2 .nav-i[data-set="siteacc"]{--ic:#E11D63}
+.pv2 .nav-i[data-set="keys"]{--ic:#CA8A04}
+[data-theme="dark"] .pv2 .nav-i[data-set="me"]{--ic:#8A91FF}
+[data-theme="dark"] .pv2 .nav-i[data-set="notice"]{--ic:#2DD4BF}
+[data-theme="dark"] .pv2 .nav-i[data-set="obperm"]{--ic:#60A5FA}
+[data-theme="dark"] .pv2 .nav-i[data-set="admins"]{--ic:#4ADE80}
+[data-theme="dark"] .pv2 .nav-i[data-set="roster"]{--ic:#FFA94D}
+[data-theme="dark"] .pv2 .nav-i[data-set="update"]{--ic:#A78BFA}
+[data-theme="dark"] .pv2 .nav-i[data-set="siteacc"]{--ic:#FB7FA8}
+[data-theme="dark"] .pv2 .nav-i[data-set="keys"]{--ic:#FACC15}
+.pv2 .nav-i[data-set] svg, .pv2 .nav-i[data-set][aria-current="page"] svg, .pv2 .nav-i[data-set]:hover svg{color:var(--ic, var(--k-t3)) !important}
+/* #491 ③ ② 연령 설정 버튼 숫자 — 다크에서 '.nx i' 회색 글자가 이겨서 동그라미 안 숫자가 안 보였음 → 동그라미 20 · #6670FF · 흰 숫자 12px 가운데(라이트 · 다크) */
+#edSteps .as-steps .as-jump i, [data-theme="dark"] #edSteps .as-steps .as-jump i, .as-steps .as-jump i{width:20px; height:20px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:#6670FF; box-shadow:none; color:#FFFFFF; font-size:12px; font-style:normal; font-weight:800; line-height:1}
+/* #492 휴대폰 가로 메뉴(980 이하) 고른 칸 = 강조색 꽉 찬 바탕 → 그 칸에서만 아이콘 흰색 · Apps Script 로고는 흰 동그라미 22 위에 16(로고 색 그대로). 바뀌는 순간은 바탕과 같이 0.16초. 안 고른 칸 · PC는 #490 그대로 */
+.pv2 .nav-i[data-set] svg{transition:color 160ms ease}
+.pv2 .nav-i .gas-ic{transition:background-color 160ms ease, padding 160ms ease}
+@media (max-width:980px){
+  .pv2 .nav-i[data-set][aria-current="page"] svg, [data-theme="dark"] .pv2 .nav-i[data-set][aria-current="page"] svg{color:#FFFFFF !important}
+  .pv2 .nav-i[aria-current="page"] .gas-ic{box-sizing:border-box; width:22px; height:22px; margin:-2px; padding:3px; border-radius:50%; background:#FFFFFF; object-fit:contain}   /* 칸 폭은 그대로(-2) */
+  .pv2 .nav-i{transition-duration:160ms}
+}

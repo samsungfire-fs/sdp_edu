@@ -1013,7 +1013,7 @@
       if (w.OBEdit && w.OBEdit.isOpen()) w.OBEdit.flush();
       var who = H.who() || {};
       var curId = w.OBEdit && w.OBEdit.curId ? w.OBEdit.curId() : "";
-      return { key: H.key(), okey: H.oldKey ? H.oldKey() : "", sabun: who.sabun || "", name: who.name || "", org: who.org || "", master: master(), model: function () { var c = JSON.parse(JSON.stringify(M)), ov = PVOVER; c.docs = c.docs.map(function (x) { if (ov && x.id === ov.id) { x = JSON.parse(JSON.stringify(ov)); } if (x.id === curId) delete x.off; return x; }); return c; } };
+      return { key: H.key(), okey: H.oldKey ? H.oldKey() : "", dkey: H.oldKey ? H.oldKey() : H.key(),   /* #493 사이트 자료 열쇠(관리자 로그인의 k) — 미리 보기 창이 이것으로 사이트를 엶 */ sabun: who.sabun || "", name: who.name || "", org: who.org || "", master: master(), model: function () { var c = JSON.parse(JSON.stringify(M)), ov = PVOVER; c.docs = c.docs.map(function (x) { if (ov && x.id === ov.id) { x = JSON.parse(JSON.stringify(ov)); } if (x.id === curId) delete x.off; return x; }); return c; } };
     }
   };
 })(window);
