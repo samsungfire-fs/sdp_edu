@@ -1150,3 +1150,12 @@ body.oe-msing,body.oe-msing *{user-select:none !important;-webkit-user-select:no
 .oe-msn{margin:6px 0 10px;font-size:13px;color:var(--t3);line-height:1.5}
 .oe-msc .oe-pt.full{margin-top:10px}
 @media (prefers-reduced-motion:reduce){ .oe-msbox,.oe-alt{transition:none} }
+
+/* #505 ② 쪽 목록 작은 그림 = 편집 칸과 같은 글 모양 — 버튼 기본값(가운데 정렬 · 시스템 글꼴 · 줄 간격)을 물려받지 않게 */
+.oe-tbtn{text-align:left}
+.oe-tbtn:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+body .oe-tw .no{font-weight:800 !important}
+/* #505 ② 빈 상자 제목 · 설명 자리 = 고치는 중인 상자에만(작은 그림 · 자료실과 같은 높이) · 쪽 나누기 잴 때는 늘 숨김 */
+#oePgs .oe-flow .ob-call .ct.e0,#oePgs .oe-flow .ob-call .oe-cx.e0,#oePgs.oe-meas .oe-flow .ob-call .ct.e1,#oePgs.oe-meas .oe-flow .ob-call .oe-cx.e1{display:none}
+/* #505 (10) 좁은 폭(태블릿)에서 저장 상자 글이 오른쪽으로 잘리지 않게 — 덩어리 줄바꿈 풀기 */
+@media (max-width:1279px){ #oeRp .oe-dbx .nw{white-space:normal} }
