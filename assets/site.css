@@ -2458,3 +2458,30 @@ html.th-fade,html.th-fade *,html.th-fade *::before,html.th-fade *::after{transit
   .menu .menu-ul, .menu .menu-ul.go{transition:none !important; box-shadow:none !important; will-change:clip-path}
 }
 .list-ghost{animation:none}   /* #476 ⑤ 보던 목록은 JS가 0.16초 옅어짐만(움직임 없음) */
+
+/* ================= #486 맨 아래 바 리뉴얼 — 검은 바 없앰 · 유의 문구 줄 · 영어 저작권 한 줄
+   좌우 = 본문과 같은 .wrap(본문 끝선과 같은 선) · 위 36 · 아래 32(휴대폰 28 · 32) */
+.foot{background:#FFFFFF !important; color:inherit; box-shadow:inset 0 1px 0 #ECECF3}
+[data-theme="dark"] .foot{background:#0F0F15 !important; box-shadow:inset 0 1px 0 #272732}
+.foot .wrap{display:block !important; padding-top:36px !important; padding-bottom:calc(32px + env(safe-area-inset-bottom, 0px)) !important}
+.foot .note{display:flex; align-items:center; gap:14px; background:none !important; border-radius:0 !important; padding:0 !important; flex:none}
+.foot .note .ni{flex:none; width:36px; height:36px; border-radius:12px; display:flex; align-items:center; justify-content:center; background:#FFF2D2; color:#E39A00}
+[data-theme="dark"] .foot .note .ni{background:rgba(255,210,94,.14); color:#FFD25E}
+.foot .note p{margin:0; font-size:14.5px !important; line-height:1.6 !important; color:#5C5C70 !important}
+[data-theme="dark"] .foot .note p{color:#A3A3B8 !important}
+.foot .note strong{font-family:inherit !important; font-weight:800 !important; font-size:16px !important; color:#9A5800 !important; margin-right:8px !important}
+[data-theme="dark"] .foot .note strong{color:#FFD25E !important}
+.foot .note .chunk, .foot .note strong{display:inline-block}
+.foot .copy{margin:24px 0 0; padding-top:20px; box-shadow:inset 0 1px 0 #ECECF3; font-size:13px; line-height:1.6; letter-spacing:.01em; color:#8A8AA0}
+[data-theme="dark"] .foot .copy{box-shadow:inset 0 1px 0 #272732; color:#6E6E82}
+.foot .copy > span{display:inline-block}
+.foot .org{display:none !important}
+@media (max-width:560px){
+  .foot .wrap{padding-top:28px !important}
+  .foot .note{align-items:flex-start}
+  .foot .note strong{display:block; margin:0 0 2px !important}
+}
+/* ⑤ 강의 페이지(유의 문구는 교육자료 칸에) = 저작권 줄만 · 위아래 24 · 선 없음 */
+body.watch-page .foot .note{display:none !important}
+body.watch-page .foot .wrap{padding-top:24px !important; padding-bottom:calc(24px + env(safe-area-inset-bottom, 0px)) !important}
+body.watch-page .foot .copy{margin:0; padding-top:0; box-shadow:none}

@@ -1214,7 +1214,7 @@
       $("edNewH").hidden = true;
       if (!ageOn){
         $("edSteps").hidden = false;
-        $("edSteps").innerHTML = '<ol class="as-steps ms" aria-label="단계"><li class="on" aria-current="step"><i aria-hidden="true">1</i>월 정보</li><li class="ln" aria-hidden="true"></li><li class="nx"><i aria-hidden="true">2</i>연령 설정</li></ol>';
+        $("edSteps").innerHTML = '<ol class="as-steps ms" aria-label="단계"><li class="on" aria-current="step"><i aria-hidden="true">1</i>월 정보</li><li class="ln" aria-hidden="true"></li><li class="nx"><button type="button" class="as-jump" data-act="ageJump" data-m="' + rdata.months.indexOf(openM) + '" aria-label="연령 설정으로 이동"><i aria-hidden="true">2</i>연령 설정<svg class="cv" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></li></ol>';   /* #485 ② = 누르면 ⑥ 연령으로 */
       }
       if (ageOn){   /* #184 · #185 연령 화면 머리: 연령 제목 · 그 아래 단계 줄 '✓ (월 제목) —— ② 연령 설정' */
         var an = SC.ageName(openA), lab2 = mt || SC.ymLabel(openM.ym) || "이 달";
@@ -1602,6 +1602,28 @@
     rdata.months.push(m); openM = m; openA = null; armedDel = null; view.vf = "all"; syncVf(); render(true);
     var el = $("rm" + (rdata.months.length - 1) + "title"); if (el) el.focus();
   }
+  /* #485 ② 연령 설정 버튼 — 편집 칸 안에서 ⑥ 연령 줄 제목이 머리 바로 아래 24에 오도록 0.52초(--ez) 스크롤(이미 보이면 그대로) →
+     ⑥ 묶음 둘레 2px 강조색 + 옅은 바탕(바깥 위아래 12 · 좌우 14 · 둥근 16) 0.84초 → 0.56초에 사라짐. 연령이 없으면 [+ 연령 추가]에 초점 */
+  function ageJump(){
+    var body = $("edBody"), head = document.querySelector("#editor .ed-head"), sec = null;
+    Array.prototype.forEach.call(body.querySelectorAll(".fs .flb .n em"), function(e){ if (!sec && e.textContent.trim() === "6") sec = e.closest(".fs"); });
+    if (!sec) return;
+    var sc = sec.parentElement; while (sc && sc !== document.body && !(/(auto|scroll)/.test(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight + 1)) sc = sc.parentElement;
+    var inner = !!sc && sc !== document.body; if (inner) body = sc;
+    var topLine = (inner ? Math.max(body.getBoundingClientRect().top, head.getBoundingClientRect().bottom) : Math.max(0, head.getBoundingClientRect().bottom)) + 24, r = sec.getBoundingClientRect();
+    var vis = r.top >= topLine - 4 && r.bottom <= (inner ? body.getBoundingClientRect().bottom : innerHeight);
+    var dy = vis ? 0 : r.top - topLine, rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function done(){
+      var add = sec.querySelector('[data-act="raddAge"]'), has = sec.querySelector(".ages");
+      if (!has && add){ try { add.focus({ preventScroll: true, focusVisible: true }); } catch (er) { add.focus(); } }
+      var hl = document.createElement("i"); hl.className = "age-hl"; hl.setAttribute("aria-hidden", "true"); sec.appendChild(hl);
+      if (rm || !hl.animate){ setTimeout(function(){ hl.remove(); }, 1400); return; }
+      hl.animate([{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .6 }, { opacity: 0 }], { duration: 1400, easing: "linear" }).onfinish = function(){ hl.remove(); };
+    }
+    if (!dy || rm){ if (dy) { if (inner) body.scrollTop += dy; else scrollBy(0, dy); } done(); return; }
+    var E2 = function(t){ return SC.EZ_IN ? 1 - Math.pow(1 - t, 4) : t; }, s0 = inner ? body.scrollTop : scrollY, t0 = performance.now();
+    (function step(t){ var k = Math.min(1, (t - t0) / 520), y = s0 + dy * E2(k); if (inner) body.scrollTop = y; else scrollTo(0, y); if (k < 1) requestAnimationFrame(step); else done(); })(t0);
+  }
   function rClick(b, e){
     var act = b.dataset.act, m = rdata.months[+b.dataset.m], a = m && b.dataset.a != null ? m.ages[+b.dataset.a] : null;
     if (!m) return;
@@ -1623,6 +1645,7 @@
     if (act === "rvisSet"){ var nv = b.dataset.val === "1"; if (m.visible !== nv){ m.visible = nv; markDirty(); render(); } return; }
     if (act === "ravis"){ a.visible = a.visible === false; markDirty(); render(); return; }
     if (act === "ravisSet"){ var na = b.dataset.val === "1"; if (a.visible !== na){ a.visible = na; markDirty(); render(); } return; }
+    if (act === "ageJump"){ ageJump(); return; }
     if (act === "raddAge"){   /* #149 같은 편집 칸 안 '연령 추가' 화면으로(오른쪽에서 밀려 들어옴) */
       var na2 = { id: newAgeId(m), band: "", title: "", by: "", thumb: "", visible: true, files: [{ name:"", type:"", link:"", size:"", _st:"" }], _new: true };
       m.ages.push(na2); ageOpen(na2);
@@ -3983,7 +4006,7 @@
       /* 사번 명단 */
       var sy = on && st.sync || {}, L = sy.last, OK = sy.lastOk || (L && L.ok ? L : null), running = !!sy.running || syncBusy;
       $("syncNote").hidden = on; $("syncMain").hidden = !on;
-      if (!on){ $("syncNote").textContent = "먼저 세일즈온 사번 목록을 연결해 주세요."; sum("syncSum", "", ""); return; }
+      if (!on){ $("syncNote").textContent = "먼저 Apps Script 배포에서 웹 앱 주소를 연결해 주세요."; sum("syncSum", "", ""); return; }
       sum("syncSum", running ? "wa" : !L ? "" : L.ok ? "ok" : "er",
         running ? "받는 중" : !L ? "아직 안 받음" : L.ok ? (L.at.slice(0, 10) === todayKst() ? "오늘 " + hm(L.at) : fmtAt(L.at)) + " 갱신" : (L.at.slice(0, 10) === todayKst() ? hm(L.at) : fmtAt(L.at)) + " 실패");
       $("stNormal").innerHTML = nv(OK && OK.normal);
@@ -4099,7 +4122,7 @@
         } else kmsg("syncMsg", "er", K.alert + "<span>" + esc(j.msg || "명단을 받지 못했어요.") + (dry ? "" : " 시트는 바로 전 명단 그대로예요.") + " — '자세히 보기'를 복사해 개발팀에 알려 주세요.</span>");
         showSyncDiag(info, !j.ok || dry);
         if (!dry) Audit.load();
-      }).catch(function(){ kmsg("syncMsg", "er", K.alert + "<span>사번 목록 응답을 받지 못했어요. 잠시 뒤 [사번 명단 · 갱신]을 다시 열어 결과를 확인해 주세요.</span>"); })
+      }).catch(function(){ kmsg("syncMsg", "er", K.alert + "<span>사번 목록 응답을 받지 못했어요. 잠시 뒤 [명단 갱신]을 다시 열어 결과를 확인해 주세요.</span>"); })
         .then(function(){ syncBusy = false; btn.innerHTML = label; paint(); });
     }
     function syncAutoToggle(){
@@ -4335,7 +4358,7 @@
 
   /* ---------- #303 온보딩북: 화면 코드(onboard.js · ob-admin.js)는 [온보딩북]을 처음 열 때만 받음 ---------- */
   var OBAdm = (function(){
-    var P = null, V = "20261222d";
+    var P = null, V = "20261222e";
     function js(src){ return new Promise(function(ok, no){ var e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = function(){ no(new Error("load")); }; document.head.appendChild(e); }); }
     function css(href){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); return new Promise(function(ok){ l.onload = ok; l.onerror = ok; }); }
     function load(){
@@ -4505,7 +4528,7 @@
       $("memMeta").className = "meta mbx";
       $("memMeta").innerHTML =
         '<div class="mb"><span class="ic">' + PI.refresh + '</span><span class="k-col"><span class="l1"><i>사번 갱신</i><b>' + (ls ? esc(fmtAt(ls)) : "아직 없음") + '</b></span>' +
-          '<span class="l2">' + (ls ? "세일즈온 사번 목록을 1시간마다(매시 정각) 가져와요" : "설정 → 사번 명단 · 갱신에서 [지금 갱신]") + '</span></span>' +
+          '<span class="l2">' + (ls ? "세일즈온 사번 목록을 1시간마다(매시 정각) 가져와요" : "설정 → 명단 갱신에서 [지금 갱신]") + '</span></span>' +
           '<button type="button" class="slg-btn rp" data-synclog>' + PI.refresh + '갱신 기록' + PI.next + '</button></div>' +
         '<div class="mb hi"><span class="ic">' + PI.cal + '</span><span class="k-col"><span class="l1"><i>통계 기록 시작</i><b>' + (m ? m[1] + "년 " + (+m[2]) + "월 " + (+m[3]) + "일부터" : "아직 없음") + '</b></span>' +
           '<span class="l2">' + (m ? "모든 분석 자료를 카운트하기 시작한 날이에요" : "사이트에 사번 로그인이 붙으면 이날부터 세요") + '</span></span></div>' +
@@ -4582,7 +4605,7 @@
         : (q.q ? emptyHtml("search", "‘" + esc(q.q) + "’에 맞는 회원이 없어요.", "사번 · 이름 · 소속의 일부로 검색해 보세요.") :
            q.hq && full ? emptyHtml("search", "이 조건에 맞는 본사 직원이 없어요.", "[본사 직원만]을 끄면 모든 회원이 보여요.") :
            q.filter === "seen" ? emptyHtml("log", "접속한 적 있는 회원이 아직 없어요.", r.logStart ? "" : "사이트에 사번 로그인이 붙으면 쌓여요.") :
-           emptyHtml("log", q.tab === "nosabun" ? "사번 없는 회원이 없어요." : "명단이 비어 있어요.", q.tab === "nosabun" ? "" : "설정 → 사번 명단 · 갱신에서 [지금 갱신]을 눌러 주세요."));
+           emptyHtml("log", q.tab === "nosabun" ? "사번 없는 회원이 없어요." : "명단이 비어 있어요.", q.tab === "nosabun" ? "" : "설정 → 명단 갱신에서 [지금 갱신]을 눌러 주세요."));
       if (wasSk || lrWant){ lrWant = false; LRX(tbl); }   /* #105 표 처음 나올 때 · 탭 · 정렬 · 접속 여부 바꿀 때 */
     }
     function fetch1(keepSel){
@@ -4901,7 +4924,7 @@
       gateFetch({ action:"syncLogList", sid: adminSes.sid, page: page }).then(function(r){
         if (my !== seq || !$("logTbl")) return; if (!r.ok) throw new Error(r.error);
         t = $("logTbl");
-        if (!r.rows.length){ t.innerHTML = emptyHtml("log", "아직 사번 갱신 기록이 없어요.", "사번 명단 · 갱신에서 [지금 갱신]을 누르거나 자동 갱신을 켜면 여기에 쌓여요."); return; }
+        if (!r.rows.length){ t.innerHTML = emptyHtml("log", "아직 사번 갱신 기록이 없어요.", "명단 갱신에서 [지금 갱신]을 누르거나 자동 갱신을 켜면 여기에 쌓여요."); return; }
         rows = r.rows;
         t.innerHTML = HEAD + r.rows.map(function(x, i){
           /* #273 바뀐 것 없는 자동 갱신 묶음 한 줄: '11.28 06:02 ~ 13:02' · 숫자 · 글자 흐리게 · '8번 · 바뀐 것 없음 (한 줄로 묶음)' */

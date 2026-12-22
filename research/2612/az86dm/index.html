@@ -45,7 +45,7 @@
 <!-- #268 사번 로그인 배너 SALES DEVELOPMENT DEPARTMENT 그림 — 첫 화면부터 보이게 미리 받음(휴대폰 = 자간 .22em 그림) -->
 <link rel="preload" href="assets/ci-sdp-w.png?v=1" as="image" media="(min-width:641px)">
 <link rel="preload" href="assets/ci-sdp-w-mo.png?v=1" as="image" media="(max-width:640px)">
-<link rel="stylesheet" href="assets/site.css?v=20261221e">
+<link rel="stylesheet" href="assets/site.css?v=20261222c">
 </head>
 <body>
 
@@ -101,10 +101,10 @@
 <footer class="foot">
   <div class="wrap">
     <div class="note" role="note">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.9 18.2A2 2 0 0 0 3.6 21h16.8a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0z" fill="#FFD25E"/><path class="ex" d="M12 9v4.5" stroke="#0B0B10" stroke-width="2.2" stroke-linecap="round"/><circle class="ex-dot" cx="12" cy="17" r="1.25" fill="#0B0B10"/></svg>
+      <span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.9 18.2A2 2 0 0 0 3.6 21h16.8a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4"/><path d="M12 17.2h.01"/></svg></span>
       <p id="notice"></p>
     </div>
-    <span class="org">삼성화재금융서비스 영업개발파트</span>
+    <p class="copy"><span>&copy; <span id="cpYear">2026</span> FFS Sales Development Department.</span> <span>All rights reserved.</span></p>
   </div>
 </footer>
 
@@ -1668,6 +1668,7 @@
     return html;
   }
   function drawNotice(s){ NOTICE_SRC = s || ""; $("notice").innerHTML = noticeHtml(); }
+  (function(){ var y = $("cpYear"); if (y) y.textContent = String(new Date().getFullYear()); })();   /* #486 ④ 저작권 연도 = 올해 */
   drawNotice("");
 
   /* ================= 사이트 사번 로그인 · 이름 · 조회수 · 다운로드 수 (기획 P2 · P4 · P5-2 · 디자인 #47) =================

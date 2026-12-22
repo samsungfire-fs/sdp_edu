@@ -409,3 +409,27 @@ body .oa-oth{font-weight:800 !important}
   .ob-trow.sub:hover .ob-eb{background:var(--k-acs);color:var(--k-act)}
 }
 .ob-trow.sub:active:not(:has(button:active)){background:var(--rowa, var(--ln2));transition-duration:.1s}
+
+/* ================= #484 큰 업무 · 세부 업무 구분 — ① 색 띠 + 가지 선 (확정)
+   세로선 2개(파트 카드 왼쪽 끝 기준): 38 = 파트 아이콘 · 접기 화살표 · 가지 선 가운데 / 68 = 파트 이름 · 머리 '세부 업무' · 큰 업무 이름 · 세부 업무 제목 */
+.ob-grow{min-height:56px; grid-template-columns:20px auto auto minmax(0,1fr) !important; padding:0 20px 0 28px !important; background:var(--acs, #EEEFFF) !important; box-shadow:inset 4px 0 0 var(--ac), inset 0 1px 0 var(--ln) !important}
+.ob-grow .oa-gcv{grid-column:1; width:20px; justify-content:center}
+.ob-grow .oa-gname{grid-column:2; margin-left:20px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.ob-grow .oa-gct{grid-column:3; margin-left:10px; height:24px; padding:0 9px; border-radius:999px; display:inline-flex; align-items:center; font-size:13px; font-weight:700; background:var(--s1); color:var(--act); box-shadow:inset 0 0 0 1px #C3C8F7; white-space:nowrap}
+.ob-grow em{display:none}
+[data-theme="dark"] .ob-grow{background:linear-gradient(90deg, rgba(112,120,255,.34), rgba(112,120,255,.20)) !important; box-shadow:inset 4px 0 0 #8A91FF, inset 0 1px 0 rgba(140,148,255,.30) !important}
+[data-theme="dark"] .ob-grow .oa-gname{color:#FFFFFF}
+[data-theme="dark"] .ob-grow .oa-gcv{color:#C3C7FF}
+[data-theme="dark"] .ob-grow .oa-gct{background:rgba(160,166,255,.26); color:#E4E6FF; box-shadow:none}
+@media (hover:hover) and (pointer:fine){ [data-theme="dark"] .ob-grow:hover{background:linear-gradient(90deg, rgba(112,120,255,.42), rgba(112,120,255,.26)) !important} }
+/* 가지 선: 세로 1.5px(가운데 38)가 내려오고 줄 가운데에서 오른쪽으로 16 · 마지막 세부 업무는 줄 가운데에서 └(반지름 9) */
+.ob-trow.sub{padding-left:68px !important; --br:#C3C8F7}
+[data-theme="dark"] .ob-trow.sub{--br:rgba(150,158,255,.62)}
+.ob-trow.sub::before{left:37.25px !important; width:1.5px !important; top:0 !important; bottom:0 !important; background:var(--br) !important; border:0; border-radius:0}
+.ob-trow.sub::after{content:""; position:absolute; left:38px; top:50%; width:16px; height:1.5px; margin-top:-.75px; background:var(--br); pointer-events:none}
+.ob-trow.sub:not(:has(+ .ob-trow.sub))::before{bottom:auto !important; height:calc(50% + .75px); width:16.75px !important; background:none !important; border-left:1.5px solid var(--br); border-bottom:1.5px solid var(--br); border-bottom-left-radius:9px; box-sizing:border-box}
+.ob-trow.sub:not(:has(+ .ob-trow.sub))::after{display:none}
+.ob-trow.hd > :first-child{padding-left:48px}
+@media (max-width:900px){
+  .ob-trow.sub{padding-left:68px !important}
+}

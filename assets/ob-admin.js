@@ -723,7 +723,8 @@
       if (!gd.length) return;
       /* #334 아이콘 · 숫자 없이 이름만, 줄 강조 · #345 줄 전체가 접기/펴기 버튼(검색 중에는 다 펼침) */
       var shut = !q && isShut(team, g.id), drop = ST.drop === team + "|" + g.id;
-      rows += '<button type="button" class="ob-grow' + (shut ? ' shut' : '') + '" data-oa="fold" data-team="' + esc(team) + '" data-gid="' + esc(g.id) + '" aria-expanded="' + !shut + '"><span class="oa-gname">' + esc(g.name) + (shut ? '<em>세부 업무 ' + gd.length + '개 접힘</em>' : '') + '</span><span class="oa-gcv">' + svg(IC.cv, 20, 2.4) + '</span></button>';
+      /* #484 큰 업무 줄 = [접기 화살표(이름 왼쪽)] [큰 업무 이름] [N개 알약] — 접혀 있어도 같은 모양 */
+      rows += '<button type="button" class="ob-grow' + (shut ? ' shut' : '') + '" data-oa="fold" data-team="' + esc(team) + '" data-gid="' + esc(g.id) + '" aria-expanded="' + !shut + '" aria-label="' + esc(g.name) + ' · 세부 업무 ' + gd.length + '개 ' + (shut ? '펼치기' : '접기') + '"><span class="oa-gcv">' + svg(IC.cv, 20, 2.4) + '</span><span class="oa-gname">' + esc(g.name) + '</span><span class="oa-gct">' + gd.length + '개</span></button>';
       if (shut) return;
       rows += gd.map(function (x) {
         return '<div class="ob-trow sub' + (ST.flash === x.id ? ' oa-new' : '') + (drop ? ' oa-drop' : '') + '" data-doc="' + esc(x.id) + '"><span class="w' + (x.off ? ' oa-offn' : '') + '">' + (x.off ? '' : pno(x) + '. ') + esc(x.title || "(이름 없음)") + liveHtml(x) + '</span>' +

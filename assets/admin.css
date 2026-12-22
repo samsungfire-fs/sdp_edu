@@ -3031,6 +3031,9 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
   .ed-wrap > .editor{display:flex; flex-direction:column; max-height:var(--edmax, calc(100vh - 136px))}
   .ed-wrap > .editor > .ed-head{flex:none}
   .ed-wrap > .editor > .ed-body{flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain}
+  /* 12-22 고침: 11-18 규칙(#app .ed-body{overflow:visible})이 더 세서 안에서 스크롤이 안 되고 편집 칸 아래가 잘렸음 → 같은 세기 이상으로 다시 */
+  #app.admin > .ed-wrap > .editor{overflow:hidden}
+  #app.admin > .ed-wrap > .editor > .ed-body{flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain}
 }
 /* #467 고른 숫자 칸 흰 빛 한 번 */
 .htile{position:relative; overflow:hidden}
@@ -3106,3 +3109,20 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
   #setNav{padding-left:calc(var(--pvx) - 12px) !important}
   #setMain{padding-top:28px !important}
 }
+
+/* #485 월 편집 단계 줄 ② 연령 설정 = 누르는 버튼 */
+.as-steps .as-jump{height:30px; margin:-5px 0; padding:0 8px 0 5px; border:0; border-radius:999px; display:inline-flex; align-items:center; gap:6px; background:#EEEFFF; color:var(--k-act, #4F5BFF); font:inherit; font-weight:800; cursor:pointer; transition:background-color .16s ease}
+.as-steps .as-jump i{background:var(--k-ac, #4F5BFF); color:#FFFFFF}
+.as-steps .as-jump .cv{transition:transform .16s var(--ez, cubic-bezier(.16,1,.3,1))}
+@media (hover:hover) and (pointer:fine){ .as-steps .as-jump:hover{background:#E1E4FF} .as-steps .as-jump:hover .cv{transform:translateX(2px)} }
+.as-steps .as-jump:focus-visible{outline:2px solid var(--k-ac, #4F5BFF); outline-offset:2px}
+[data-theme="dark"] .as-steps .as-jump{background:rgba(102,112,255,.18); color:#A3A9FF}
+[data-theme="dark"] .as-steps .as-jump i{background:#6670FF}
+@media (hover:hover) and (pointer:fine){ [data-theme="dark"] .as-steps .as-jump:hover{background:rgba(102,112,255,.28)} }
+.fs{position:relative}
+.age-hl{position:absolute; inset:12px 12px; border:2px solid var(--k-ac, #4F5BFF); border-radius:16px; background:rgba(79,91,255,.04); pointer-events:none; opacity:0}
+[data-theme="dark"] .age-hl{background:rgba(102,112,255,.07)}
+
+/* #487 · #488 마스터 설정 메뉴 — Apps Script 배포 = 구글 공식 Apps Script 로고(원본 그대로 · 색 안 바꿈 · 18 칸 안 비율 유지) */
+.gas-ic{width:18px; height:18px; object-fit:contain; flex:none; display:block; filter:none !important; opacity:1 !important}
+.nav-i .gas-ic{margin:0}
