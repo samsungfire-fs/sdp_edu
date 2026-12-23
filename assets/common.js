@@ -134,19 +134,38 @@
      아직 없으면(방금 올려 페이지가 안 생김) fb = 홈 주소(?v=…) — 사이트 로고 그림 카드가 나옴. 15초 뒤 다시 확인 */
   var OGC = {};
   /* #500 [긴급] 검색칸 한글 자모 쪼개짐 — 조합(IME) 중 'input'마다 화면을 다시 그려 검색칸이 바뀌던 것.
-     모든 검색칸(input[type=search])은 조합 중 'input'을 앱에 넘기지 않고(값은 브라우저가 그대로), 조합이 끝나면 'input'을 한 번 보냄.
-     조합 중에 다른 이유로 다시 그리려는 곳은 SC.imeBusy()로 확인해 미룸 */
-  var IME = { on: false, el: null };
+     모든 검색칸(input[type=search])은 조합 중 'input'을 앱에 바로 넘기지 않고(값은 브라우저가 그대로), 잠깐(0.25초) 멈추면 한 번 · 조합이 끝나면 한 번 보냄.
+     12-23 사용자 '받침 있는 이름을 치면 다른 곳을 눌러야 검색됨' — 한글은 마지막 글자가 다음 글자 · 바깥 누르기 전까지 계속 '조합 중'이라, 끝나기만 기다리면 마지막 글자가 빠졌음.
+     검색칸까지 다시 그리는 화면은 SC.paint(상자, html) — 조합 중인 검색칸은 그대로 두고 둘레만 바꿈 */
+  var IME = { on: false, el: null, t: 0 };
   function imeSearch(t) { return !!(t && t.tagName === "INPUT" && (t.type === "search" || t.hasAttribute("data-ime"))); }
   w.addEventListener("compositionstart", function (e) { if (imeSearch(e.target)) { IME.on = true; IME.el = e.target; } }, true);
   w.addEventListener("compositionend", function (e) {
-    if (!imeSearch(e.target)) return; IME.on = false; var t = e.target; IME.el = null;
+    if (!imeSearch(e.target)) return; clearTimeout(IME.t); IME.on = false; var t = e.target; IME.el = null;
     setTimeout(function () { if (t.isConnected) { var ev; try { ev = new InputEvent("input", { bubbles: true, inputType: "insertCompositionText", data: e.data }); } catch (x) { ev = d0.createEvent("Event"); ev.initEvent("input", true, false); } ev.__imeEnd = 1; t.dispatchEvent(ev); } if (IME.q) { var q = IME.q; IME.q = null; q.forEach(function (f) { try { f(); } catch (x) {} }); } }, 0);
   }, true);
-  w.addEventListener("input", function (e) { if (imeSearch(e.target) && (e.isComposing || IME.on) && !e.__imeEnd) e.stopImmediatePropagation(); }, true);
-  w.addEventListener("blur", function (e) { if (IME.el && e.target === IME.el) { IME.on = false; IME.el = null; } }, true);
+  w.addEventListener("input", function (e) { 
+    if (!imeSearch(e.target) || !(e.isComposing || IME.on) || e.__imeEnd) return; e.stopImmediatePropagation(); var t = e.target; clearTimeout(IME.t);
+    IME.t = setTimeout(function () { if (!IME.on || !t.isConnected) return; var ev = d0.createEvent("Event"); ev.initEvent("input", true, false); ev.__imeEnd = 1; t.dispatchEvent(ev); }, 250);
+  }, true);
+  w.addEventListener("blur", function (e) { if (IME.el && e.target === IME.el) { clearTimeout(IME.t); IME.on = false; IME.el = null; } }, true);
   var d0 = w.document;
   SC.imeBusy = function () { return IME.on && IME.el && IME.el.isConnected && d0.activeElement === IME.el; };
+  /* box.innerHTML = html 과 같지만, 그 안의 검색칸에 한글을 치는 중이면 검색칸(과 그걸 담은 상자들)은 그대로 두고 나머지만 바꿈. true = 검색칸을 살림 */
+  SC.paint = function (box, html) {
+    var a = IME.el, id = a && a.id; if (!SC.imeBusy() || !id || !box.contains(a)) { box.innerHTML = html; return false; }
+    var tm = d0.createElement(box.tagName); tm.innerHTML = html; var b = tm.querySelector("#" + id), pa = [], pb = [], n;
+    for (n = a; n !== box; n = n.parentNode) pa.unshift(n); for (n = b; n && n !== tm; n = n.parentNode) pb.unshift(n);
+    if (!b || pa.length !== pb.length) { box.innerHTML = html; return false; }
+    var P = box, Q = tm;
+    pa.forEach(function (o, i) {
+      var m = pb[i], after = false, c, x; while (P.firstChild !== o) P.removeChild(P.firstChild); while (o.nextSibling) P.removeChild(o.nextSibling);
+      for (c = Q.firstChild; c; c = x) { x = c.nextSibling; if (c === m) after = true; else P.insertBefore(c, after ? null : o); }
+      if (o !== a) { Array.prototype.slice.call(o.attributes).forEach(function (t) { if (!m.hasAttribute(t.name)) o.removeAttribute(t.name); }); Array.prototype.forEach.call(m.attributes, function (t) { if (o.getAttribute(t.name) !== t.value) o.setAttribute(t.name, t.value); }); }
+      P = o; Q = m;
+    });
+    return true;
+  };
   SC.afterIme = function (f) { if (!SC.imeBusy()) return f(); (IME.q = IME.q || []).push(f); };
 
   SC.ogCheck = function (url) {
@@ -413,7 +432,6 @@
      11-18 전에 올린 예전 그림은 #162대로 쓰지 않음(데이터는 남겨 둠) */
   SC.upPic = function (p) { p = String(p || ""); return /^assets\/research\/u-/.test(p) ? p : ""; };
   SC.ageName = function (a) { var b = SC.bandFix(a && a.band), t = String((a && a.title) || "").trim(); return b ? (t ? b + " " + t : b) : t; };
-  SC.athSrc = "assets/";
   /* #208~#211 왼쪽 = 날짜 · 연령 글자만(월: 작게 26년 + 크게 11월 / 연령: 크게 40대, '60세 이상' → 60세 + 작게 이상), 오른쪽 = 제목만 + 책임위원.
      날짜 · 연령을 못 꺼내면 예전 아이콘 칸 + 첫째 줄 */
   SC.athTx = function (o) {
@@ -463,68 +481,25 @@
   };
   /* 글자 폭 어림(em, 썸네일 글꼴 Bold · 자간 −0.04em으로 재어 맞춤): 한글 0.9 · 숫자 0.56 · 영문 대문자 0.64 · 띄어쓰기 0.22 · 가운뎃점 0.28 */
   SC.thumbEm = function (s) { var w = 0; String(s).replace(/./g, function (c) { w += /[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(c) ? 0.9 : c === " " ? 0.22 : c === "·" ? 0.28 : /[A-Z]/.test(c) ? 0.64 : 0.56; return c; }); return w; };
-  /* 오른쪽 제목 칸(너비 43cqw, 글자 5.6cqw): 가장 긴 줄이 넘치면 4.8cqw로 */
-  SC.thumbTitle = function (T) {
-    var ls = SC.thumbLines(T), mx = Math.max.apply(null, ls.map(SC.thumbEm).concat([0]));
-    return '<span class="b t1 lns' + (mx * 5.6 > 43 ? ' sm' : '') + '">' + ls.map(function (l) { return '<span class="ln">' + SC.esc(l) + '</span>'; }).join("") + '</span>';
-  };
-  /* #310 연령대 없는 썸네일 글자 크기(cqw): wf = 가장 긴 줄이 칸 너비(86cqw)의 80%가 되는 크기, hf = 줄들이 칸 높이 안에 드는 크기 */
-  SC.ath3Size = function (wf, n, by) {
-    var boxH = 56.25 - 6 - (by ? 11 : 6), hf = (boxH - 1.4 * (n - 1)) / (n * 1.08);
-    return Math.round(Math.max(9, Math.min(21.5, wf, hf)) * 100) / 100;
-  };
-  /* 글꼴을 불러온 뒤 실제 글자 폭(100px로 잼)으로 다시 맞춤 — cqw라 썸네일 너비와 상관없이 한 번 재면 됨. 새로 그려진 썸네일도 따라 맞춤 */
-  (function () {
-    var cache = {}, probe = null, ready = false, queued = false;
-    function width(text, cs) {
-      var k = cs.fontFamily + "|" + cs.fontWeight + "|" + text; if (cache[k] != null) return cache[k];
-      if (!probe) { probe = document.createElement("span"); probe.setAttribute("aria-hidden", "true"); probe.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;font-size:100px;line-height:1;letter-spacing:-.04em;padding:0 .04em"; document.body.appendChild(probe); }
-      probe.style.fontFamily = cs.fontFamily; probe.style.fontWeight = cs.fontWeight; probe.textContent = text;
-      return (cache[k] = probe.getBoundingClientRect().width);
-    }
-    SC.fitAth3 = function (root) {
-      if (!ready) return;
-      (root || document).querySelectorAll(".ath3 .tx3").forEach(function (tx) {
-        var bs = tx.querySelectorAll("b"); if (!bs.length) return;
-        var cs = getComputedStyle(bs[0]), mx = 0;
-        for (var i = 0; i < bs.length; i++) mx = Math.max(mx, width(bs[i].textContent, cs));
-        if (!mx) return;
-        var fs = SC.ath3Size(6880 / mx, bs.length, tx.parentNode.classList.contains("wby")) + "cqw";
-        if (tx.style.getPropertyValue("--nts") !== fs) tx.style.setProperty("--nts", fs);
-      });
-    };
-    function go() { queued = false; SC.fitAth3(); }
-    function later() { if (ready && !queued) { queued = true; (w.requestAnimationFrame || setTimeout)(go); } }
-    function start() {
-      ready = true; go();
-      if (w.MutationObserver) new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) if (ms[i].addedNodes.length) { later(); return; } }).observe(document.body, { childList: true, subtree: true });
-    }
-    function boot() { if (document.fonts && document.fonts.ready) document.fonts.ready.then(start, start); else start(); }
-    if (document.body) boot(); else document.addEventListener("DOMContentLoaded", boot);
-  })();
+  /* 2차 리뉴얼(12-23) 상품연구 자동 썸네일 v5 — 어두운 바탕 + 연령대 색 빛 두 개, 왼쪽 큰 숫자 + 오른쪽 제목(뜻 덩어리마다 줄바꿈) · 책임위원.
+     연령대가 없으면 왼쪽 큰 제목 + 오른쪽 종이 세 장. 글자 크기는 글자 폭 어림(SC.thumbEm)으로 한 번에 정함(화면을 다시 재지 않음) */
+  SC.TPRE = "assets/research/t5-";   /* 카톡 공유 그림 이름 앞부분 — 모양이 바뀌면 번호를 올려 새로 굽게 */
   SC.autoThumb = function (o) {
-    var A = String(o.a || "").trim(), B = String(o.b || "").trim(), by = String(o.by || "").trim(), k = SC.ATH_K.indexOf(o.k) >= 0 ? o.k : "blue", tx = SC.athTx(o);
-    var label = SC.esc([A, B].filter(Boolean).join(" ") + (by ? " · 책임위원 " + by : ""));
-    /* #305 (12-09 바뀜) · #310 고침 연령대 없는 연령: 제목을 큰 연령 글자와 같은 그라데이션 글자로 가운데 글자 칸에 꽉.
-       글자 칸 = 좌우 7cqw · 위 6cqw · 아래 6cqw(책임위원 있으면 11cqw) · 줄 사이 1.4cqw · 칸 밖은 잘림.
-       크기 = min(가장 긴 줄이 칸 너비의 80%, 줄 수 × 1.08 + 줄 사이가 칸 높이 안), 9~21.5cqw. 여기서는 어림값, 글꼴을 불러온 뒤 SC.fitAth3가 실제 글자 폭으로 다시 잼 */
-    if (o.icon === "shield" && !A && B){
-      var ls = SC.thumbLines(B), mx = Math.max.apply(null, ls.map(SC.thumbEm).concat([1])), fs = SC.ath3Size(68.8 / mx, ls.length, !!by);
-      return '<span class="ath ath3 k-teal' + (by ? ' wby' : '') + '" role="img" aria-label="' + label + '"><span class="tx3" aria-hidden="true" data-n="' + ls.length + '" style="--nts:' + fs + 'cqw">' +
-        ls.map(function (l) { return '<b>' + SC.esc(l) + '</b>'; }).join("") + '</span>' +
-        (by ? '<span class="by">책임위원<b>' + SC.esc(by) + '</b></span>' : '') + '</span>';
+    var A = String(o.a || "").trim(), B = String(o.b || "").trim(), by = String(o.by || "").trim(), k = SC.ATH_K.indexOf(o.k) >= 0 ? o.k : "blue", tx = SC.athTx(o), E = SC.esc;
+    var label = E([A, B].filter(Boolean).join(" ") + (by ? " · 책임위원 " + by : "")), who = by ? '<span class="by">책임위원 ' + E(by) + '</span>' : "";
+    var fit = function (ls, box, fs) { return Math.floor(Math.min(fs, box / Math.max.apply(null, ls.map(SC.thumbEm).concat([1]))) * 100) / 100; };
+    /* 짧은 덩어리는 칸이 허락하는 만큼 한 줄에(시안: 특정 간·폐·신장 / 통합치료비). 관리자가 줄을 직접 나눴으면 그대로 */
+    var pack = function (t, em) { var ls = SC.thumbLines(t); return /\n/.test(t) ? ls : ls.reduce(function (r, l) { var p = r.length ? r[r.length - 1] + " " + l : ""; if (p && SC.thumbEm(p) <= em) r[r.length - 1] = p; else r.push(l); return r; }, []); };
+    var lines = function (ls) { return ls.map(function (l) { return '<span class="ln">' + E(l) + '</span>'; }).join(""); };
+    if (tx) {
+      var T = pack(B || (o.icon === "shield" ? "연령별 전략자료" : "상품연구 전략자료"), 6.95), n = /^(\d+)(.*)$/.exec(tx.b) || [0, tx.b, ""];
+      return '<span class="ath k-' + k + '" role="img" aria-label="' + label + '"><i class="gl"></i>' +
+        '<span class="ag' + (!tx.top && tx.s || n[1].length > 2 ? ' w' : '') + '" aria-hidden="true">' + (tx.top && tx.s ? '<small>' + E(tx.s) + '</small>' : '') + '<b>' + n[1] + '</b><span>' + E(n[2]) + (!tx.top && tx.s ? '<em>' + E(tx.s) + '</em>' : '') + '</span></span>' +
+        '<span class="tx" aria-hidden="true"><b style="font-size:' + fit(T, 43, 6.2) + 'cqw">' + lines(T) + '</b>' + who + '</span></span>';
     }
-    if (tx){
-      var T = B || (o.icon === "shield" ? "연령별 전략자료" : "상품연구 전략자료");
-      return '<span class="ath ath2 k-' + k + '" role="img" aria-label="' + label + '">' +
-        '<span class="tx" aria-hidden="true">' + (tx.top && tx.s ? '<small>' + SC.esc(tx.s) + '</small>' : '') + '<b>' + SC.esc(tx.b) + '</b>' + (!tx.top && tx.s ? '<small>' + SC.esc(tx.s) + '</small>' : '') + '</span>' +
-        /* #212 제목 + 책임위원 = 한 묶음으로 세로 가운데(오른쪽 아래 '자료 N개'와 겹치지 않게) */
-        '<span class="rt">' + SC.thumbTitle(T) + (by ? '<span class="by">책임위원<b>' + SC.esc(by) + '</b></span>' : '') + '</span></span>';   /* #306 줄 나눔 */
-    }
-    return '<span class="ath k-' + k + '" role="img" aria-label="' + label + '">' +
-      '<span class="tile" aria-hidden="true"><img src="' + SC.athSrc + 'ath-' + (o.icon === "shield" ? "shield" : "docs") + '-' + k + '.svg" alt=""></span>' +
-      (A ? '<span class="a">' + SC.esc(A) + '</span>' : '') + (B ? '<span class="b' + (A ? '' : ' solo') + '">' + SC.esc(B) + '</span>' : '') +
-      (by ? '<span class="by">책임위원<b>' + SC.esc(by) + '</b></span>' : '') + '</span>';
+    var P = pack(B || A || "상품연구 전략자료", 5.8);
+    return '<span class="ath k-green" role="img" aria-label="' + label + '"><i class="gl"></i><span class="stk" aria-hidden="true"><i></i><i></i><i></i></span>' +
+      '<span class="pp" aria-hidden="true"><b style="font-size:' + fit(P, 55, P.length > 3 ? 8 : 9.5) + 'cqw">' + lines(P) + '</b>' + who + '</span></span>';
   };
   SC.athMonth = function (m) {
     var a = SC.ymLabel(m.ym), t = String(m.title || "").trim(), x = SC.splitHead(t), b = t;
@@ -710,7 +685,7 @@
         var vt = document.startViewTransition(go);
         vt.ready.then(function () {
           root.animate({ clipPath: ["circle(0px at " + x + "px " + y + "px)", "circle(" + r + "px at " + x + "px " + y + "px)"] },
-            { duration: 560, easing: "cubic-bezier(0.23,1,0.32,1)", pseudoElement: "::view-transition-new(root)" });
+            { duration: 560, easing: "cubic-bezier(.16,1,.3,1)", pseudoElement: "::view-transition-new(root)" });
         }).catch(function () {});
       } catch (er) { go(); }
     }

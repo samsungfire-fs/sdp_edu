@@ -1,9 +1,10 @@
 /* 온보딩북(기획 P9 · 디자인 #303) — 자료실 보기 · 쪽(A4) 모양 · 인쇄. 관리자 편집 화면도 쪽 모양(.ob-page)은 이 파일을 같이 씀 */
 @font-face{font-family:"Freesentation"; font-weight:400; font-style:normal; font-display:swap; src:url(fs4.woff2?v=1) format("woff2")}
+@font-face{font-family:"Freesentation"; font-weight:500; font-style:normal; font-display:swap; src:url(fs5.woff2?v=1) format("woff2")}   /* #557 표지 업무 이름만 */
 @font-face{font-family:"Freesentation"; font-weight:700; font-style:normal; font-display:swap; src:url(fs7.woff2?v=1) format("woff2")}
 
 .ob{--ez:cubic-bezier(.16,1,.3,1);--ezio:cubic-bezier(.65,0,.35,1);--bg:#F7F7FB;--s1:#FFFFFF;--s2:#F1F1F8;--ln:#E7E7F0;--ln2:#ECECF3;--t1:#12121A;--t2:#5C5C70;--t3:#9494A8;--ac:#4F5BFF;--acp:#3F49E6;--act:#4F5BFF;--acs:#EEEFFF;--wa:#8A5300;--wab:#FFF3D6;--ok:#13693B;--okb:#E3F5EA;
-  --pg:#FFFFFF;--pgT:#1A1A23;--pgT2:#5A6075;--pgLn:#E3E6EE;--desk:#E7EAF3;--ease:cubic-bezier(0.23,1,0.32,1)}
+  --pg:#FFFFFF;--pgT:#1A1A23;--pgT2:#5A6075;--pgLn:#E3E6EE;--desk:#E7EAF3;--ease:cubic-bezier(.16,1,.3,1)}
 [data-theme="dark"] .ob{--bg:#0B0B10;--s1:#15151D;--s2:#1E1E28;--ln:#272732;--ln2:#343442;--t1:#FFFFFF;--t2:#A3A3B8;--t3:#6C6C82;--ac:#6670FF;--acp:#5560F0;--act:#A3A9FF;--acs:rgba(102,112,255,0.18);--wa:#FFD25E;--wab:rgba(255,210,94,0.12);--ok:#7FD7A3;--okb:rgba(92,201,139,0.12);--desk:#05060A}
 .ob, .ob *{box-sizing:border-box}
 .ob-ic{flex:none;display:block}
@@ -92,7 +93,7 @@ body .ob-page .ob-n, body .ob-page .ob-h .ob-n, body .ob-page th .ob-n{font-weig
 body.ob-on:not(.ob-hold) .hero, body.ob-on .foot{display:none}   /* #375 ② 들어갈 때 0.24초는 배너 그대로(온보딩북이 덮는 동안) */
 body.ob-on #app{visibility:hidden}
 html:has(body.ob-on), body.ob-on{overflow:hidden}
-.bar{transition:transform 320ms cubic-bezier(0.23,1,0.32,1)}
+.bar{transition:transform 320ms cubic-bezier(.16,1,.3,1)}
 body.ob-on .bar{transition:box-shadow .24s ease}
 body.ob-on.ob-sh .bar{box-shadow:0 8px 16px -10px rgba(18,18,26,.45) !important}
 #obView{position:fixed;inset:0;z-index:15;background:var(--desk);color:var(--t1)}
@@ -233,8 +234,8 @@ body .ob-nomatch b{font-weight:800}
 @keyframes obInR{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 @keyframes obPageIn{from{opacity:0;transform:translateY(32px) scale(.965)}to{opacity:1;transform:none}}
 @keyframes obBand{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes obInk{from{opacity:0;transform:translateY(10px);filter:blur(6px)}to{opacity:1;transform:none;filter:blur(0)}}
-@keyframes obOut{to{opacity:0;transform:translateY(-8px);filter:blur(6px)}}
+@keyframes obInk{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+@keyframes obOut{to{opacity:0;transform:translateY(-8px);}}
 @keyframes obFade{from{opacity:0}}
 @keyframes obRoll{from{transform:translateY(100%);opacity:0}to{transform:none;opacity:1}}
 @keyframes obRollDn{from{transform:translateY(-100%);opacity:0}to{transform:none;opacity:1}}
@@ -268,7 +269,7 @@ body .ob-nomatch b{font-weight:800}
 #obView.ob-mintro .ob-mpages .ob-sw:first-child .ob-dt{animation:obInk .7s var(--ez) .7s both}
 /* #324 ② 나올 때(02): 왼쪽 목록은 왼쪽으로 · 쪽은 아래로 흐려지며 0.28초(가속 곡선) */
 @keyframes obOutL{to{opacity:0;transform:translateX(-24px)}}
-@keyframes obOutD{to{opacity:0;transform:translateY(24px);filter:blur(4px)}}
+@keyframes obOutD{to{opacity:0;transform:translateY(24px);}}
 @keyframes obGone{to{opacity:0}}
 #obView.leave{pointer-events:none;animation:obGone .28s cubic-bezier(.4,0,1,1) both}
 #obView.leave .ob-side{animation:obOutL .28s cubic-bezier(.4,0,1,1) both}
@@ -399,7 +400,7 @@ body .ob-psel .pn{font-weight:800 !important}
 [data-theme="dark"] .ob-psel:hover{background:#2A2D57}
 [data-theme="dark"] .ob-psel .pi{color:#8FAEFF}
 [data-theme="dark"] .ob-psel .pc{color:#9AA6C8}
-.ob-pmenu{position:absolute;left:0;right:0;top:50px;z-index:30;display:flex;flex-direction:column;padding:6px;border-radius:14px;background:var(--s1,#fff);box-shadow:0 0 0 1px rgba(10,20,60,.1),0 18px 40px -12px rgba(10,20,60,.35);max-height:60vh;overflow-y:auto;animation:obPm .18s cubic-bezier(.23,1,.32,1) both}
+.ob-pmenu{position:absolute;left:0;right:0;top:50px;z-index:30;display:flex;flex-direction:column;padding:6px;border-radius:14px;background:var(--s1,#fff);box-shadow:0 0 0 1px rgba(10,20,60,.1),0 18px 40px -12px rgba(10,20,60,.35);max-height:60vh;overflow-y:auto;animation:obPm .18s cubic-bezier(.16,1,.3,1) both}
 @keyframes obPm{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .ob-pm{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:var(--t1,#1A1A23);font:inherit;font-size:14.5px;text-align:left;cursor:pointer}
 .ob-pm:hover,.ob-pm:focus-visible{background:var(--s2,#F1F3F8);outline:none}
@@ -668,12 +669,12 @@ body .ob-ttl b.oc-home{cursor:pointer}
 @keyframes ocSweep2{0%,80%{opacity:0;transform:translateX(-500px) skewX(-14deg)}84%{opacity:.7}100%{opacity:0;transform:translateX(1800px) skewX(-14deg)}}
 @keyframes ocRise{0%{opacity:0;transform:translateY(0)}10%{opacity:1;transform:translateY(-88px)}90%{opacity:1;transform:translateY(-792px)}100%{opacity:0;transform:translateY(-880px)}}
 @keyframes ocMarq{to{transform:translateX(-50%)}}
-@keyframes ocLogo{from{opacity:0;clip-path:inset(0 100% 0 0);filter:blur(6px);transform:translateX(-12px)}to{opacity:.96;clip-path:inset(0 0 0 0);filter:blur(0);transform:none}}
-@keyframes ocMask{from{transform:translateY(60%);opacity:0;filter:blur(10px)}to{transform:none;opacity:1;filter:blur(0)}}
+@keyframes ocLogo{from{opacity:0;clip-path:inset(0 100% 0 0);transform:translateX(-12px)}to{opacity:.96;clip-path:inset(0 0 0 0);transform:none}}
+@keyframes ocMask{from{transform:translateY(60%);opacity:0;}to{transform:none;opacity:1;}}
 @keyframes ocGlowT{0%,100%{opacity:0}50%{opacity:1}}
-@keyframes ocCh{from{opacity:0;transform:translateY(70%) rotateX(-75deg) scale(.9);filter:blur(14px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes ocCh{from{opacity:0;transform:translateY(70%) rotateX(-75deg) scale(.9);}to{opacity:1;transform:none;}}
 @keyframes ocShine{0%{background-position:100% 0}40%,100%{background-position:0% 0}}
-@keyframes ocUp{from{opacity:0;transform:translateY(22px);filter:blur(8px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes ocUp{from{opacity:0;transform:translateY(22px);}to{opacity:1;transform:none;}}
 @keyframes ocFade{from{opacity:0}to{opacity:1}}
 @keyframes ocFadeOut{to{opacity:0}}
 @keyframes ocCard{from{opacity:0;transform:translate3d(420px,320px,-200px) rotateZ(34deg) rotateY(40deg) scale(.7)}}
@@ -682,7 +683,7 @@ body .ob-ttl b.oc-home{cursor:pointer}
 @keyframes ocFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
 @keyframes ocGlow{from{opacity:.55;transform:scale(.92)}to{opacity:.9;transform:scale(1.06)}}
 @keyframes ocBtn{0%,70%{transform:translateX(-150%) skewX(-18deg)}100%{transform:translateX(330%) skewX(-18deg)}}
-@keyframes ocOut{to{opacity:0;transform:translateY(-26px);filter:blur(8px)}}
+@keyframes ocOut{to{opacity:0;transform:translateY(-26px);}}
 @keyframes ocRoll{0%,100%{transform:translateY(0);opacity:1}50%{transform:translateY(12px);opacity:.35}}
 @keyframes ocBlink{0%,100%{opacity:.15;transform:translateY(-2px)}50%{opacity:1;transform:translateY(2px)}}
 #obCover.oc-rm *,#obCover.oc-rm *::before,#obCover.oc-rm *::after{animation:none !important;transition:none !important}
@@ -764,48 +765,6 @@ body .ob-fold button{font-weight:800 !important}
 .ob-fold svg{flex:none}
 #obView.sd-s .ob-fold button{height:30px;font-size:12px}
 /* ---------- #426 · #428 ~ #432 인쇄 · PDF 큰 업무마다 '표지 + 목차' 장 (보드 OB-Print-Toc · OB-Type-Print 570) ---------- */
-.ob-cov .ob-pin{overflow:visible}
-.ob-page .cvw{position:relative;margin:-40px -75.6px 0;padding:40px 75.6px 46px;overflow:hidden;background:linear-gradient(128deg,#151A61 0%,#0A2BB0 38%,#4F5BFF 64%,#2D6BFF 100%);-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.ob-page .cvx{position:absolute;inset:0;pointer-events:none}
-.ob-page .cvx span{position:absolute;border-radius:50%;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.ob-page .cvx .g1{right:-150px;top:-120px;width:520px;height:520px;background:radial-gradient(closest-side,rgba(127,231,255,.55),rgba(127,231,255,0))}
-.ob-page .cvx .g2{left:-160px;bottom:-220px;width:460px;height:460px;background:radial-gradient(closest-side,rgba(214,178,255,.45),rgba(214,178,255,0))}
-.ob-page .cvx .r1{right:-120px;top:40px;width:420px;height:420px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22)}
-.ob-page .cvx .r2{right:-40px;top:120px;width:260px;height:260px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.16)}
-.ob-page .cvx .d1{right:196px;top:92px;width:64px;height:64px;background:#7FA6FF}
-.ob-page .cvx .d2{right:92px;top:300px;width:16px;height:16px;background:#FFFFFF}
-.ob-page .cvx .d3{right:300px;top:250px;width:8px;height:8px;background:#9CF0FF}
-.ob-page .cvx .ol{right:-14px;bottom:-22px;border-radius:0;font-size:100px;line-height:.92;letter-spacing:-.02em;text-align:right;color:transparent;-webkit-text-stroke:1.4px rgba(255,255,255,.17);white-space:nowrap}
-.ob-page .cvw .ob-dh1{position:relative}
-.ob-page .cvw .ob-dh1 img{filter:brightness(0) invert(1)}
-.ob-page .cvw .ob-dh1 .r{color:rgba(255,255,255,.78)}
-.ob-page .cvw .ob-int{border-color:rgba(255,255,255,.55);color:#FFFFFF}
-.ob-page .cvh{position:relative;padding-top:58px;max-width:500px}
-.ob-page .cvh .kr{display:flex;align-items:center;gap:12px}
-.ob-page .cvh .kr .ko{font-size:22px;color:#FFFFFF;letter-spacing:-.01em}
-.ob-page .cvh .kr .ln{width:34px;height:2px;border-radius:2px;background-color:#9CCBFF;background-image:linear-gradient(90deg,#7FE7FF,#B9B6FF)}   /* background-color = PDF에서 한 색으로 */
-.ob-page .cvh .kr .en{font-size:14px;letter-spacing:.24em;background:linear-gradient(90deg,#7FE7FF,#9CC6FF 45%,#D6B2FF);-webkit-background-clip:text;background-clip:text;color:transparent}
-.ob-page .cvh .t{margin-top:22px;font-size:66px;line-height:1.14;letter-spacing:-.025em;color:#FFFFFF;word-break:keep-all;text-shadow:0 6px 24px rgba(0,10,60,.25)}
-.ob-page .cvh .m{display:flex;align-items:stretch;gap:12px;margin-top:30px}
-.ob-page .cvh .chip{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 20px 0 16px;border-radius:14px;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.38);color:#FFFFFF;font-size:19px}
-.ob-page .cvh .chip i{width:10px;height:10px;border-radius:50%;flex:none}
-.ob-page .cvtt{position:relative;display:flex;align-items:baseline;justify-content:space-between;margin:28px 0 6px}
-.ob-toc:not(.ob-cov) .cvtt{margin-top:40px}
-.ob-page .cvtt .h{font-size:34px;letter-spacing:-.01em;color:#1A1A23}
-.ob-page .cvl .tc-g{margin-top:12px;padding:4px 0 10px;border-radius:12px;background:transparent;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.ob-page .cvl .tc-gh{display:flex;align-items:baseline;gap:10px;padding:10px 16px;font-size:18px;color:#1A1A23}
-.ob-page .cvl .tc-gh .gp{margin-left:auto;font-size:15.5px;color:#1A1A23;white-space:nowrap}
-.ob-page .cvl .tc-l{list-style:none;margin:0;padding:0}
-.ob-page .cvl .tc-l li{display:flex;align-items:baseline;gap:10px;padding:8px 16px 8px 36px;font-size:15.5px;color:#1A1A23}
-.ob-page .cvl .tc-l .tcn{min-width:0;overflow-wrap:anywhere}
-.ob-page .cvl .tc-l .tcd{flex:1;min-width:24px;border-bottom:1.5px dotted #D5DAE6;transform:translateY(-4px)}
-.ob-page .cvl .tc-l .tcp{flex:none;width:84px;text-align:right;font-size:15.5px;color:#1A1A23;font-variant-numeric:tabular-nums;white-space:nowrap}
-.ob-page .cvl .tc-g.cur{background:#EDF2FF;box-shadow:inset 4px 0 0 #4F5BFF}
-.ob-page .cvl .tc-g.cur .tc-gh,.ob-page .cvl .tc-g.cur .tc-gh .gp,.ob-page .cvl .tc-g.cur .tc-l .tcp{color:#4F5BFF}
-.ob-page .cvl .tc-g.cur .tc-l .tcd{border-bottom-color:#AFC3F5}
-body .ob-page .cvl .tc-gh span:first-child,body .ob-page .cvh .t,body .ob-page .cvh .kr .ko,body .ob-page .cvh .kr .en,body .ob-page .cvh .chip,body .ob-page .cvtt .h,body .ob-page .cvx .ol{font-weight:700 !important}
-body .ob-page .cvl .tc-gh .gp,body .ob-page .cvl .tc-l li,body .ob-page .cvl .tc-l .tcp{font-weight:400 !important}
-@media print and (monochrome){ .ob-page .cvl .tc-g.cur{background:#EEEEEE;box-shadow:inset 4px 0 0 #333} }
 /* #435 새로고침 · 주소로 바로 열 때 — 확대 막대 · 카드가 처음 자리에서 미끄러져 오지 않게(0.4초 동안 자리 움직임 없음) */
 #obView.ob-notr, #obView.ob-notr *{transition:none!important}
 /* #445 확대 막대 두 줄: [−] [n %] [+] / [확대] [쪽맞춤] — 6칸 격자 · 안쪽 6 · 줄 사이 4 · 칸 38 → 높이 92 · #446 폭은 늘 272 */
@@ -1044,11 +1003,6 @@ body #obView .ob-sub .ob-si,body #obView .ob-sub .ob-si *,body #obView .ob-sub .
 #obView.mf .ob-sub .ob-si[aria-current="true"]{box-shadow:none}
 @media (prefers-reduced-motion:reduce){ .ob-tf svg{transition:none} }
 /* 인쇄 · PDF 목차: 단계 번호 + 단계마다 18 들여쓰기 */
-.ob-page .cvl .tc-l .tci{flex:none;margin-right:-4px;color:#1A1A23;font-variant-numeric:tabular-nums;white-space:nowrap}
-.ob-page .cvl .tc-l li.lv2{padding-left:54px}
-.ob-page .cvl .tc-l li.lv3{padding-left:72px}
-.ob-page .cvl .tc-l li.lv4{padding-left:90px}
-.ob-page .cvl .tc-l li.lv5{padding-left:108px}
 
 /* #548 사진 링크 */
 .ob-img .ob-ilk{position:absolute;inset:0;z-index:2;cursor:pointer;border-radius:inherit}
@@ -1065,3 +1019,79 @@ body #obView .ob-sub .ob-si,body #obView .ob-sub .ob-si *,body #obView .ob-sub .
 #obView .ob-gh.cur[aria-expanded="false"]{color:var(--act)}
 #obView .ob-sub li:has(> .ob-tf[aria-expanded="false"]) > .ob-si.way{color:var(--act)}
 .ob-si .ob-pup{color:var(--t3);font-size:.9em;margin-right:6px}
+
+/* ===== #557 업무 표지(.cvf) — A4 794×1123 · 바탕은 그라데이션만(흐림 없음) · 인쇄 · PDF는 늘 라이트 ===== */
+.cvf{--k1:#14161F;--k2:#434966;--k3:#666C85;--k4:#5F6580;--kb:#4F5BFF;--kl:rgba(40,52,140,.13);--kf:#14161F;--kn:rgba(255,255,255,.94);--kr:rgba(90,105,220,.16);--kp:#E6E9FA;
+  position:relative;width:794px;height:1123px;overflow:hidden;color:var(--k1);line-height:1.4;-webkit-print-color-adjust:exact;print-color-adjust:exact;
+  background:radial-gradient(700px 560px at 6% 8%,rgba(176,190,255,.78) 0,rgba(176,190,255,0) 74%),radial-gradient(640px 600px at 100% 38%,rgba(214,198,255,.80) 0,rgba(214,198,255,0) 74%),radial-gradient(620px 520px at 0% 78%,rgba(205,220,255,.72) 0,rgba(205,220,255,0) 74%),radial-gradient(520px 420px at 96% 100%,rgba(222,214,255,.55) 0,rgba(222,214,255,0) 74%),#fff}
+@media screen{ [data-theme="dark"] body > :not(#obPrint) .cvf{--k1:#FFFFFF;--k2:#D3D6E8;--k3:#A3A8C4;--k4:#A3A8C4;--kb:#98A3FF;--kl:rgba(170,182,255,.17);--kf:rgba(255,255,255,.72);--kn:rgba(18,19,30,.84);--kr:rgba(190,200,255,.20);--kp:#262838;
+  background:radial-gradient(720px 580px at 4% 6%,rgba(72,88,255,.50) 0,rgba(72,88,255,.17) 42%,rgba(72,88,255,0) 76%),radial-gradient(660px 620px at 102% 38%,rgba(124,86,255,.42) 0,rgba(124,86,255,.14) 44%,rgba(124,86,255,0) 76%),radial-gradient(640px 540px at -2% 80%,rgba(44,96,230,.34) 0,rgba(44,96,230,.11) 44%,rgba(44,96,230,0) 76%),radial-gradient(520px 420px at 98% 102%,rgba(110,80,235,.26) 0,rgba(110,80,235,0) 74%),#16161E} }
+.cvf *{box-sizing:border-box}
+.cvf .a{position:absolute;display:block;white-space:nowrap;margin:0}
+.cvf .wlg{display:block;height:16px;width:auto}
+.cvf .a.wlg{left:56px;top:43px}
+@media screen{ [data-theme="dark"] body > :not(#obPrint) .cvf .wlg{filter:brightness(0) invert(1)} }
+.cvf .hr{font-size:14.5px;line-height:20px;color:var(--k4)}
+.cvf .a.hr{right:56px;top:41px;text-align:right}
+body .cvf .ti{font-weight:500 !important;font-kerning:none;color:var(--k1);white-space:nowrap}
+.cvf .ds{color:var(--k2)}
+.cvf .a.ds{left:56px;width:682px;white-space:pre}
+.cvf .ln{left:56px;width:682px;height:1px;background:var(--kl)}
+.cvf .ln.f{height:1.5px;background:var(--kf)}
+.cvf .cvr{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;align-items:center;color:var(--k1);text-decoration:none;font-size:21px;line-height:1.2}
+.cvf .a.cvr{left:56px;width:682px}
+.cvf .cvr.lo{font-size:20px}
+.cvf .cvr .n{font-size:15px;color:var(--kb);font-variant-numeric:tabular-nums}
+.cvf .cvr .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 0;transition:color .18s ease}
+.cvf .cvr .o{font-size:15px;color:var(--k3);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:18px}
+.cvf .cvr .p{font-size:16px;width:110px;text-align:right;font-variant-numeric:tabular-nums}
+.cvf .cvr .w{width:18px;height:18px;margin-left:12px;color:var(--kb);transition:transform .18s ease}
+.cvf .cvr .w svg{display:block}
+.cvf .cvr.no .t{color:var(--k3)}
+.cvf .cvr.mo{cursor:pointer}
+@media (hover:hover) and (pointer:fine){ .cvf a.cvr:hover .t{color:var(--kb)} .cvf a.cvr:hover .w{transform:translateX(4px)} }
+.cvf a.cvr:focus-visible{outline:2px solid var(--kb);outline-offset:-2px;border-radius:8px}
+.cvf .cvp{border-radius:14px;overflow:hidden;background:var(--kp)}
+.cvf .a.cvp{position:absolute}
+.cvf .cvp img{display:block;width:100%;height:100%;object-fit:cover}
+.cvf .cvp .rg{position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--kr);pointer-events:none}
+.cvf .cvp .ob-ilk{position:absolute;inset:0;z-index:2;border-radius:inherit}
+.cvf .nm{height:28px;padding:0 10px;border-radius:9px;background:var(--kn);color:var(--k1);font-size:14px;line-height:28px;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.cvf .cap{height:20px;font-size:14.5px;line-height:20px;color:var(--k1);overflow:hidden;text-overflow:ellipsis}
+.cvf .sn{width:234px;font-size:21px;line-height:34px;color:var(--k1);white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.cvf .pg1,.cvf .pg2{left:56px;width:682px;display:flex !important;align-items:center}
+.cvf .pg1{height:40px;font-size:21px}
+.cvf .pg1 .n{width:40px;flex:none;font-size:15px;color:var(--kb)}
+.cvf .pg2{height:30px;font-size:16.5px;color:var(--k3)}
+.cvf .pg1 .t,.cvf .pg2 .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cvf .pg1 .p,.cvf .pg2 .p{flex:none;width:120px;text-align:right;font-size:16px;font-variant-numeric:tabular-nums}
+@media screen{ [data-theme="dark"] body > :not(#obPrint) .ob-page .cvf a.cvr{color:var(--k1)} }
+/* 왼쪽 메뉴: 표지를 보는 중 = 업무 줄 안쪽 테두리 2px · 화살표만 접고 펴기 */
+#obView .ob-gh.sel{box-shadow:inset 0 0 0 2px var(--act)}
+#obView .ob-gh .cv{width:32px;height:32px;margin:0 -8px 0 -6px;align-items:center;justify-content:center;border-radius:8px}
+@media (hover:hover) and (pointer:fine){ #obView .ob-gh .cv:hover{background:color-mix(in srgb,var(--act) 12%,transparent)} }
+.ob-info .tt.wc{margin-top:0}
+/* 휴대폰 표지 — 화면 너비에 다시 놓음(높이는 내용만큼) */
+.mf-wc{margin:0 auto}
+.cvf.cvm{width:auto;height:auto;padding:18px 20px 10px;border-radius:12px}
+body .cvf.cvm,body .cvf.cvm *:where(:not(svg):not(svg *)){font-family:"Freesentation",sans-serif !important;font-weight:400 !important;letter-spacing:0}
+body .cvf.cvm .ti{font-weight:500 !important}
+.cvm .mh{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cvm .hr{font-size:13px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cvm .mt{margin-top:34px}
+.cvm .ds{margin-top:10px;font-size:17px;line-height:27px;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.cvm .mp{display:grid;gap:10px;margin-top:26px}
+.cvm .mp.b{grid-template-columns:1fr 1fr}
+.cvm .mp.b .f{grid-column:1/-1}
+.cvm .mp.s{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cvm .mi{position:relative;min-width:0}
+.cvm .cvp{position:relative;width:100%;aspect-ratio:1}
+.cvm .mi .nm{position:absolute;left:10px;bottom:10px;max-width:calc(100% - 20px)}
+.cvm .mi .cap{margin-top:7px}
+.cvm .ml{margin-top:30px;border-top:1.5px solid var(--kf)}
+.cvm .cvr{height:56px;font-size:18px;border-bottom:1px solid var(--kl)}
+.cvm .cvr:last-child{border-bottom:0}
+.cvm .cvr .n{font-size:14px}
+.cvm .cvr{grid-template-columns:32px minmax(0,1fr) auto auto}
+.cvm .cvr .o{font-size:14px;max-width:110px;margin-left:10px}
+.cvm .cvr .w{margin-left:8px}

@@ -33,7 +33,7 @@
   function mySa() { return String((H.who() || {}).sabun || ""); }
   function byMe(sa, nm) { return sa ? String(sa) === mySa() : !!nm && nm === me(); }
   /* #474 내가 시작한 버전(bv) 뒤에 '내가 아닌 사람'이 올린 버전들 — 저장본 o 와 o.vers(앞 2개). bv를 모르면 지금 저장본만 봄. 기록이 빠진 버전이 있으면 모름 = 남으로 침 */
-  function lenOf(x) { return (x.pages || []).reduce(function (n, p) { return n + JSON.stringify(p.blocks || []).length + (p.imgs || []).length * 200; }, 0); }
+  function lenOf(x) { return (x.pages || []).reduce(function (n, p) { return n + JSON.stringify(p.blocks || []).length + (p.imgs || []).length * 200; }, x.cover ? String(x.cover.desc || "").length + (x.cover.pics || []).length * 200 : 0); }
   function othersSince(o, bv) {
     if (!o) return [];
     var ov = o.ver || 1, out = [];
@@ -100,7 +100,18 @@
   function norm(o) { o = o || blank(); o.v = 2; o.groups = o.groups || []; o.teams = o.teams || []; o.docs = (o.docs || []).filter(Boolean); delete o.removed; o.docs.forEach(function (x) { delete x.pub; delete x.pubSig; }); return o; }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function owns(x) { return w.OBP && w.OBP.owners ? w.OBP.owners(x) : (x.owner ? [{ name: x.owner, rank: x.rank || "", tel: x.tel || "" }] : []); }
-  function body(x) { return JSON.stringify([x.title || "", x.desc || "", owns(x).map(function (o) { return [o.name, o.rank || "", o.tel || ""]; }), x.pages || []]); }   /* 저장해야 자료실에 가는 것(이름 · 설명 · 담당자 · 쪽) */
+  /* #557 업무 표지 = docs 안의 숨은 한 줄(cv: 1 · id "w-" + 업무 id · pages 없음 · cover {desc, size, pics}). 자동 저장 · 잠금 · 두 창 확인 · 버전이 세부 업무와 같은 길로 돎.
+     id가 정해져 있으므로 새로 만들 때 BASE(빈 표지)를 꼭 넣어 둠 — 그사이 남이 먼저 만든 표지를 모르고 덮지 않게 */
+  function isCv(x) { return !!(x && x.cv); }
+  function cvBody(c) { c = c || {}; return { desc: String(c.desc || ""), size: c.size || "auto", pics: c.pics || [] }; }
+  function cvNew(gid, team) { var t = now(); return { id: "w-" + gid, cv: 1, gid: gid, team: team, title: "", desc: "", pages: [], cover: cvBody(), created: t, createdBy: me(), log: [] }; }
+  function cvBase(x) { if (!(x.id in BASE)) { BASE[x.id] = x.id in SAVED ? SAVED[x.id] : body(cvNew(x.gid, x.team)); BASEV[x.id] = x.id in SAVED ? remoteVer(x.id) : 0; } }
+  function covOf(gid) {   /* 업무의 표지 — 없으면 빈 표지(고치기 전엔 저장 안 함) */
+    var x = docOf("w-" + gid); if (!x) { var g = groupOf(gid); if (!g) return null; x = cvNew(gid, groupTeam(g)); M.docs.push(x); cvBase(x); SYN[x.id] = body(x); } else cvBase(x); x.cover = cvBody(x.cover); return x;
+  }
+  function RD() { return M.docs.filter(function (x) { return !x.cv; }); }   /* 표지를 뺀 진짜 세부 업무 — 목록 · 개수 · 순서는 모두 이것으로 */
+  function nmOf(x) { return isCv(x) ? ((groupOf(x.gid) || {}).name || "업무") + " 표지" : x.title || ""; }
+  function body(x) { var b = [x.title || "", x.desc || "", owns(x).map(function (o) { return [o.name, o.rank || "", o.tel || ""]; }), x.pages || []]; if (x.cv || x.cover) b.push(cvBody(x.cover)); return JSON.stringify(b); }   /* 저장해야 자료실에 가는 것(이름 · 설명 · 담당자 · 쪽) */
   function remember(r) { R = r; SAVED = {}; r.docs.forEach(function (x) { SAVED[x.id] = body(x); }); }
   /* #551 ② 쪽 나누기만 달라진 것 = 고친 게 아님: 쪽 경계(저절로 이어진 쪽)를 빼고 블록 차례 · 직접 나눈 쪽(brk) · 사진만 견줌. 이어지는 빈 쪽은 없는 것과 같음 */
   function flatPages(ps) {
@@ -116,16 +127,16 @@
   function samePages(a, b) { if (a === b) return true; try { return flatPages(JSON.parse(a)) === flatPages(JSON.parse(b)); } catch (e) { return false; } }
   function sameBody(id, a, b) {
     if (a === b) return true; if (!a || !b) return false; var c = SAME[id]; if (c && c.a === a && c.b === b) return c.r;
-    var r = false; try { var x = JSON.parse(a), y = JSON.parse(b); r = JSON.stringify(x.slice(0, 3)) === JSON.stringify(y.slice(0, 3)) && flatPages(x[3]) === flatPages(y[3]); } catch (e) {}
+    var r = false; try { var x = JSON.parse(a), y = JSON.parse(b); r = JSON.stringify([x.slice(0, 3), x[4] || 0]) === JSON.stringify([y.slice(0, 3), y[4] || 0]) && flatPages(x[3]) === flatPages(y[3]); } catch (e) {}
     SAME[id] = { a: a, b: b, r: r }; return r;
   }
   function settle(x) {   /* 안 고치고 떠난 세부 업무는 쪽 수도 저장본 그대로(목록의 6p가 5p로 바뀌지 않게) */
-    if (!x || !(x.id in SAVED)) return; var b = body(x), s = SAVED[x.id]; if (b === s || !sameBody(x.id, s, b)) return;
+    if (!x || x.cv || !(x.id in SAVED)) return; var b = body(x), s = SAVED[x.id]; if (b === s || !sameBody(x.id, s, b)) return;
     try { x.pages = JSON.parse(s)[3]; } catch (e) {}
   }
   function isDirty(x) { if (!x) return true; var b = body(x); if (SAVED[x.id] === b || BASE[x.id] === b) return false; return !(sameBody(x.id, SAVED[x.id], b) || BASE[x.id] !== SAVED[x.id] && sameBody(x.id + "|b", BASE[x.id], b)); }   /* 안 고쳤는데 남이 저장한 것은 '저장 안 됨'이 아님 */
   /* #362 같은 파트 관리자끼리 같이 씀: 저장소 최신본을 받아 → 내가 안 고친 세부 업무는 최신본으로(열려 있는 것은 그대로) · 내가 고친 것은 내 것 위에 */
-  var CONTENT = ["title", "desc", "owner", "rank", "tel", "owners", "pages", "edited", "editedBy", "editedSa", "editedRk", "eds", "savedBy", "savedSa", "updated", "created", "createdBy"];
+  var CONTENT = ["title", "desc", "owner", "rank", "tel", "owners", "pages", "cover", "edited", "editedBy", "editedSa", "editedRk", "eds", "savedBy", "savedSa", "updated", "created", "createdBy"];
   function absorb(r) {
     var open = w.OBEdit && w.OBEdit.isOpen() ? w.OBEdit.curId() : "";
     M.docs.forEach(function (x) {
@@ -140,7 +151,7 @@
     if (w.OBEdit && w.OBEdit.isOpen()) return Promise.resolve(M);
     return readRemote().then(function (f) {
       var r = f.m, oldR = R, keep = {};
-      M.docs.forEach(function (x) { if (!isLive(x) || isDirty(x)) keep[x.id] = x; });
+      M.docs.forEach(function (x) { if ((!isLive(x) && !x.cv) || isDirty(x)) keep[x.id] = x; });   /* 안 고친 빈 표지는 새로 받은 것으로(남이 먼저 만든 표지가 가려지지 않게) */
       var nx = clone(r); fillParts(nx);
       var had = function (list, id) { return !!(oldR && oldR[list].some(function (z) { return z.id === id; })); };
       M.teams.forEach(function (t) { if (!had("teams", t.id) && !nx.teams.some(function (z) { return z.id === t.id; })) nx.teams.push(t); });
@@ -191,7 +202,7 @@
           if (GONE[x.id] || !M.groups.some(function (g) { return g.id === x.gid; })) return;
           var i = -1; M.docs.forEach(function (z, k) { if (z.id === x.id) i = k; });
           if (i > -1) { if (SAVED[x.id] !== body(x) && !(!x._uns && st.basev && st.basev[x.id] != null && st.basev[x.id] < (M.docs[i].ver || 1) && String(x.edited || "") <= String(M.docs[i].updated || M.docs[i].edited || ""))) {   /* 12-23 그 뒤에 더 새 버전이 올라온 예전 보관본은 안 덮음 */ var keep = M.docs[i]; x.off = keep.off; x.gid = keep.gid; x.no = keep.no; par(x, keep.parent); M.docs[i] = x; } }
-          else if (st.stash === 2 || !(x.id in SAVED)) { if (!(x.id in SAVED) && !x._drAt && !(x.title || "").trim() && !(x.desc || "").trim() && !owns(x).length && !(x.pages || []).some(function (p) { return (p.blocks || []).length || (p.imgs || []).length; }) && !docs.some(function (z) { return z.parent === x.id; })) return;   /* #551 ① 편집 창을 닫아 남은 이름 없는 빈 줄 */ M.docs.push(x); }
+          else if (st.stash === 2 || !(x.id in SAVED)) { if (!(x.id in SAVED) && !x._drAt && !x.cv && !(x.title || "").trim() && !(x.desc || "").trim() && !owns(x).length && !(x.pages || []).some(function (p) { return (p.blocks || []).length || (p.imgs || []).length; }) && !docs.some(function (z) { return z.parent === x.id; })) return;   /* #551 ① 편집 창을 닫아 남은 이름 없는 빈 줄 */ M.docs.push(x); }
         });
         M.docs = M.docs.filter(function (x) { return !GONE[x.id]; });
       }
@@ -203,7 +214,7 @@
   function save() { clearTimeout(stT); return stash(); }
   function stash() {
     if (!M) return Promise.resolve(true);
-    var keep = M.docs.filter(function (x) { return isDirty(x) || !isLive(x); }), live = R ? R.groups.map(function (g) { return g.id; }) : [];
+    var keep = M.docs.filter(function (x) { return isDirty(x) || (!isLive(x) && !x.cv); }), live = R ? R.groups.map(function (g) { return g.id; }) : [];
     var bmap = {}, vmap = {}; keep.forEach(function (x) { if (x.id in BASE) { bmap[x.id] = BASE[x.id]; if (BASEV[x.id] != null) vmap[x.id] = BASEV[x.id]; } });
     var snap = clone({ stash: 2, base: bmap, basev: vmap, docs: keep, groups: M.groups.filter(function (g) { return live.indexOf(g.id) < 0; }), teams: M.teams, gone: Object.keys(GONE) });
     if (!keep.length && !snap.groups.length && !snap.gone.length) { LSset(DKEY, ""); return Promise.resolve(true); }
@@ -225,6 +236,7 @@
     function go() {
       return readRemote().then(function (f) {
         var r = f.m; shape(r); if (put) put(r);
+        r.docs = r.docs.filter(function (x) { return !x.cv || r.groups.some(function (g) { return g.id === x.gid; }); });   /* 업무가 없어진 표지는 같이 없앰(다른 업무로 옮기지 않음) */
         r.docs.forEach(function (x) { if (!r.groups.some(function (g) { return g.id === x.gid; })) x.gid = (sorted(r.groups)[0] || {}).id || x.gid; });
         return SC.box.lock(r, key, "").then(function (txt) { return H.repoWrite(PATH, txt, f.sha, msg); }).then(function () { remember(clone(r)); absorb(r); M.docs.forEach(function (x) { if (ids && ids.indexOf(x.id) > -1 && SAVED[x.id] === body(x)) synSet(x); }); GONE = {}; rtBump(kind || "s", ids, team); return stash(); });
       }).catch(function (e) { if (e && (e.status === 409 || e.status === 422) && tries++ < 2) return go(); throw e; });
@@ -240,7 +252,7 @@
     var t = teamOf(x.team), g = groupOf(x.gid);
     OQ = OQ.then(function () {
       return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(String(r.result).replace(/^data:[^,]*,/, "")); }; r.onerror = no; r.readAsDataURL(f); })
-        .then(function (b64) { return H.gate("obOrig", { id: id, part: t ? orgTeam(t.name) || t.name : "파트 없음", group: g ? g.name : "분류 없음", doc: x.title || "제목 없음", name: f.name || (id + ".jpg"), type: f.type, data: b64 }); })
+        .then(function (b64) { return H.gate("obOrig", { id: id, part: t ? orgTeam(t.name) || t.name : "파트 없음", group: g ? g.name : "분류 없음", doc: nmOf(x) || "제목 없음", name: f.name || (id + ".jpg"), type: f.type, data: b64 }); })
         .then(function (r) { if (r && r.error === "unknown") { delete ORIG[id]; return; } if (!r || !r.ok) throw new Error(r && r.error || "fail"); delete ORIG[id]; })   /* 창구가 아직 v56 전이면 조용히 넘어감 */
         .catch(function () { if (!OWARN) { OWARN = true; setTimeout(function () { H.toast("사진 원본을 드라이브에 보관하지 못했어요 · 업로드는 됐어요"); }, 2600); } });
     });
@@ -249,12 +261,13 @@
   function upImgs(x, sent) {
     var key = H.key(), todo = []; sent = sent || [];
     (x.pages || []).forEach(function (pg) { (pg.imgs || []).forEach(function (m) { if (m.src && /^data:/.test(m.src)) todo.push(m); }); });
+    ((x.cover && x.cover.pics) || []).forEach(function (m) { if (m.src && /^data:/.test(m.src)) todo.push(m); });
     return todo.reduce(function (p, m) {
       return p.then(function () {
         var mm = /^data:([^;]+);base64,(.*)$/.exec(m.src); if (!mm) return;
         var bin = atob(mm[2]), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
         var path = "data/ob-img/" + m.id + ".json";
-        return w.OBP.imgLock(u, mm[1], key).then(function (txt) { return H.repoWrite(path, txt, null, "온보딩북 사진: " + (x.title || "")); })
+        return w.OBP.imgLock(u, mm[1], key).then(function (txt) { return H.repoWrite(path, txt, null, "온보딩북 사진: " + nmOf(x)); })
           .catch(function (e) { if (!(e && e.status === 422)) throw e; })   /* 이미 올라간 같은 사진 */
           .then(function () { w.OBP.IMGURL[m.id] = m.src; m.f = path; delete m.src; if (ORIG[m.id]) sent.push(m.id); });
       });
@@ -300,7 +313,7 @@
         if (i > -1) r.docs[i] = c; else if (!opt.repage) r.docs.push(c);
       });
       if (opt.repage) r.pageRev = opt.repage;
-    }, opt.repage ? "온보딩북: 쪽 다시 나눔 — 세부 업무 " + xs.length + "개" : "온보딩북 저장: " + xs.map(function (x) { return x.title || "세부 업무"; }).join(", "), opt.repage ? "s" : "u", xs.map(function (x) { return x.id; }), xs[0] ? tname(xs[0]) : ""); }).then(function (res) { xs.forEach(function (x, i) { BASE[x.id] = body(x); BASEV[x.id] = x.ver || 1; sent[i].forEach(function (id) { sendOrig(x, id); }); }); return res; });
+    }, opt.repage ? "온보딩북: 쪽 다시 나눔 — 세부 업무 " + xs.length + "개" : "온보딩북 저장: " + xs.map(function (x) { return nmOf(x) || "세부 업무"; }).join(", "), opt.repage ? "s" : "u", xs.map(function (x) { return x.id; }), xs[0] ? tname(xs[0]) : ""); }).then(function (res) { xs.forEach(function (x, i) { BASE[x.id] = body(x); BASEV[x.id] = x.ver || 1; sent[i].forEach(function (id) { sendOrig(x, id); }); }); return res; });
   }
   /* ---------- #388 작성 중 내용 = 창구(서버)에 세부 업무마다 한 벌(같은 파트 공용, 잠근 채) · 한 번에 한 사람만 고치기 ----------
      DR[id] = { id, team, by, at, base(그때 저장 버전), eds(고친 사람들), mine } · 이 브라우저 보관(stash)은 못 보냈을 때만 쓰는 예비(x._uns) */
@@ -356,7 +369,7 @@
       H.gate("obDraftDel", { id: z.id, saved: 1 }).catch(function () {}); delete DR[z.id]; return false;
     }
     var x = M.docs.filter(function (q) { return q.id === z.id; })[0];
-    if (!x) { if (!M.groups.some(function (g) { return g.id === o.gid; })) return false; x = o; delete x.vers; M.docs.push(x); }
+    if (!x) { if (!M.groups.some(function (g) { return g.id === o.gid; })) return false; x = o; delete x.vers; M.docs.push(x); if (x.cv) cvBase(x); }
     else CONTENT.forEach(function (k) { if (o[k] === undefined) delete x[k]; else x[k] = clone(o[k]); });
     x._drAt = z.at; x._drBy = z.by; x._drMine = !!z.mine; x._eds = z.eds || []; DRS.sent[x.id] = JSON.stringify(draftBody(x)); synSet(x);
     return true;
@@ -446,7 +459,7 @@
     try { RT.bc = new BroadcastChannel("ob-rt"); RT.bc.onmessage = function (e) { if (e.data && e.data.ev && d.visibilityState !== "visible") rtApply(e.data.ev); }; } catch (e) {}
     d.addEventListener("visibilitychange", function () { if (d.visibilityState === "visible") { clearTimeout(RT.t); RT.t = setTimeout(rtTick, 50); } });
     w.addEventListener("hashchange", function () { clearTimeout(RT.t); RT.t = setTimeout(rtTick, 300); });
-    var wake = function () { var was = Date.now() - RT.act > 300000; RT.act = Date.now(); if (was && !RT.busy) { clearTimeout(RT.t); RT.t = setTimeout(rtTick, 50); } };
+    var wake = function () { var was = Date.now() - RT.act > 60000; RT.act = Date.now(); if (was && !RT.busy) { clearTimeout(RT.t); RT.t = setTimeout(rtTick, 50); } };
     ["pointerdown", "keydown", "wheel", "touchstart"].forEach(function (k) { d.addEventListener(k, wake, true); });
     d.addEventListener("pointerdown", function () { RT.ptr = true; }, true); ["pointerup", "pointercancel"].forEach(function (k) { w.addEventListener(k, function () { RT.ptr = false; }, true); });
     var mmT = 0; d.addEventListener("mousemove", function () { var t = Date.now(); if (t - mmT > 2000) { mmT = t; wake(); } }, true);
@@ -467,10 +480,11 @@
       } else if (r && r.ok && r.v === undefined) { RT.dead = true;
       } else if (r && r.ok) {
         if (r.gap) { RT.v = -1; RT.gap = true; }
-        else { var ev = r.ev || []; RT.v = r.v; if (ev.length) { (r.dr ? rtDr(r.dr) : Promise.resolve([])).then(function (pre) { rtApply(ev, pre); }); try { if (RT.bc) RT.bc.postMessage({ ev: ev }); } catch (e) {} } }
+        else { var ev = r.ev || []; RT.v = r.v; if (ev.length) { RT.evAt = Date.now(); (r.dr ? rtDr(r.dr) : Promise.resolve([])).then(function (pre) { rtApply(ev, pre); }); try { if (RT.bc) RT.bc.postMessage({ ev: ev }); } catch (e) {} } }
       } else if (r && r.error === "unknown") RT.dead = true;
-      var dt = Date.now() - t0, idle = Date.now() - RT.act > 300000;
-      RT.ms = RT.dead ? 5000 : !r || !r.ok ? Math.min(5000, Math.max(2000, RT.ms * 2)) : idle ? 15000 : dt > 6000 ? 5000 : Math.max(150, 1000 - dt);   /* 5분 동안 안 만진 화면 = 15초에 한 번(돌아오면 바로) */   /* 창구 한 번 왕복이 2~3초라 1초 간격 = 받자마자 다음(한 번에 하나만) · 6초 넘게 걸리면 5초로 */
+      var dt = Date.now() - t0, now = Date.now(), rest = now - RT.act, idle = rest > 300000,
+        calm = rest > 60000 && !wt && now - (RT.evAt || 0) > 60000 && !Object.keys(RT.locks).some(function (k) { return RT.locks[k].until > now; });   /* 1분 넘게 안 만졌고 · 남의 글을 보고 있지 않고 · 고치는 사람도 바뀐 것도 없음 → 4초에 한 번(창구 부담 줄이기) · 만지면 바로 한 번 */
+      RT.ms = RT.dead ? 5000 : !r || !r.ok ? Math.min(5000, Math.max(2000, RT.ms * 2)) : idle ? 15000 : calm ? 4000 : dt > 6000 ? 5000 : Math.max(150, 1000 - dt);   /* 5분 동안 안 만진 화면 = 15초에 한 번(돌아오면 바로) */   /* 창구 한 번 왕복이 2~3초라 1초 간격 = 받자마자 다음(한 번에 하나만) · 6초 넘게 걸리면 5초로 */
       RT.t = setTimeout(rtTick, RT.v < 0 && !RT.dead ? 50 : RT.ms);
     }, function () { RT.busy = false; RT.ms = Math.min(5000, Math.max(2000, RT.ms * 2)); RT.t = setTimeout(rtTick, RT.ms); });
   }
@@ -627,7 +641,7 @@
   }
   function reLockImgs() {
     var paths = {}, nk = H.key(), ok0 = H.oldKey(), n = 0;
-    (R ? R.docs : []).forEach(function (x) { (x.pages || []).forEach(function (pg) { (pg.imgs || []).forEach(function (m) { if (m.f && /^data\/ob-img\//.test(m.f)) paths[m.f] = 1; }); }); });
+    (R ? R.docs : []).forEach(function (x) { (x.pages || []).forEach(function (pg) { (pg.imgs || []).forEach(function (m) { if (m.f && /^data\/ob-img\//.test(m.f)) paths[m.f] = 1; }); }); ((x.cover && x.cover.pics) || []).forEach(function (m) { if (m.f && /^data\/ob-img\//.test(m.f)) paths[m.f] = 1; }); });
     return Object.keys(paths).reduce(function (p, path) {
       return p.then(function () {
         return H.repoRead(path).then(function (f) {
@@ -640,7 +654,7 @@
       });
     }, Promise.resolve()).then(function () { return n; });
   }
-  function verOf(o) { var v = { ver: o.ver || 1, at: o.edited || o.updated || "", by: o.editedBy || "" }; if (o.eds && o.eds.length > 1) v.eds = o.eds.slice(); if (o.savedBy) v.sb = o.savedBy; if (o.savedSa) v.ss = o.savedSa; if (o.editedSa) v.sa = o.editedSa; if (o.editedRk) v.rk = o.editedRk; ["title", "desc", "owner", "rank", "tel", "owners", "pages"].forEach(function (k) { if (o[k] !== undefined) v[k] = clone(o[k]); }); if (o.revFrom) v.revFrom = o.revFrom; return v; }
+  function verOf(o) { var v = { ver: o.ver || 1, at: o.edited || o.updated || "", by: o.editedBy || "" }; if (o.eds && o.eds.length > 1) v.eds = o.eds.slice(); if (o.savedBy) v.sb = o.savedBy; if (o.savedSa) v.ss = o.savedSa; if (o.editedSa) v.sa = o.editedSa; if (o.editedRk) v.rk = o.editedRk; ["title", "desc", "owner", "rank", "tel", "owners", "pages", "cover"].forEach(function (k) { if (o[k] !== undefined) v[k] = clone(o[k]); }); if (o.revFrom) v.revFrom = o.revFrom; return v; }
   function remoteDoc(id) { return R ? R.docs.filter(function (z) { return z.id === id; })[0] || null : null; }
   /* 목록 바꿈(업무 이름 · 순서 · 세부 업무 옮기기 · 지우기 · 공개 스위치) — 그때그때 */
   function pushShape(msg) { return push(null, "온보딩북: " + (msg || "목록 바꿈")).then(function () { return true; }, function (e) { H.toast(e && e.message === "notoken" ? "저장소에 연결되지 않아 자료실에 반영하지 못했어요" : "자료실에 반영하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요"); return false; }); }
@@ -652,7 +666,7 @@
   function revert(x) {   /* [저장 안 함] — 마지막으로 저장한 내용으로(저장한 적 없으면 없앰) */
     var o = R && R.docs.filter(function (z) { return z.id === x.id; })[0];
     if (!o) { kidsOf(x).forEach(function (k) { par(k, x.parent); }); M.docs = M.docs.filter(function (z) { return z !== x; }); renum(x.gid, x.parent || ""); }
-    else ["title", "desc", "owner", "rank", "tel", "owners", "pages", "edited", "editedBy", "editedSa", "editedRk", "updated"].forEach(function (k) { x[k] = clone(o[k] === undefined ? null : o[k]); if (x[k] === null) delete x[k]; });
+    else ["title", "desc", "owner", "rank", "tel", "owners", "pages", "cover", "edited", "editedBy", "editedSa", "editedRk", "updated"].forEach(function (k) { x[k] = clone(o[k] === undefined ? null : o[k]); if (x[k] === null) delete x[k]; });
     return stash();
   }
   function status(x) { return x && x.off ? "off" : "on"; }
@@ -665,12 +679,12 @@
   function upOf(x) { return P0().upOf(x, M.docs); }
   function lvOf(x) { return P0().lvOf(x, M.docs); }
   function offOf(x) { return P0().offOf(x, M.docs); }
-  function kidsOf(x) { return M.docs.filter(function (z) { return z !== x && z.parent === x.id && z.gid === x.gid; }).sort(function (a, b) { return (a.no || 0) - (b.no || 0); }); }
+  function kidsOf(x) { return x.cv ? [] : M.docs.filter(function (z) { return z !== x && z.parent === x.id && z.gid === x.gid; }).sort(function (a, b) { return (a.no || 0) - (b.no || 0); }); }
   function subOf(x) { var out = [], seen = {}; seen[x.id] = 1; (function go(z) { kidsOf(z).forEach(function (k) { if (seen[k.id]) return; seen[k.id] = 1; out.push(k); go(k); }); })(x); return out; }   /* 모든 하위(나무 순서) */
   function deepOf(x) { var b = lvOf(x), n = 1; subOf(x).forEach(function (z) { n = Math.max(n, lvOf(z) - b + 1); }); return n; }   /* 자기 포함 몇 단계 */
-  function sibs(gid, pid, skip) { pid = pid || ""; return M.docs.filter(function (x) { if (x.gid !== gid || x === skip) return false; var p = x.parent ? upOf(x) : null; return (p ? p.id : "") === pid; }).sort(function (a, b) { return (a.no || 0) - (b.no || 0); }); }
+  function sibs(gid, pid, skip) { pid = pid || ""; return M.docs.filter(function (x) { if (x.cv || x.gid !== gid || x === skip) return false; var p = x.parent ? upOf(x) : null; return (p ? p.id : "") === pid; }).sort(function (a, b) { return (a.no || 0) - (b.no || 0); }); }
   function renum(gid, pid) { var mv = []; sibs(gid, pid).forEach(function (x, i) { if (x.no !== i + 1) mv.push(x); x.no = i + 1; }); return mv; }
-  function docsIn(gid, skip) { return P0().dfs(M.docs.filter(function (x) { return x.gid === gid && x !== skip; }), M.docs); }   /* 나무를 위에서 아래로 편 순서 */
+  function docsIn(gid, skip) { return P0().dfs(M.docs.filter(function (x) { return !x.cv && x.gid === gid && x !== skip; }), M.docs); }   /* 나무를 위에서 아래로 편 순서 */
   /* 업무 안 순서: n번째 자리에 넣고 나머지는 1, 2, 3…으로 다시 매김(번호가 바뀐 세부 업무는 '작성 중'으로) */
   /* 업무는 파트마다 따로(사용자 12-14 15:15 ~ 15:22 '각 팀마다 고유의 업무 · 관리자 페이지는 내 소속 파트만') — 업무 주인 파트 = g.team, 없으면(예전 것) 안의 세부 업무 파트 */
   function groupTeam(g) { if (!g) return ""; if (g.team) return g.team; var x = M.docs.filter(function (z) { return z.gid === g.id; })[0]; return x ? x.team : ""; }
@@ -884,7 +898,7 @@
   function listTour(again) {
     if (!w.OBTour || !V || !M) return;
     if (ST.mineOnly || ST.q) { ST.mineOnly = false; ST.q = ""; draw(); }
-    var mt = myTeam(), live = function (tid) { return sorted(M.groups.filter(function (g) { return g.team === tid; })).filter(function (g) { return M.docs.some(function (x) { return x.gid === g.id; }); }); };
+    var mt = myTeam(), live = function (tid) { return sorted(M.groups.filter(function (g) { return g.team === tid; })).filter(function (g) { return RD().some(function (x) { return x.gid === g.id; }); }); };
     var tid = mt && canTeam(mt.id) && live(mt.id).length ? mt.id : "";
     if (!tid) sorted(M.teams).some(function (t) { if (canTeam(t.id) && live(t.id).length && V.querySelector('.ob-team[data-team="' + t.id + '"]')) { tid = t.id; return true; } return false; });
     if (!tid) tid = mt ? mt.id : ((V.querySelector(".ob-team") || {}).dataset || {}).team || "";
@@ -1124,7 +1138,7 @@
   function counts(docs) { var off = docs.filter(function (x) { return x.off; }).length; return '세부 업무 ' + docs.length + '개' + (off ? ' · 비공개 ' + off : ''); }
   /* 파트 카드 하나 — 마스터 · 대표 · 일반 관리자 모두 같은 모양(#368 ①). ceo = 보기만, boss = '파트 이름 바꾸기' */
   function teamCard(t, q, isOpen, ceo, boss) {
-    var all = M.docs.filter(function (x) { return x.team === t.id; }), docs = all.filter(function (x) { return hit(x, q); });
+    var all = RD().filter(function (x) { return x.team === t.id; }), docs = all.filter(function (x) { return hit(x, q); });
     if ((q || ST.mineOnly) && !docs.length) return { h: "", n: 0 };
     if (q) isOpen = true; if (ST.mineOnly && !q) isOpen = !MC[t.id + "|@"]; var ro = ceo && ST.mineOnly;
     var rows = "";
@@ -1165,7 +1179,6 @@
   }
   function draw() {
     if (!V || !M) return;
-    if (w.SC && SC.imeBusy && SC.imeBusy() && V.contains(d.activeElement)) { if (!ST.drawQ) { ST.drawQ = 1; SC.afterIme(function () { ST.drawQ = 0; draw(); }); } return; }   /* #500 한글 조합 중에는 다시 그리지 않음(검색칸이 바뀌면 자모로 쪼개짐) */
     ST.none = false; ST.noOrg = false; if (ST.nw) { var nin0 = d.getElementById("oaNin"); if (nin0) ST.nw.v = nin0.value; }
     if (fillParts(M)) save();
     var ceo = isCeo(); if (!ceo) ensureMyTeam();
@@ -1180,7 +1193,7 @@
       body = teams.map(function (t) { var c = teamCard(t, q, !!open[t.id], ceo, true); hits += c.n; return c.h; }).join("");
       if (!teams.length) body = '<div class="oa-empty"><span class="ei">' + svg(IC.team, 30, 2) + '</span><b>파트를 먼저 추가해 주세요</b><span>세부 업무는 파트별로 나눠 써요.</span><button type="button" class="ob-btn ob-b1" data-oa="tadd">' + svg(IC.plus, 18, 2.6) + '파트 추가</button></div>';
       else if (q && !hits) body = '<div class="oa-empty"><b>찾는 업무가 없어요</b><span>다른 단어로 검색해 보세요.</span><button type="button" class="ob-btn ob-b2" data-oa="qclr">검색어 지우기</button></div>';
-      cntTxt = '파트 ' + teams.length + '개 · 세부 업무 ' + M.docs.length + '개';
+      cntTxt = '파트 ' + teams.length + '개 · 세부 업무 ' + RD().length + '개';
       /* #518 '마스터만 보는 안내' 없앰(규칙은 그대로 동작) */
         '<div><span class="t">소속이 ○○파트 · ○○P</span><span class="v"><b>그 파트</b> 업무만 보여요.<br>‘영업개발P’도 영업개발파트로 읽어요.</span></div>' +
         '<div><span class="t">소속이 센터 · 추진단</span><span class="v">고객관리센터는 <b>마케팅파트</b>로 봐요.<br>하이브리드추진단은 <b>한 파트</b>로 봐요.</span></div>' +
@@ -1189,7 +1202,7 @@
         '<div><span class="t">소속이 비어 있음</span><span class="v">목록 대신 이 글이 보여요.<br><b>“소속 파트가 비어 있어요.<br>소희수 프로에게 문의해 주세요.”</b></span></div></div></div>';
     } else if (!mine && grantedTeams().length) {
       /* #448 ③ 소속 파트 없음(직접 지정 포함) + 설정 › 온보딩북에서 받은 파트 = 받은 파트만 */
-      var op2 = openSet(), gt = grantedTeams(), sd2 = M.docs.filter(function (x) { return gt.some(function (t) { return t.id === x.team; }); }), gh = 0;
+      var op2 = openSet(), gt = grantedTeams(), sd2 = RD().filter(function (x) { return gt.some(function (t) { return t.id === x.team; }); }), gh = 0;
       scope = '<span class="ob-me-sub">받은 파트만 보여요.</span>';
       ST.none = !sd2.length;
       cntTxt = '파트 ' + gt.length + '개 · 세부 업무 ' + sd2.length + '개';
@@ -1206,7 +1219,7 @@
       var op = openSet(), wd = wide(), gv = (H.who() || {}).obv, gotAll = wd || gv === "*", got = Array.isArray(gv) ? gv.map(orgTeam) : [];
       var others = sorted(M.teams).filter(function (t) { return t.id !== mine.id && (gotAll || got.indexOf(orgTeam(t.name)) > -1); }).sort(function (a, b) { var ia = PARTS.indexOf(orgTeam(a.name)), ib = PARTS.indexOf(orgTeam(b.name)); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
       if (op[mine.id] === undefined) op[mine.id] = true;
-      var shown = [mine].concat(others), sd = M.docs.filter(function (x) { return shown.some(function (t) { return t.id === x.team; }); });
+      var shown = [mine].concat(others), sd = RD().filter(function (x) { return shown.some(function (t) { return t.id === x.team; }); });
       scope = '<span class="ob-me">' + svg(IC.team, 15, 2.3) + esc(mine.name) + '</span>' + (others.length ? '' : '<span class="ob-me-sub">내 파트 업무만 보여요.</span>');
       ST.none = !sd.length;
       cntTxt = '파트 ' + shown.length + '개 · 세부 업무 ' + sd.length + '개';
@@ -1216,7 +1229,7 @@
         : mc.h + (oc ? '<p class="oa-oth">다른 파트</p>' + oc : '');
     }
     /* #545 '담당 업무만 보기' = 내 파트(고칠 수 있음) → 다른 파트(9개 순서 · 보기 전용) — 마스터도 여기서는 다른 파트를 못 고침 */
-    var anyMine = !ceo && M.docs.some(function (x) { return mineDoc(x) && M.groups.some(function (g) { return g.id === x.gid; }); });
+    var anyMine = !ceo && RD().some(function (x) { return mineDoc(x) && M.groups.some(function (g) { return g.id === x.gid; }); });
     if (!anyMine) ST.mineOnly = false;
     if (ST.mineOnly && srch) {
       var mt0 = myTeam(), ord = sorted(M.teams).filter(function (t) { return !(mt0 && t.id === mt0.id); }).sort(function (a, b) { var ia = PARTS.indexOf(orgTeam(a.name)), ib = PARTS.indexOf(orgTeam(b.name)); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
@@ -1229,15 +1242,15 @@
     var hon = /파트장/.test(myRank() || "") ? "파트장님" : "프로님", meN = me();
     var flt = (!ceo && !boss || boss === true) && anyMine && !ST.noOrg && srch && meN ? '<span class="oa-flt" role="group" aria-label="보기"><button type="button" class="oa-fl" data-oa="fall" aria-pressed="' + !ST.mineOnly + '">전체</button><button type="button" class="oa-fl" data-oa="fmine" aria-pressed="' + !!ST.mineOnly + '">' + svg('<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1.2-3.6 3.8-5.4 7-5.4s5.8 1.8 7 5.4"/>', 16, 2.3) + esc(meN) + ' ' + hon + ' 담당 업무만 보기</button></span>' : "";
     if (ceo) flt = "";
-    V.innerHTML = '<div class="oa" id="obAdm"><div class="oa-hd2"><h1 class="oa-ttl">' + (ptn ? '<span class="pt">' + esc(ptn) + '</span> ' : '') + '<span class="ob">온보딩북</span></h1>' +
+    var imeK = SC.paint(V, '<div class="oa" id="obAdm"><div class="oa-hd2"><h1 class="oa-ttl">' + (ptn ? '<span class="pt">' + esc(ptn) + '</span> ' : '') + '<span class="ob">온보딩북</span></h1>' +
       (btns ? '<div class="oa-hb">' + btns + '</div>' : '') + '</div>' +
       (ST.noOrg ? '<div class="oa-scope">' + scope + '</div>' : '') +
       (srch ? '<div class="oa-tools">' + srch + flt + '<span class="oa-fold"' + (ST.none && !ST.mineOnly ? ' hidden' : '') + '><button type="button" class="oa-fb" data-oa="foldall">' + svg('<path d="M6 15l6-6 6 6"/>', 15, 2.6) + '<span class="fx">모두 접기</span></button><button type="button" class="oa-fb" data-oa="openall">' + svg('<path d="M6 9l6 6 6-6"/>', 15, 2.6) + '<span class="fx">모두 펴기</span></button></span></div>' : '') +
       '<div class="oa-teams">' + body + '</div>' +
-      (ST.ro ? '<p class="oa-note">' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', 16, 2.3) + '<span>저장소에 연결되지 않아 보기만 할 수 있어요. 설정에서 연결을 확인해 주세요.</span></p>' : '') + '</div>';
+      (ST.ro ? '<p class="oa-note">' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', 16, 2.3) + '<span>저장소에 연결되지 않아 보기만 할 수 있어요. 설정에서 연결을 확인해 주세요.</span></p>' : '') + '</div>');   /* 한글을 치는 중이면 검색칸은 그대로 */
     if (ST.nw) nwWire();
     ttlFit(); if (d.fonts && d.fonts.ready && !ST.fontFit) { ST.fontFit = 1; d.fonts.ready.then(function () { ttlFit(); }); }   /* 글꼴이 늦게 오면 다시 잼 */
-    if (focusQ) { var qi = d.getElementById("oaQ"); if (qi) { qi.focus(); try { qi.setSelectionRange(selS, selS); } catch (e) {} } }
+    if (focusQ && !imeK) { var qi = d.getElementById("oaQ"); if (qi) { qi.focus(); try { qi.setSelectionRange(selS, selS); } catch (e) {} } }
     if (ST.enter) { var nowE = performance.now(); if (!ST.enterAt) ST.enterAt = nowE; var elE = nowE - ST.enterAt; if (elE < 1400) enterAnim(elE); else ST.enter = false; }
     ST.drop = "";
     if (ST.flash) { var nr = V.querySelector(".oa-new"); if (nr && nr.scrollIntoView) nr.scrollIntoView({ block: "center", behavior: H.reduce ? "auto" : "smooth" }); ST.flash = ""; }
@@ -1306,15 +1319,15 @@
   function edLoad() {
     if (w.OBEdit) return Promise.resolve();
     return EDL || (EDL = new Promise(function (ok, no) {
-      ["assets/onboard.css?v=20261223k", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
+      ["assets/onboard.css?v=20261223m", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
       var sc = d.createElement("script"); sc.src = "assets/ob-edit.js?v=" + SELF_V; sc.onload = ok; sc.onerror = function () { EDL = null; no(new Error("load")); }; d.head.appendChild(sc);
     }));
   }
   function edApi() {
-    return { get M() { return M; }, logAdd: logAdd, H: H, save: save, remoteDoc: remoteDoc, body: body, touch: touch, status: status, isDirty: isDirty, unsent: unsent, latest: latest, takeLatest: takeLatest, keepMine: keepMine, synSet: synSet, othGet: function (id) { return OTH[id]; }, othSet: function (id, v) { if (v) OTH[id] = v; else delete OTH[id]; }, samePages: samePages, settle: settle, isLive: isLive, publishDoc: publishDoc, publishDocs: publishDocs, onTop: function () { return ONTOP; }, pushShape: pushShape, pushTitle: pushTitle, setOff: setOff, upOf: upOf, lvOf: lvOf, offOf: offOf, kidsOf: kidsOf, subOf: subOf, sibs: sibs, renum: renum, canPlace: canPlace, indent: indent, outdent: outdent, dropDocs: dropDocs, undrop: undrop, treeDrag: treeDrag, posSnap: posSnap, posBack: posBack, moveMsg: moveMsg, tip5: tip5, par: par, forget: forget, forgetGroup: function (id) { GONE["g:" + id] = 1; }, revert: revert, visBtn: visBtn, ro: function () { return !!ST.ro; }, teamOf: teamOf, groupOf: groupOf, docsIn: docsIn, place: place, sorted: sorted, groupsFor: groupsFor, groupTeam: groupTeam, master: master, when: when,
+    return { get M() { return M; }, covOf: covOf, nmOf: nmOf, logAdd: logAdd, H: H, save: save, remoteDoc: remoteDoc, body: body, touch: touch, status: status, isDirty: isDirty, unsent: unsent, latest: latest, takeLatest: takeLatest, keepMine: keepMine, synSet: synSet, othGet: function (id) { return OTH[id]; }, othSet: function (id, v) { if (v) OTH[id] = v; else delete OTH[id]; }, samePages: samePages, settle: settle, isLive: isLive, publishDoc: publishDoc, publishDocs: publishDocs, onTop: function () { return ONTOP; }, pushShape: pushShape, pushTitle: pushTitle, setOff: setOff, upOf: upOf, lvOf: lvOf, offOf: offOf, kidsOf: kidsOf, subOf: subOf, sibs: sibs, renum: renum, canPlace: canPlace, indent: indent, outdent: outdent, dropDocs: dropDocs, undrop: undrop, treeDrag: treeDrag, posSnap: posSnap, posBack: posBack, moveMsg: moveMsg, tip5: tip5, par: par, forget: forget, forgetGroup: function (id) { GONE["g:" + id] = 1; }, revert: revert, visBtn: visBtn, ro: function () { return !!ST.ro; }, teamOf: teamOf, groupOf: groupOf, docsIn: docsIn, place: place, sorted: sorted, groupsFor: groupsFor, groupTeam: groupTeam, master: master, when: when,
       ownerField: ownerField, ownerWire: ownerWire, telFix: telFix, myTeam: function () { return ensureMyTeam() && myTeam(); }, wide: wide, canTeam: canTeam, uid: uid, now: now, me: me, partOf: partOf,
       keepOrig: keepOrig, imgFetch: function (path) { return H.repoRead ? H.repoRead(path).then(function (f) { if (!f) throw new Error("noimg"); return JSON.parse(f.text); }) : Promise.reject(new Error("norepo")); }, people: people, peopleNow: function () { return PEOPLE; }, isMe: isMe, setMyTel: setMyTel, roster: roster, partHtml: partHtml, isShut: isShut, setShut: setShut, RANKS: RANKS,
-      back: function (flash) { ST.flash = flash || ""; if (flash) lOpenTo(docOf(flash)); draw(); var y9 = ST.backY || 0; w.scrollTo(0, y9); if (flash) { var fr = V.querySelector('.ob-trow[data-doc="' + flash + '"]'); if (fr) fr.scrollIntoView({ block: "nearest" }); } refresh().then(function () { if (canDraw()) draw(); }); if (VER.stale) setTimeout(function () { if (canDraw()) location.reload(); }, 300); },
+      back: function (flash) { ST.flash = flash || ""; if (flash && !docOf(flash)) flash = ST.flash = ""; if (flash && docOf(flash).cv) { lSet(docOf(flash).team, docOf(flash).gid, false); flash = ST.flash = ""; } if (flash) lOpenTo(docOf(flash)); draw(); var y9 = ST.backY || 0; w.scrollTo(0, y9); if (flash) { var fr = V.querySelector('.ob-trow[data-doc="' + flash + '"]'); if (fr) fr.scrollIntoView({ block: "nearest" }); } refresh().then(function () { if (canDraw()) draw(); }); if (VER.stale) setTimeout(function () { if (canDraw()) location.reload(); }, 300); },
       pvOver: function (o) { PVOVER = o || null; }, liveOf: liveOf, rtOn: function () { return RT.on && !RT.dead; }, pageRev: function () { return (R && R.pageRev) || ""; }, draftPull: draftPull, draftPut: draftPut, draftDel: draftDel, draftRetry: draftRetry, lockOp: lockOp, drMeta: function (id) { return DR[id] || null; }, drSt: function () { return DRS.st; }, drOn: drOk, tourReady: function () { return tourRemote(); },
       rankOf: function (nm, rk) { if (rk) return rk; var ps = (PEOPLE || []).filter(function (z) { return z.name === nm; }); return ps.length === 1 ? ps[0].rank : "프로"; } };   /* #387 ② 새 기록 = 저장할 때 남긴 직급(사번 · 소속으로 찾은 것) · 예전 기록 = 이름으로(동명이인은 '프로') */
   }

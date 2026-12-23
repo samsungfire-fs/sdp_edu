@@ -1099,7 +1099,7 @@
   function motionOk(){ return wide.matches && !REDUCE; }
   /* #181 목록 순서가 바뀔 때: 바뀌기 전 자리를 재고 → 새 순서로 그리고 → 차이만큼 되돌려 놓고 0으로(450ms, 위아래 동시).
      움직이는 줄만 가운데쯤 옅은 그림자, 화면 밖에서 들어오는 줄 · 새 줄은 150ms 페이드, 정렬 칸은 파랑 2px 한 번 */
-  var EZF = "cubic-bezier(.2,.8,.2,1)", SH0 = "0 0 0 0 rgba(16,24,64,0)", SH1 = "0 10px 24px rgba(16,24,64,.16)";
+  var EZF = "cubic-bezier(.16,1,.3,1)", SH0 = "0 0 0 0 rgba(16,24,64,0)", SH1 = "0 10px 24px rgba(16,24,64,.16)";
   function flipSort(box, sel, keyOf, draw, ctl){
     if (ctl && !REDUCE){ ctl.classList.remove("sort-ping"); void ctl.offsetWidth; ctl.classList.add("sort-ping"); }
     if (!box || REDUCE || !box.animate){ draw(); if (box && REDUCE && box.animate) box.animate([{ opacity: .4 }, { opacity: 1 }], { duration: 150 }); return; }
@@ -1164,7 +1164,7 @@
       var a = first[flipKey(el)]; if (!a || !el.animate) return;
       var r = el.getBoundingClientRect(), dx = a.left - r.left, dy = a.top - r.top;
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-      el.animate([{ transform: "translate(" + dx + "px," + dy + "px)" }, { transform: "none" }], { duration: dur || 520, easing: dur ? "cubic-bezier(.16,1,.3,1)" : "cubic-bezier(0.23,1,0.32,1)" });
+      el.animate([{ transform: "translate(" + dx + "px," + dy + "px)" }, { transform: "none" }], { duration: dur || 520, easing: dur ? "cubic-bezier(.16,1,.3,1)" : "cubic-bezier(.16,1,.3,1)" });
     });
   }
   var closing = null, lastEd = null;   /* #463 lastEd = 마지막으로 열려 있던 강의 · 월(닫을 때 그 카드를 화면 안에) */
@@ -1980,10 +1980,10 @@
       var code = ymCode(m.ym); if (m.visible === false || !code) return;
       var ages = m.ages.filter(function(a){ return a.visible !== false; }), nf = ages.reduce(function(n, a){ return n + SC.flatFiles(a.files).length; }, 0);
       list.push({ path:"research/" + code + "/index.html", mode:"100644", type:"blob", content: ogPage(tpl, { base:"../../",
-        title: m.title + " " + SC.RESEARCH.label, desc: "연령 " + ages.length + "개 · 자료 " + nf + "개", image: img(SC.upPic(m.thumb), "assets/research/t-" + code + ".jpg"), url: root + "research/" + code + "/", type:"website" }) });
+        title: m.title + " " + SC.RESEARCH.label, desc: "연령 " + ages.length + "개 · 자료 " + nf + "개", image: img(SC.upPic(m.thumb), SC.TPRE + code + ".jpg"), url: root + "research/" + code + "/", type:"website" }) });
       ages.forEach(function(a){
         list.push({ path:"research/" + code + "/" + a.id + "/index.html", mode:"100644", type:"blob", content: ogPage(tpl, { base:"../../../",
-          title: m.title + " " + SC.ageName(a) + " " + SC.RESEARCH.label, desc: "교육자료 " + SC.flatFiles(a.files).length + "개", image: img(SC.upPic(a.thumb), "assets/research/t-" + code + "-" + a.id + ".jpg"), url: root + "research/" + code + "/" + a.id + "/", type:"website" }) });
+          title: m.title + " " + SC.ageName(a) + " " + SC.RESEARCH.label, desc: "교육자료 " + SC.flatFiles(a.files).length + "개", image: img(SC.upPic(a.thumb), SC.TPRE + code + "-" + a.id + ".jpg"), url: root + "research/" + code + "/" + a.id + "/", type:"website" }) });
       });
     });
     return list;
@@ -1991,24 +1991,24 @@
   function rPagePaths(rout){ return rPages("<meta charset=\"utf-8\">", rout).map(function(x){ return x.path; }); }
   /* ---------- #246 상품연구 자동 썸네일 → 그림 파일(카톡 · SNS 공유 그림) ----------
      올린 썸네일이 없는 공개 월 · 연령마다 assets/research/t-2611.jpg · t-2611-{연령ID}.jpg (1280×720 JPG, 라이트 모양).
-     화면의 자동 썸네일 HTML · CSS를 그대로 SVG(foreignObject)에 넣어 굽기 — 글꼴(SFN 400 · 600 · 700)은 그림 안에 넣음 */
+     화면의 자동 썸네일 HTML · CSS를 그대로 SVG(foreignObject)에 넣어 굽기 — 글꼴(SFN 500 · 600 · 700)은 그림 안에 넣음 */
   function rAutoList(rout){
     var list = [];
     rout.months.forEach(function(m){
       var code = ymCode(m.ym); if (m.visible === false || !code) return;
-      if (!SC.upPic(m.thumb)) list.push({ path: "assets/research/t-" + code + ".jpg", o: SC.athMonth(m), key: "m:" + code });
+      if (!SC.upPic(m.thumb)) list.push({ path: SC.TPRE + code + ".jpg", o: SC.athMonth(m), key: "m:" + code });
       m.ages.forEach(function(a){
         if (a.visible === false || SC.upPic(a.thumb)) return;
-        list.push({ path: "assets/research/t-" + code + "-" + a.id + ".jpg", o: SC.athAge(m, a), key: "a:" + code + "/" + a.id });
+        list.push({ path: SC.TPRE + code + "-" + a.id + ".jpg", o: SC.athAge(m, a), key: "a:" + code + "/" + a.id });
       });
     });
     return list;
   }
   var ThumbJpg = (function(){
-    var W = 1280, H = 720, fontP = null, cssTxt = null, iconP = {};   /* cssTxt = Promise */
+    var W = 1280, H = 720, fontP = null, cssTxt = null;   /* cssTxt = Promise */
     function b64(buf){ var b = new Uint8Array(buf), s = "", CH = 0x8000; for (var i = 0; i < b.length; i += CH) s += String.fromCharCode.apply(null, b.subarray(i, i + CH)); return btoa(s); }
     function fonts(){
-      return fontP || (fontP = Promise.all([["400", "sfn400"], ["600", "sfn600"], ["700 900", "sfn700"]].map(function(f){
+      return fontP || (fontP = Promise.all([["400 500", "sfn500"], ["600", "sfn600"], ["700 900", "sfn700"]].map(function(f){
         return fetch("assets/" + f[1] + ".woff2?v=2").then(function(r){ if (!r.ok) throw new Error("font"); return r.arrayBuffer(); })
           .then(function(buf){ return '@font-face{font-family:"SFN";font-weight:' + f[0] + ';font-style:normal;src:url(data:font/woff2;base64,' + b64(buf) + ') format("woff2")}'; });
       })).then(function(a){ return a.join("\n"); }).catch(function(e){ fontP = null; throw e; }));
@@ -2032,10 +2032,6 @@
         return out.join("\n");
       }).catch(function(e){ cssTxt = null; throw e; });
     }
-    function icon(src){
-      return iconP[src] || (iconP[src] = fetch(src).then(function(r){ return r.ok ? r.text() : ""; })
-        .then(function(t){ return t ? "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(t))) : ""; }).catch(function(){ return ""; }));
-    }
     /* 한 번에 여러 장을 세로로 이어 한 그림으로 굽고 잘라 냄(글꼴을 한 번만 넣으려고) */
     function batch(items){
       var box = document.createElement("div");
@@ -2047,8 +2043,7 @@
         cell.innerHTML = SC.autoThumb(it.o);
         box.appendChild(cell);
       });
-      var imgs = Array.prototype.slice.call(box.querySelectorAll("img"));
-      return Promise.all([fonts(), athCss()].concat(imgs.map(function(im){ return icon(im.getAttribute("src")).then(function(d){ if (d) im.setAttribute("src", d); else im.remove(); }); })))
+      return Promise.all([fonts(), athCss()])
         .then(function(r){
           var st = document.createElement("style"); st.textContent = r[0] + "\n" + r[1] + "\n.ath *{font-family:SFN,sans-serif}";
           box.insertBefore(st, box.firstChild);
@@ -2089,7 +2084,7 @@
   }
   /* 그릴 것(only)만 구워서 저장소와 다른 것만 blob으로 올림 → { tree: [...], sha: {경로: sha} } (실패하면 빈 결과 — 공유 그림만 기본 그림) */
   function rAutoImgs(only, remote){
-    var sha = {}; Object.keys(remote).forEach(function(p){ if (/^assets\/research\/t-/.test(p)) sha[p] = remote[p]; });
+    var sha = {}; Object.keys(remote).forEach(function(p){ if (/^assets\/research\/t5-/.test(p)) sha[p] = remote[p]; });
     if (!only.length) return Promise.resolve({ tree: [], sha: sha });
     return ThumbJpg.make(only).then(function(imgs){
       return Promise.all(imgs.map(function(x){
@@ -2572,7 +2567,7 @@
         if (idx && canSave){
           var out = cleanData(), tpl = new TextDecoder().decode(idx.buf);
           pages = Promise.all(out.videos.map(function(v){ return bestThumb(v.id, v.tv); })).then(function(th){
-            var tsha = {}; Object.keys(remote).forEach(function(p){ if (/^assets\/research\/t-/.test(p)) tsha[p] = remote[p]; });   /* #246 공유 그림 지문 그대로 */
+            var tsha = {}; Object.keys(remote).forEach(function(p){ if (/^assets\/research\/t5-/.test(p)) tsha[p] = remote[p]; });   /* #246 공유 그림 지문 그대로 */
             var built = builtPages(tpl, out, th, cleanResearch(), tsha);
             return built.concat(staleShare(remote, built));
           });
@@ -3504,7 +3499,7 @@
       var br = btn.getBoundingClientRect(), up = br.bottom + 6 + mn.offsetHeight > innerHeight - 8 && br.top - 6 - mn.offsetHeight > 70;
       if (up) mn.classList.add("up");
       OP.menu = { sb: sb, el: mn, btn: btn, i: -1, kind: kind };
-      if (!opRM()) mn.animate([{ opacity: 0, transform: "translateY(" + (up ? 4 : -4) + "px) scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 160, easing: "cubic-bezier(0.23,1,0.32,1)" });
+      if (!opRM()) mn.animate([{ opacity: 0, transform: "translateY(" + (up ? 4 : -4) + "px) scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 160, easing: "cubic-bezier(.16,1,.3,1)" });
       if (focusFirst) opMenuMove(1);
     }
     function opMenuClose(now){
@@ -3559,7 +3554,7 @@
     function opAddOpen(){
       var box = $("opAdd"); if (!box.hidden){ $("opaS").focus(); return; }
       box.hidden = false; $("opaS").value = ""; $("opaN").value = ""; $("opaR").value = "사원"; $("opaP").value = OP_PARTS[0]; opAddState();
-      if (!opRM()) box.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(0.23,1,0.32,1)" });
+      if (!opRM()) box.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(.16,1,.3,1)" });
       $("opaS").focus();
     }
     function opAddClose(){ var box = $("opAdd"); if (box.hidden) return; if (opRM()){ box.hidden = true; return; } box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 }).onfinish = function(){ box.hidden = true; }; }
@@ -3629,9 +3624,9 @@
           var sec = b.parentNode, pn = sec.dataset.opg, body = sec.querySelector(".op-pb"), open = !OP.open[pn]; if (OP.find) return;
           OP.open[pn] = open; opMenuClose(true); sec.classList.toggle("fold", !open); b.setAttribute("aria-expanded", open);
           var clip = function(an, end){ body.style.overflow = "hidden"; an.onfinish = function(){ body.style.overflow = ""; if (end) end(); }; };   /* 움직이는 동안만 잘라 냄(펼친 메뉴가 카드 밖으로 나오게) */
-          if (open){ body.hidden = false; if (!opRM()){ var h = body.scrollHeight; clip(body.animate([{ height: "0px", opacity: 0 }, { height: h + "px", opacity: 1 }], { duration: 240, easing: "cubic-bezier(0.23,1,0.32,1)" })); } }
+          if (open){ body.hidden = false; if (!opRM()){ var h = body.scrollHeight; clip(body.animate([{ height: "0px", opacity: 0 }, { height: h + "px", opacity: 1 }], { duration: 240, easing: "cubic-bezier(.16,1,.3,1)" })); } }
           else if (opRM()) body.hidden = true;
-          else { var h2 = body.scrollHeight; clip(body.animate([{ height: h2 + "px", opacity: 1 }, { height: "0px", opacity: 0 }], { duration: 240, easing: "cubic-bezier(0.23,1,0.32,1)" }), function(){ if (!OP.open[pn]) body.hidden = true; }); }
+          else { var h2 = body.scrollHeight; clip(body.animate([{ height: h2 + "px", opacity: 1 }, { height: "0px", opacity: 0 }], { duration: 240, easing: "cubic-bezier(.16,1,.3,1)" }), function(){ if (!OP.open[pn]) body.hidden = true; }); }
           $("opFold").textContent = OP_PARTS.concat([OP_NONE]).every(function(z){ return OP.open[z]; }) ? "모두 접기" : "모두 펴기";
         }
       });
@@ -4359,11 +4354,11 @@
 
   /* ---------- #303 온보딩북: 화면 코드(onboard.js · ob-admin.js)는 [온보딩북]을 처음 열 때만 받음 ---------- */
   var OBAdm = (function(){
-    var P = null, V = "20261223k";
+    var P = null, V = "20261223m";
     function js(src){ return new Promise(function(ok, no){ var e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = function(){ no(new Error("load")); }; document.head.appendChild(e); }); }
     function css(href){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); return new Promise(function(ok){ l.onload = ok; l.onerror = ok; }); }
     function load(){
-      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261223k")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
+      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261223m")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
     }
     var hooks = {
       esc: esc, toast: toast, toastAct: toastAct, modal: Modal, reduce: REDUCE,
@@ -5135,9 +5130,9 @@
       var top = head(x) + tools();
       if (!d){ box.innerHTML = top + '<div class="sum">' + [0, 1, 2, 3].map(function(){ return '<div class="tile"><span class="sk" style="width:60%"></span><span class="sk" style="height:26px;width:40%"></span></div>'; }).join("") + '</div><div class="tbl">' + skelRows("g-view", 6, 6) + ldHtml("숫자 세는 중…", "누가 봤는지 하나하나 세고 있어요") + '</div>'; return; }
       var none = !d.total && !d.downs && (period !== "all");
-      box.innerHTML = top + sumHtml(x, d) +
+      SC.paint(box, top + sumHtml(x, d) +
         (x.rs ? '' : '<div class="ut" role="tablist"><button type="button" role="tab" data-ut="view" aria-selected="' + (tab === "view") + '">' + PI.views + '시청자 수<b>' + nf(d.viewers.length) + '</b></button><button type="button" role="tab" data-ut="down" aria-selected="' + (tab === "down") + '">' + PI.files + '자료 다운로드<b>' + nf(d.downs) + '</b></button></div>') +
-        (none ? '<div class="tbl">' + emptyHtml("cal", "이 기간에는 기록이 없어요.", "기간을 바꿔 보세요.") + '</div>' : tab === "view" ? viewTbl(d) : downTbl(x, d)) + note(x);
+        (none ? '<div class="tbl">' + emptyHtml("cal", "이 기간에는 기록이 없어요.", "기간을 바꿔 보세요.") + '</div>' : tab === "view" ? viewTbl(d) : downTbl(x, d)) + note(x));   /* 한글을 치는 중이면 검색칸은 그대로 */
       if (lrM){ lrM = false; lrT = false; LRX(box); }
       else if (lrT){ lrT = false; var tb = box.querySelector(".ut"); LRX(tb && tb.nextElementSibling); }
     }
@@ -5221,7 +5216,7 @@
     $("anaMain").addEventListener("input", function(e){
       if (e.target.id !== "anaOrg" && e.target.id !== "anaWho") return;
       var id = e.target.id, pos = e.target.selectionStart; clearTimeout(mT);
-      mT = setTimeout(function(){ var go = function(){ fOrg = $("anaOrg").value; fWho = $("anaWho").value; page = 1; paintMain(); var el = $(id); if (el){ el.focus(); try { el.setSelectionRange(pos, pos); } catch(er){} } }; if (SC.afterIme) SC.afterIme(go); else go(); }, 200);   /* #500 한글 조합 중엔 다시 그리지 않음 */
+      mT = setTimeout(function(){ var el0 = $(id); if (!el0) return; fOrg = $("anaOrg").value; fWho = $("anaWho").value; page = 1; paintMain(); var el = $(id); if (el && el !== el0){ el.focus(); try { el.setSelectionRange(pos, pos); } catch(er){} } }, 200);   /* #500 · 12-23 조합 중에도 찾음 — 검색칸은 안 바뀜(SC.paint) */
     });
     var wantKey = "";
     function want(k){ kind = /^r:/.test(k) ? "r" : "v"; LS.set("sc-ana-kind", kind); sel = k; wantKey = k; LS.set("sc-ana-key", k); chip = ""; openF = {}; tab = kind === "r" ? "down" : "view"; }
