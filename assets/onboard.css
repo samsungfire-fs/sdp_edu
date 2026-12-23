@@ -1006,3 +1006,56 @@ html.calm-h .hero,html.calm-h #app,html.calm-h .foot,html.calm-h #obView,html.ca
 /* #531 ② 메뉴 바가 다른 메뉴와 같은 높이(88 · 1024 ~ 1199는 66)라 왼쪽 메뉴 첫 줄도 그만큼 아래에서 */
 @media (min-width:1024px){ #obView:not(.mf) .ob-sideT{padding-top:94px} }
 @media (min-width:1200px){ #obView:not(.mf) .ob-sideT{padding-top:116px} }
+
+/* ================= #507 글자 상자 — 글줄 안 둥근 상자(줄 높이 그대로) · 경로 상자와 같은 5색 · 버튼처럼 도드라짐 · 인쇄 · PDF는 라이트 색 ================= */
+.ob-kc{display:inline;padding:.19em .5em .11em;margin:0 .08em;border-radius:7px;-webkit-box-decoration-break:clone;box-decoration-break:clone;outline:0 solid var(--kt);background-color:var(--km);background-image:linear-gradient(90deg,var(--k1),var(--k2));-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:inset 0 -1.5px 0 var(--ke),inset 0 0 0 .5px var(--kl),0 1px 2px rgba(18,18,26,.14),0 2px 6px -2px rgba(18,18,26,.12)}
+.ob-kc{--k1:#E7EEFE;--k2:#DCEEFB;--km:#E2EEFD;--kt:rgb(53,99,201);--ke:rgba(53,99,201,.22);--kl:rgba(53,99,201,.14)}
+.ob-kc[data-c="green"]{--k1:#EAF5E0;--k2:#F3F5DC;--km:#EEF5DE;--kt:rgb(76,127,31);--ke:rgba(76,127,31,.22);--kl:rgba(76,127,31,.14)}
+.ob-kc[data-c="orange"]{--k1:#FDEEE0;--k2:#FCE3D8;--km:#FDE9DC;--kt:rgb(176,86,31);--ke:rgba(176,86,31,.22);--kl:rgba(176,86,31,.14)}
+.ob-kc[data-c="pink"]{--k1:#FBE7F1;--k2:#F1E4FA;--km:#F6E6F6;--kt:rgb(178,58,121);--ke:rgba(178,58,121,.22);--kl:rgba(178,58,121,.14)}
+.ob-kc[data-c="gray"]{--k1:#F0F0F3;--k2:#E8E8EC;--km:#ECECF0;--kt:rgb(87,90,102);--ke:rgba(87,90,102,.22);--kl:rgba(87,90,102,.14)}
+@media screen{
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-kc{color:#FFFFFF;background-image:linear-gradient(180deg,var(--k1),var(--k2));box-shadow:inset 0 0 0 1px var(--kl),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -2px 0 rgba(0,0,0,.35),0 1px 2px rgba(0,0,0,.55),0 3px 8px -3px rgba(0,0,0,.6)}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-kc{--k1:#3B4F86;--k2:#2E3F6E;--km:#3B4F86;--kl:rgba(157,184,245,.55)}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-kc[data-c="green"]{--k1:#3F5A2E;--k2:#324823;--km:#3F5A2E;--kl:rgba(169,212,131,.5)}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-kc[data-c="orange"]{--k1:#6B4430;--k2:#583626;--km:#6B4430;--kl:rgba(244,180,140,.5)}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-kc[data-c="pink"]{--k1:#653555;--k2:#522A45;--km:#653555;--kl:rgba(243,166,203,.5)}
+  [data-theme="dark"] body > :not(#obPrint) .ob-page .ob-kc[data-c="gray"]{--k1:#4A4C58;--k2:#3B3D48;--km:#4A4C58;--kl:rgba(200,202,214,.4)}
+}
+
+/* ---------- #506 하위 업무 5단계 · #546 단순하게(보드 OB-Tree 자료실 메뉴) — 글자 왼쪽 = 업무 이름 왼쪽, 단계마다 16 · 접기 화살표는 오른쪽 끝 한 줄 · 선 · 긴 번호 없음 ---------- */
+#obView .ob-sub{margin:2px 0 8px;padding:0;box-shadow:none;gap:0;--b:12px;--st:16px}
+#obView .ob-sub li.fh{display:none}
+#obView .ob-sub .ob-si{padding-left:calc(var(--b) + var(--st) * (var(--L,1) - 1));padding-right:40px;color:var(--t1);white-space:nowrap}
+#obView .ob-sub .ob-si.k{padding-top:8px;padding-bottom:8px;font-size:14px;color:var(--t2)}
+#obView .ob-sub .ob-si[aria-current="true"]{color:var(--act)}
+body #obView .ob-sub .ob-si,body #obView .ob-sub .ob-si *,body #obView .ob-sub .ob-si[aria-current="true"],body #obView .ob-sub .ob-si[aria-current="true"] *{font-weight:400 !important}
+#obView .ob-sub .ob-si .no{color:inherit}
+.ob-si .nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#obView .ob-ind{box-shadow:none}
+.ob-tf{position:absolute;z-index:3;right:2px;top:50%;margin-top:-17px;width:34px;height:34px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--t3);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ob-tf svg{transition:transform .22s cubic-bezier(.4,0,.2,1)}
+.ob-tf[aria-expanded="false"] svg{transform:rotate(-90deg)}
+.ob-tf:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
+@media (hover:hover) and (pointer:fine){ .ob-tf:hover{color:var(--act)} #obView .ob-sub .ob-si:hover{transform:none} }
+#obView.sd-s .ob-sub{margin-left:0;--b:8px;--st:12px}
+#obView.mf .ob-sub{--st:14px}
+#obView.mf .ob-tf{width:40px;height:44px;margin-top:-22px;right:-2px}
+#obView.mf .ob-sub .ob-si[aria-current="true"]{box-shadow:none}
+@media (prefers-reduced-motion:reduce){ .ob-tf svg{transition:none} }
+/* 인쇄 · PDF 목차: 단계 번호 + 단계마다 18 들여쓰기 */
+.ob-page .cvl .tc-l .tci{flex:none;margin-right:-4px;color:#1A1A23;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ob-page .cvl .tc-l li.lv2{padding-left:54px}
+.ob-page .cvl .tc-l li.lv3{padding-left:72px}
+.ob-page .cvl .tc-l li.lv4{padding-left:90px}
+.ob-page .cvl .tc-l li.lv5{padding-left:108px}
+
+/* #548 사진 링크 */
+.ob-img .ob-ilk{position:absolute;inset:0;z-index:2;cursor:pointer;border-radius:inherit}
+.ob-img .ob-ilk:focus-visible{outline:3px solid #4F5BFF;outline-offset:2px}
+.ob-ilb{position:absolute;right:10px;bottom:10px;z-index:3;width:28px;height:28px;border-radius:50%;background:rgba(18,18,26,.82);color:#fff;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.ob-ilb.sm{width:20px;height:20px;right:4px;bottom:4px}
+.ob-ilb svg{display:block;flex:none}
+#obPrint .ob-ilb{display:none !important}
+@media print{ .ob-ilb{display:none !important} }
+#oePgs .ob-ilk{display:none}

@@ -107,10 +107,10 @@
   var toastT;
   function toast(msg){ var t = $("toast"); t.textContent = msg; t.classList.remove("act"); t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(function(){ t.classList.remove("show"); }, 2600); }
   /* #51 바로 저장한 뒤 토스트: 초록 체크 · 문구 · [되돌리기] 5초 */
-  function toastAct(msg, undo){
+  function toastAct(msg, undo, ms){
     var t = $("toast"), hide = function(){ t.classList.remove("show"); };
     t.innerHTML = '<svg class="t-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="t-m">' + esc(msg) + '</span>' + (undo ? '<button type="button" class="t-undo">되돌리기</button>' : '');
-    t.classList.add("show", "act"); clearTimeout(toastT); toastT = setTimeout(hide, 5000);
+    t.classList.add("show", "act"); clearTimeout(toastT); toastT = setTimeout(hide, ms || 5000);
     var b = t.querySelector(".t-undo"); if (b) b.addEventListener("click", function(){ clearTimeout(toastT); hide(); undo(); });
   }
   /* #57 최신 목록 확인 중: 체크 대신 도는 하늘색 화살표, 버튼 없음, 3초 */
@@ -4358,14 +4358,14 @@
 
   /* ---------- #303 온보딩북: 화면 코드(onboard.js · ob-admin.js)는 [온보딩북]을 처음 열 때만 받음 ---------- */
   var OBAdm = (function(){
-    var P = null, V = "20261223d";
+    var P = null, V = "20261223g";
     function js(src){ return new Promise(function(ok, no){ var e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = function(){ no(new Error("load")); }; document.head.appendChild(e); }); }
     function css(href){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); return new Promise(function(ok){ l.onload = ok; l.onerror = ok; }); }
     function load(){
-      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261223d")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
+      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261223g")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
     }
     var hooks = {
-      esc: esc, toast: toast, modal: Modal, reduce: REDUCE,
+      esc: esc, toast: toast, toastAct: toastAct, modal: Modal, reduce: REDUCE,
       key: function(){ return OKEY; },          /* #482 온보딩북 = 관리자 전용 열쇠로 잠그고 풂 */
       oldKey: function(){ return DKEY; },       /* 예전(사이트 열쇠로 잠긴) 파일 · 사진 · 작성 중 내용을 읽을 때만 — 쓰기는 늘 key() */
       who: function(){ return adminSes ? { name: adminSes.name || "", sabun: adminSes.sabun || "", org: adminSes.obp ? (adminSes.obp === "소속 파트 없음" ? "" : adminSes.obp) : adminSes.org || "", master: !!adminSes.master, obv: adminSes.obv == null ? [] : adminSes.obv } : {}; },   /* #325 소속 팀 · 마스터 */
