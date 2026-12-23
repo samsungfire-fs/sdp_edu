@@ -320,6 +320,14 @@
   function brkAt(f) { var pw = f && f.closest(".oe-pw"); return !!(pw && pw.hasAttribute("data-brk") && pw.previousElementSibling); }
   function brkFix(P, ks) { ks.forEach(function (k) { if (k > 0 && P[k]) P[k].brk = true; }); }   /* 쪽 순서를 직접 바꾸면 바뀐 자리는 나눈 쪽으로(앞 쪽에 안 빨려 들어가게) */
   function pgOf(f, i, src) { var o = { blocks: parseFlow(f), imgs: (((src || E.doc.pages)[i] || {}).imgs) || [] }; if (brkAt(f)) o.brk = true; return o; }
+  /* #551 ③ 쪽을 다시 그려도 보던 쪽 · 자리를 지킴(다 비우는 사이 높이가 0이 돼 맨 위로 튀던 것) */
+  function drawKeep(after) {
+    var box = d.getElementById("oePgs"); if (!box) return; var mid = innerHeight * .3, at = 0, off = 0, y = w.scrollY;
+    Array.prototype.some.call(box.children, function (p, i) { var r = p.getBoundingClientRect(); at = i; off = r.top; return r.bottom > mid; });
+    box.style.minHeight = box.offsetHeight + "px"; drawPages(); if (after) after();
+    var p2 = box.children[Math.min(at, box.children.length - 1)]; box.style.minHeight = "";
+    if (y > 0 && p2) w.scrollBy(0, p2.getBoundingClientRect().top - off);
+  }
   function drawPages(keepCaret) {
     var box = d.getElementById("oePgs"); if (!box) return;
     box.innerHTML = "";
@@ -477,6 +485,7 @@
     });
   }
   function reflow() {
+    var f00 = flows()[0]; if (!f00 || !f00.parentNode.clientHeight) return;   /* 안 보이는 동안(높이 0) 재면 모든 글이 1쪽으로 몰림 — 재지 않음 */
     var r = sel(), keep = r ? { sc: r.startContainer, so: r.startOffset, ec: r.endContainer, eo: r.endOffset } : null, moved = false, pulled = false, tried = false;
     /* #505 ② 빈 상자 제목 · 설명 자리(안내 글)는 고치는 중인 상자에만 보임 — 쪽 나누기는 자료실 모양(빈 자리 없음)으로 잼 */
     var pgsEl = d.getElementById("oePgs"); phMark(r && r.startContainer);
@@ -542,6 +551,7 @@
     var sig1 = flows().map(function (f) { return Array.prototype.slice.call(f.children); }), net = sig0.length !== sig1.length || sig0.some(function (a, j) { var b1 = sig1[j]; return a.length !== b1.length || a.some(function (el, k) { return el !== b1[k]; }); });
     if ((moved || pulled) && !net) { moved = false; }   /* 당겼다 다시 넘긴 것뿐 = 그대로 */
     if (pulled && net) { moved = true; }
+    if (net) flush();   /* ⛔ 12-23 글 유실 막기: 쪽을 없애고 글을 앞 쪽으로 당기면 화면에는 다 있는데 E.doc.pages에는 없앤 쪽의 글이 빠져 있었음(다음 flush까지). 그 사이 자동 저장 다시 보내기(draftPut 재시도 · again)나 보관이 그걸 그대로 보낼 수 있음 → 나눈 즉시 맞춤 */
     if (pgsEl) pgsEl.classList.remove("oe-meas");
     if ((moved || pulled || tried) && keep) { try { var nr = d.createRange(); nr.setStart(keep.sc, keep.so); nr.setEnd(keep.ec, keep.eo); var f = flowOf(keep.sc); if (f) { f.focus({ preventScroll: true }); var s = w.getSelection(); s.removeAllRanges(); s.addRange(nr); var be = blockOf(keep.sc); if (be && be.scrollIntoView) be.scrollIntoView({ block: "nearest" }); } } catch (e) {} }
     if (moved) drawThumbs(true);
@@ -567,7 +577,11 @@
   function dirty() { if (E && E.ro) return; if (SV.st !== "dirty") saveBtn("dirty"); if (E && E.doc) { dotSet(E.doc.id, true); E.doc._mine = true; E.touched = true; draftSoon(); } keepSoon(); dbx(); }
   function dotHtml(x) { var mine = !x || x._mine || !x._drBy || x._drBy === A.me(); return '<i class="oe-ydot" title="' + (mine ? '자동 저장됨 · 업로드 전' : esc(pro(x._drBy)) + iga(pro(x._drBy)) + ' 고침 · 업로드 전') + '"></i>'; }   /* #397 ④ */   /* #388 ② */
   function dotSet(id, on) { var r = d.querySelector('#oeDl .oe-di[data-di="' + id + '"] > .oe-dib'); if (!r) return; var i = r.querySelector(":scope > .oe-ydot"); var x0 = docById(id); if (on && !i) r.insertAdjacentHTML("beforeend", dotHtml(x0)); if (on && i) i.outerHTML = dotHtml(x0); if (!on && i) i.remove(); }
-  function dotsSync() { A.M.docs.forEach(function (x) { if (x.team === E.team) dotSet(x.id, unsaved(x)); }); }
+  function dotsSync() {
+    A.M.docs.forEach(function (x) { if (x.team === E.team) dotSet(x.id, unsaved(x)); });
+    /* #551 ① 어떤 길로든 지워진 세부 업무의 껍데기 줄이 남지 않게 */
+    if (Array.prototype.some.call(d.querySelectorAll("#oeDl .oe-di[data-di]"), function (r) { return !docById(r.dataset.di); })) drawDocs();
+  }
   function saveSync() { if (SV.st === "saving") return; if (E && E.ro && !E.ro.free) { saveBtn("ro"); dbx(); return; } if (E && E.doc && E.doc._drFail && unsaved(E.doc)) { saveBtn("drfail"); dbx(); return; } var n = E && E.doc && unsaved(E.doc) ? 1 : 0; if (n) saveBtn("dirty"); else if (SV.st !== "fail") saveBtn("saved"); dbx(); }   /* #402 ② 지금 연 세부 업무 기준 */
   /* ---------- #388 작성 중 내용 같은 파트 공유 · 한 번에 한 사람만 고치기 ----------
      · 손을 멈추고 2초 뒤 저절로 창구에(draftSoon) · 편집 화면을 열면 그 세부 업무를 잠금(30초마다 다시 · 90초 끊기면 풀림)
@@ -596,8 +610,47 @@
       if (r && r.ok && !r.held && r.by) return roOn(r.by);
       if (r && r.held) { E.hold = id; clearInterval(E.lkT); E.lkT = setInterval(beat, 30000); }
       if (E.ro) roOff();
-      if (!E.touched && A.draftPull) A.draftPull(null, id).then(function (ids) { if (E && E.doc && E.doc.id === id && !E.touched && ids.indexOf(id) > -1) { drawPages(); head(); reflow(); } if (E) { saveSync(); dotsSync(); }   /* 남이 고친 글을 받아오면 [업로드] 버튼도 같이(보드 OB-Draft-States 둘째 칸) */ });
+      if (A.unsent && doc._uns) { A.othSet(id, A.othGet(id) || 1); other(); }   /* 못 보낸 글이 있는데 다른 창이 그 사이 고쳤는지 */
+      var b0 = A.body(doc);
+      if (!E.touched && A.draftPull) A.draftPull(null, id).then(function (ids) { if (E && E.doc && E.doc.id === id && !E.touched && ids.indexOf(id) > -1) { if (A.body(E.doc) !== b0) drawKeep(function () { head(); reflow(); }); else head(); }   /* #551 ③ 받은 내용이 같으면 다시 안 그림 · 다르면 보던 자리 그대로 */ if (E) { saveSync(); dotsSync(); }   /* 남이 고친 글을 받아오면 [업로드] 버튼도 같이(보드 OB-Draft-States 둘째 칸) */ });
     });
+  }
+  /* ⛔ 12-23 같은 사번의 다른 창 · 다른 PC에서 이 세부 업무를 고쳤을 때 — 돌려주는 값 = 이 창의 글을 보내도 되는지 */
+  var OTHP = null;
+  function other() {
+    if (OTHP) return OTHP; if (!E || !E.doc || (E.ro && !E.ro.free)) return Promise.resolve(true);
+    var x = E.doc, e0 = E, deep = A.othGet(x.id) === "deep"; clearTimeout(E.othT);
+    var here = function () { return E === e0 && E.doc === x; };
+    OTHP = A.latest(x, deep || !!A.othGet(x.id)).then(function (L) {
+      if (!here()) return false;
+      if (!L) { A.othSet(x.id, ""); return true; }
+      if (PTR || E.comp) { E.othT = setTimeout(function () { other().then(function (v) { if (v === true && here()) draftNow(); }); }, 600); return false; }   /* 끌어 고르는 중 · 한글 조합 중이면 잠깐 뒤 */
+      flush();
+      var tmp = { pages: L.o.pages, title: L.o.title, desc: L.o.desc, owners: L.o.owners, owner: L.o.owner, rank: L.o.rank, tel: L.o.tel };
+      if (A.body(tmp) === A.body(x)) { A.keepMine(x, L); delete x._uns; A.synSet(x); return true; }   /* 글이 같으면 그대로 */
+      if (!A.unsent(x)) { if (A.takeLatest(x, L)) { othShow(); A.H.toast(L.own ? "다른 창에서 고친 글을 받아 왔어요" : pro(L.by) + iga(pro(L.by)) + " 고친 글을 받아 왔어요"); } return false; }
+      if (L.k === "u" && !L.own) { A.othSet(x.id, ""); return true; }   /* 다른 사람이 먼저 업로드 = 업로드할 때 묻는 창(#362 · #474) 그대로 */
+      A.othSet(x.id, "ask"); othAsk(x, L); return false;
+    }).catch(function (e) { try { console.error("다른 창 확인 실패", e && (e.stack || e)); } catch (z) {} return "net"; }).then(function (v) { OTHP = null; return v; });
+    return OTHP;
+  }
+  function othShow() {   /* 받은 글로 다시 그림 — 보던 자리 그대로 */
+    clearTimeout(E.drT); E.touched = false; E.selId = null; E.drPend = E.drSaving = false; drawKeep(function () { head(); reflow(); });
+    E.hist = [snap()]; E.hi = 0; undoBtns(); E.peak = { s: E.hist[0], n: E.hist[0].length, p: flows().length, srcs: E.srcs };
+    crumb(); drawDocs(); drawThumbs(true); SV.st = "saved"; saveSync(); dotsSync(); dbx();
+  }
+  function othAsk(x, L) {
+    var n = function (z) { return (z.pages || []).length + "쪽"; }, done = false, own = !!L.own, who = own ? "다른 창" : pro(L.by);
+    var pick = function (mine) {
+      if (done || !E || E.doc !== x) return; done = true;
+      if (mine) { A.keepMine(x, L).then(function () { draftNow(); }); return; }
+      flush(); var was = A.takeLatest(x, L); othShow(); if (!was) return;
+      A.H.toastAct(own ? "다른 창의 글로 바꿨어요" : "새로 고친 글로 바꿨어요", function () { if (!E || E.doc !== x) return; Object.keys(was).forEach(function (k) { if (was[k] === undefined) delete x[k]; else x[k] = was[k]; }); x._uns = true; othShow(); dirty(); }, 8000);
+    };
+    var mb = qDlg({ cls: "oe-cf", icon: IC.info, title: own ? "다른 창에서도<br>이 업무를 고쳤어요" : esc(who) + iga(who) + "<br>이 업무를 고쳤어요", raw: true, desc: "남길 글을 골라 주세요.<br>고르기 전에는 저장하지 않아요.<br><br>" + esc(who) + " <b>" + n(L.o) + "</b>" + (L.at ? " · " + vday(L.at) : "") + "<br>이 창 <b>" + n(x) + "</b>", no: own ? "다른 창의 글" : "새로 고친 글", ok: "이 창의 글", onNo: function () { pick(false); }, onOk: function () { pick(true); } });
+    setTimeout(function () { if (mb && mb.querySelector(".oe-cf")) { mb.tabIndex = -1; mb.style.outline = "none"; mb.focus({ preventScroll: true }); } }, 60);   /* 치던 중에 떠도 Enter · Space로 잘못 골라지지 않게 */
+    /* 고르지 않고 닫으면(Esc · 바깥) 다시 물음 — 그 사이 아무것도 안 보냄 */
+    var iv = setInterval(function () { if (done || !E || E.doc !== x) { clearInterval(iv); if (!done) A.othSet(x.id, 1); return; } if (!mb || !mb.querySelector(".oe-cf")) { clearInterval(iv); setTimeout(function () { if (!done && E && E.doc === x) othAsk(x, L); }, 400); } }, 500);
   }
   function beat() { if (!E || !E.doc || !E.hold) return; var x = E.doc; A.lockOp(x, "hold").then(function (r) { if (E && E.doc === x && r && r.ok && !r.held && r.by) { draftNow(); roOn(r.by); } }); }
   function setRo(on) { flows().forEach(function (f) { f.setAttribute("contenteditable", on ? "false" : "true"); }); }
@@ -623,7 +676,7 @@
     return A.draftPull(null, x.id).then(function (ids) { if (E && E.doc === x && ids.indexOf(x.id) > -1) roShow(); if (E) { dotsSync(); saveSync(); } });
   }
   function roShow() {   /* 보기만 화면에 남이 고친 글을 다시 그림 · 바뀐 자리 노랑 1초(#391 39) */
-    var t0 = Array.prototype.map.call(d.querySelectorAll("#oePgs .oe-flow > *"), function (n) { return n.textContent; }); drawPages(); head(); if (E.ro) setRo(true);
+    var t0 = Array.prototype.map.call(d.querySelectorAll("#oePgs .oe-flow > *"), function (n) { return n.textContent; }); drawKeep(head); if (E.ro) setRo(true);
     Array.prototype.forEach.call(d.querySelectorAll("#oePgs .oe-flow > *"), function (n, k) { if (t0[k] !== n.textContent) mv(n, [{ filter: "drop-shadow(0 0 7px rgba(245,165,36,.95))" }, { filter: "drop-shadow(0 0 0 rgba(245,165,36,0))" }], 1000, { ease: "ease-out" }); });
   }
   function roPoll() {
@@ -690,7 +743,7 @@
     if (!E || !E.doc || E.reverted) return false;
     var fs = flows(), old = JSON.stringify(E.doc.pages), pages = fs.map(function (f, i) { return pgOf(f, i); });
     var changed = JSON.stringify(pages) !== old;
-    if (changed) { E.doc.pages = pages; A.touch([E.doc]); }
+    if (changed) { var real = !A.samePages || !A.samePages(old, JSON.stringify(pages)); E.doc.pages = pages; if (real) A.touch([E.doc]); }   /* #551 ② 쪽 경계만 달라진 것은 고친 게 아님 */
     return changed;
   }
   function badOf(x) { return !(x.title || "").trim() || !ownersOf(x).length; }
@@ -704,6 +757,10 @@
     if (E.doc && list.indexOf(E.doc) > -1 && !need()) return Promise.resolve(false);
     var bad = list.filter(function (x) { return x !== E.doc && badOf(x); })[0];
     if (bad) { E.fresh = null; mount(bad, "swap"); need(); A.H.toast("'" + (bad.title || "이름 없는 세부 업무") + "'의 빨간 칸을 채워야 업로드할 수 있어요"); return Promise.resolve(false); }
+    if (force !== true && E.doc && list.indexOf(E.doc) > -1 && !E.othOk && A.latest) {   /* 업로드 앞에서도 다른 창의 새 글 확인 */
+      saveBtn("saving"); A.othSet(E.doc.id, A.othGet(E.doc.id) || 1);
+      return other().then(function (go) { if (!E) return false; if (go === false) { SV.st = "dirty"; saveSync(); return false; } E.othOk = true; var p = doSave(force, only); if (E) E.othOk = false; return p; });
+    }
     saveBtn("saving");
     return A.publishDocs(list, { force: force === true }).then(function () {
       list.forEach(function (x) { if (A.draftDel) A.draftDel(x, true); });   /* #388 저장하면 작성 중 내용은 지움 */
@@ -1799,8 +1856,9 @@
   }
   /* ---------- #462 사진 제목 — 사진 바로 아래 10 · 가운데 · 14px 보통 굵기 · 최대 2줄 · 40자. 편집 화면에서 고른 사진에 제목이 없으면 흐린 '사진 제목' 자리 ---------- */
   function capEl(pi, id) { var pg = pageOf(pi); return pg && pg.querySelector('.ob-cap[data-cap="' + id + '"]'); }
-  function capPh(b, m) {
-    Array.prototype.forEach.call(d.querySelectorAll("#oePgs .ob-cap.ph"), function (n) { if (n !== d.activeElement && (!m || n.dataset.cap !== m.id)) n.remove(); });
+  function capPh(b, m, open) {
+    Array.prototype.forEach.call(d.querySelectorAll("#oePgs .ob-cap.ph"), function (n) { if (n !== d.activeElement) n.remove(); });
+    if (!open) return;   /* #551 ④ 제목이 비어 있으면 쪽 위에 안내 글을 안 보임(본문 글과 겹침) — 사진 서식 '제목' 칸 · 오른쪽 버튼 '제목 넣기'로 */
     if (!b || !m || (E.ro && !E.ro.free) || w.OBP.capOf(m) || capEl(E.selPi, m.id)) return;
     var c = d.createElement("div"); c.className = "ob-cap ph"; c.dataset.cap = m.id; c.style.cssText = "left:" + m.x + "px;top:" + (m.y + m.h + 10) + "px;width:" + m.w + "px;z-index:" + (2 + (m.z || 0));
     c.setAttribute("data-ph", "사진 제목"); b.parentNode.insertBefore(c, b.nextSibling);
@@ -1808,18 +1866,21 @@
   function capLive(pi, m) {   /* 쓰는 동안: 제목 칸만 바꿈(다시 그리지 않음) */
     var c = capEl(pi, m.id), t = String(m.cap || "").slice(0, 40), b = pageOf(pi) && pageOf(pi).querySelector('.ob-img[data-img="' + m.id + '"]');
     if (!c && b) { c = d.createElement("div"); c.className = "ob-cap"; c.dataset.cap = m.id; c.style.cssText = "left:" + m.x + "px;top:" + (m.y + m.h + 10) + "px;width:" + m.w + "px;z-index:" + (2 + (m.z || 0)); b.parentNode.insertBefore(c, b.nextSibling); }
-    if (c && c !== d.activeElement) { c.textContent = t; c.classList.toggle("ph", !t.trim()); if (!t.trim()) c.setAttribute("data-ph", "사진 제목"); }
+    if (c && c !== d.activeElement) { c.textContent = t; c.classList.toggle("ph", !t.trim()); if (!t.trim()) c.remove(); }
     var im = b && b.querySelector("img"); if (im) im.alt = t.trim();
   }
   function capDone(pi, id) {   /* 저장 — 비워 두고 나가면 제목 자리 없어짐 · 자동 저장 · 노란 점 · 버전 기록은 그대로 */
     var m = imgOf(pi, id); if (!m) return; var t = String(m.cap || "").replace(/\s+/g, " ").trim().slice(0, 40);
     if (t) m.cap = t; else delete m.cap;
+    capRoom(pi, "");
     if ((E.capWas || "") === t) { capPh(imgBox(), imgOf(E.selPi, E.selId)); return; }
     E.capWas = t; imgsChanged(pi, true);
   }
+  /* 제목 자리를 먼저 벌림(글이 비켜 섬) — 비운 채 나가면 다시 닫음 */
+  function capRoom(pi, id) { if ((w.OBP.capOpen || "") === (id || "")) return; w.OBP.capOpen = id || ""; var p = pageOf(pi), pg = E.doc.pages[pi]; if (p && pg) { w.OBP.wrap(p, pg); reflow(); } }
   function capEdit(pi, id) {
     var m = imgOf(pi, id); if (!m) return; if (E.selId !== id) imgSel(pi, id);
-    var c = capEl(pi, id); if (!c) { capPh(imgBox(), m); c = capEl(pi, id); } if (!c) return;
+    var c = capEl(pi, id); if (!c) { capRoom(pi, id); capPh(imgBox(), m, true); c = capEl(pi, id); } if (!c) return;
     E.capWas = w.OBP.capOf(m);
     try { c.contentEditable = "plaintext-only"; } catch (er) { c.contentEditable = "true"; } if (c.contentEditable !== "plaintext-only") c.contentEditable = "true";
     c.classList.add("ed"); c.focus({ preventScroll: true });
@@ -3139,21 +3200,35 @@
   function dropBlank(x, dry) {
     if (!x || A.isLive(x) || (x.title || "").trim() || ownersOf(x).length || (x.desc || "").trim()) return false;
     if ((x.pages || []).some(function (pg) { return (pg.blocks || []).length || realN(pg); })) return false;
-    if (A.kidsOf(x).length) return false;   /* #506 하위가 있으면 빈 것이 아님 */
+    if (A.kidsOf(x).some(function (k) { return !dropBlank(k, true); })) return false;   /* #506 쓴 하위가 있으면 빈 것이 아님(하위도 빈 줄이면 같이 빈 것) */
     if (dry) return true;
     var gid = x.gid, up0 = A.upOf(x); A.M.docs = A.M.docs.filter(function (z) { return z !== x; }); A.renum(gid, up0 ? up0.id : "");
     return true;
   }
+  /* #551 ① 이름 없는 새 줄: 편집 화면 안에서는 남겨 두고(누르면 다시 열림) 나갈 때만 지움 · 같은 자리에 이미 있으면 [+]는 그 줄을 엶 */
+  function blankAt(team, gid, pid) { return A.M.docs.filter(function (x) { var u = A.upOf(x); return x.team === team && x.gid === gid && (u ? u.id : "") === (pid || "") && dropBlank(x, true); })[0] || null; }
+  function addAt(team, gid, pid) {
+    var old = blankAt(team, gid, pid), x = old || newDoc(team, gid, pid); E.needDl = true;
+    if (x === E.doc) { nameFocus(); return; }
+    switchTo(x, { fresh: true, isNew: !old });
+  }
+  function nameFocus() { setTimeout(function () { var din = d.querySelector('#oeDl .oe-din[data-ed="d"]'); if (din) { din.focus(); din.scrollIntoView({ block: "nearest" }); } else if (E && E.doc) startEd("d", E.doc.id); }, 30); }
+  function sweepBlank() {
+    if (!E || !A || !A.M) return 0; var n = 0, hit = true;
+    while (hit) { hit = false; A.M.docs.filter(function (x) { return x.team === E.team && !x._drAt && dropBlank(x, true) && !A.kidsOf(x).length; }).forEach(function (x) { if (dropBlank(x)) { n++; hit = true; } }); }
+    if (n) A.save(); return n;
+  }
   function switchTo(x, opt) {
-    opt = opt || {};
+    opt = opt || {}; if (!opt.fresh && dropBlank(x, true)) { opt.fresh = true; E.needDl = true; }   /* 이름 칸을 다시 그려 바로 쓰게 */
     var go = function () {
-      var prev = E.doc; if (prev && prev !== x && A.M.docs.indexOf(prev) > -1 && dropBlank(prev)) { A.save(); }
+      var was = E.doc;
       if (opt.fresh) E.fresh = x.id; else if (E.fresh && E.fresh !== x.id) E.fresh = null;
       E.ed = null; E.selG = null; if (A.isShut(E.team, x.gid)) { A.setShut(E.team, x.gid, false); E.needDl = true; }
       for (var up1 = A.upOf(x); up1; up1 = A.upOf(up1)) if (A.isShut(E.team, "d:" + up1.id)) { A.setShut(E.team, "d:" + up1.id, false); E.needDl = true; }
-      mount(x, opt.fresh ? x.id : "swap");
+      mount(x, opt.isNew ? x.id : "swap");
+      if (was && was !== x && A.settle) A.settle(was);   /* #551 ② 쪽 나누기만 달라졌으면 저장본 쪽 그대로(mount가 앞 세부 업무를 마지막으로 읽은 뒤에) */
     };
-    if (E.doc === x) { if (E.swapT) { clearTimeout(E.swapT); E.swapT = 0; (E.fadeAn || []).forEach(function (a) { if (a) a.cancel(); }); E.fadeAn = null; } return; }   /* #508 빨리 눌러 지금 것으로 돌아오면 바꾸기 취소 */
+    if (E.doc === x) { if (opt.fresh && !E.swapT) nameFocus(); if (E.swapT) { clearTimeout(E.swapT); E.swapT = 0; (E.fadeAn || []).forEach(function (a) { if (a) a.cancel(); }); E.fadeAn = null; } return; }   /* #508 빨리 눌러 지금 것으로 돌아오면 바꾸기 취소 */
     clearTimeout(E.swapT);
     if (E.doc) { flush(); A.save(); }   /* #350 ⑤ 옮겨 다닐 때는 묻지 않음 — 고친 내용은 그대로 남고 노란 점 */
     var pg0 = E.doc && d.getElementById("oePgs"), th0 = d.getElementById("oeTh"), an0 = pg0 && mv(pg0, [{ opacity: 1 }, { opacity: 0 }], 120, { ease: EZO, fill: "forwards" });   /* #508 ② 쪽 나감 0.12(투명도만) → 들어옴 0.24 */
@@ -3468,7 +3543,7 @@
   /* ---------- 나가기 ---------- */
   function close(force) {
     if (!E) return;
-    var go = function () { if (!E) return; var fl = E.doc && A.M.docs.indexOf(E.doc) > -1 ? E.doc.id : ""; if (E.doc && A.M.docs.indexOf(E.doc) > -1 && dropBlank(E.doc)) { A.save(); fl = ""; } teardown(); A.back(fl); };
+    var go = function () { if (!E) return; var fl = E.doc && A.M.docs.indexOf(E.doc) > -1 ? E.doc.id : ""; var was = E.doc; if (E.doc) { sweepBlank(); if (A.M.docs.indexOf(E.doc) < 0) fl = ""; } teardown(); if (was && A.settle) A.settle(was); A.back(fl); };
     if (force) return go();
     askLeave(go);
   }
@@ -3646,7 +3721,7 @@
       if (a === "dren") { if (E.dragJust && Date.now() - E.dragJust < 400) return; if (E.swapT) { switchTo(E.doc); return; } if (E.selG) { E.selG = null; drawDocs(); } return; }   /* #549 이름은 연필로만 · #508 다른 업무로 바뀌는 중에 지금 것을 누르면 바꾸기 취소 */
       if (a === "dvis") return inhOff(E.doc) ? A.tip5(b, "위 업무가 비공개라 안 보여요", 1600) : toggleVis();
       if (a === "tfold") { var idf = b.dataset.di, shf = !A.isShut(E.team, "d:" + idf), b4f = mvRects("#oeDl [data-di]"); A.setShut(E.team, "d:" + idf, shf); drawDocs(); tfAnim(b4f); var nf = d.querySelector('#oeDl .oe-tf[data-di="' + idf + '"]'); if (nf) nf.focus({ preventScroll: true }); return; }
-      if (a === "dsub") { if (b.getAttribute("aria-disabled") === "true") return A.tip5(b, "5단계까지 만들 수 있어요", 1600); var xs = docById(b.dataset.di); if (!xs) return; if (E.doc) { flush(); A.save(); } A.setShut(E.team, "d:" + xs.id, false); E.selG = null; switchTo(newDoc(E.team, xs.gid, xs.id), { fresh: true }); return; }
+      if (a === "dsub") { if (b.getAttribute("aria-disabled") === "true") return A.tip5(b, "5단계까지 만들 수 있어요", 1600); var xs = docById(b.dataset.di); if (!xs) return; if (E.doc) { flush(); A.save(); } A.setShut(E.team, "d:" + xs.id, false); E.selG = null; addAt(E.team, xs.gid, xs.id); return; }
       if (a === "dup" || a === "ddn") return moveDoc(E.doc, a === "dup" ? -1 : 1);
       if (a === "ddel") { var xd = E.doc, nk = A.subOf(xd).length;
         if (nk) return void qDlg({ cls: "oe-del", icon: IC.bin, danger: true, title: "‘" + esc(xd.title || "이름 없는 세부 업무") + "’" + josa(xd.title || "업무") + " 삭제할까요?", raw: true, desc: "하위 업무 " + nk + "개도 같이 지워져요", no: "취소", ok: "같이 지우기", okIc: IC.bin, onOk: function () { if (E && A.M.docs.indexOf(xd) > -1) delDoc(xd); } });
@@ -3663,7 +3738,7 @@
       if (a === "pv") return preview();
       if (a === "padd") { if (!E.doc) return; return addPage(flows().length); }
       if (a === "dgo") { if (E.dragJust && Date.now() - E.dragJust < 400) return; var x = docById(b.dataset.di); if (x) { E.selG = null; switchTo(x); } return; }
-      if (a === "dnew") { var gid = b.dataset.gid; if (E.doc) { flush(); A.save(); } var nx = newDoc(E.team, gid); switchTo(nx, { fresh: true }); return; }
+      if (a === "dnew") { var gid = b.dataset.gid; if (E.doc) { flush(); A.save(); } addAt(E.team, gid); return; }
       if (a === "gnew") { E.gNew = true; E.dq = ""; E.dlOpen = true; drawDocs(); return; }
       if (a === "dlt") { var dl = d.getElementById("oeDl"); E.dlOpen = !dl.classList.contains("open"); dl.classList.toggle("open", E.dlOpen); b.setAttribute("aria-expanded", E.dlOpen); return; }
       if (a === "pgo" && E.dragJust && Date.now() - E.dragJust < 400) return;
@@ -3752,7 +3827,7 @@
       var mt = A.myTeam(), team = (A.wide ? A.wide() : A.master()) ? ((opt && opt.team) || (mt && mt.id) || (A.sorted(A.M.teams)[0] || {}).id) : (opt && opt.team && A.canTeam && A.canTeam(opt.team) ? opt.team : (mt && mt.id));   /* #444 받은 파트에도 새 세부 업무 */
       if (!team) { E = null; A.H.toast("소속 파트가 비어 있어요. 소희수 프로에게 문의해 주세요."); A.back(); return; }
       E.team = team;
-      if ((A.groupsFor ? A.groupsFor(team) : A.M.groups).length) { doc = newDoc(team, opt && opt.gid); E.fresh = doc.id; anim = doc.id; }   /* 업무가 하나도 없으면 빈 화면에서 [+ 새 업무]부터 */
+      if ((A.groupsFor ? A.groupsFor(team) : A.M.groups).length) { doc = (opt && opt.gid && blankAt(team, opt.gid, "")) || newDoc(team, opt && opt.gid); E.fresh = doc.id; anim = doc.id; }   /* 업무가 하나도 없으면 빈 화면에서 [+ 새 업무]부터 */
     }
     for (var up2 = doc && A.upOf(doc); up2; up2 = A.upOf(up2)) if (A.isShut(E.team, "d:" + up2.id)) A.setShut(E.team, "d:" + up2.id, false);   /* #506 접힌 하위를 바로 열면 위 업무를 펼침 */
     E.first = true; mount(doc, anim);
@@ -3860,5 +3935,5 @@
     var s0 = w.getSelection && w.getSelection(); if (s0 && !s0.isCollapsed) return true;
     return false;
   }
-  w.OBEdit = { rtSync: rtSync, isRo: function () { return !!(E && E.ro && !E.ro.free); }, drState: function (st, by) { if (!E) return; if (st === "locked" && by && E.doc && !E.ro) roOn(by); if (st === "ok" && E.drSaving && !E.drPend) { E.drSaving = false; E.drOkAt = Date.now(); setTimeout(drFlash, 0); } if (st === "fail") E.drSaving = false; saveSync(); dbx(); }   /* #496 뒤에서 다시 보내기가 되면 자동 저장됨 */, repage: function () { return repageRun(); }, PAGE_REV: PAGE_REV, tour: function () { edTour(null, null, true); }, quiet: quiet, curId: function () { return PEEK || (E && E.doc ? E.doc.id : ""); }, peek: peek, open: open, close: close, flush: function () { return E ? flush() : false; }, isOpen: function () { return !!E; }, save: doSave, pending: pending, askLeave: function (go) { if (!E) return go(); askLeave(go); } };
+  w.OBEdit = { rtSync: rtSync, other: other, isRo: function () { return !!(E && E.ro && !E.ro.free); }, drState: function (st, by) { if (!E) return; if (st === "locked" && by && E.doc && !E.ro) roOn(by); if (st === "ok" && E.drSaving && !E.drPend) { E.drSaving = false; E.drOkAt = Date.now(); setTimeout(drFlash, 0); } if (st === "fail") E.drSaving = false; saveSync(); dbx(); }   /* #496 뒤에서 다시 보내기가 되면 자동 저장됨 */, repage: function () { return repageRun(); }, PAGE_REV: PAGE_REV, tour: function () { edTour(null, null, true); }, quiet: quiet, curId: function () { return PEEK || (E && E.doc ? E.doc.id : ""); }, peek: peek, open: open, close: close, flush: function () { return E ? flush() : false; }, isOpen: function () { return !!E; }, save: doSave, pending: pending, askLeave: function (go) { if (!E) return go(); askLeave(go); } };
 })(window);

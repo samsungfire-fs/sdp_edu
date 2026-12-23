@@ -149,7 +149,7 @@
   }
   /* 쪽 하나(k=1). meta = { g, doc, team, total } · opt.root = 사이트 주소 */
   function pageHtml(meta, i, opt) {
-    var g = meta.g || {}, doc = meta.doc || {}, team = meta.team || {}, no = pubNo(doc, meta.all), kk = esc(g.name || "") + (no ? ' · ' + nn(no) : ''), pg = (doc.pages || [])[i] || { blocks: [], imgs: [] }, root = (opt && opt.root) || "";
+    var g = meta.g || {}, doc = meta.doc || {}, team = meta.team || {}, no = pubNo(doc, meta.all), kk = esc(g.name || "") + (no ? ' · ' + no : ''), pg = (doc.pages || [])[i] || { blocks: [], imgs: [] }, root = (opt && opt.root) || "";
     var head = i === 0
       ? '<div class="ob-dh1"><img src="' + root + CI + '" alt="삼성화재금융서비스"><span class="r">삼성화재금융서비스 온보딩북 · 업무 안내서<span class="ob-int">사내 업무용</span></span></div>' +
         '<div class="ob-dk">' + kk + '</div><div class="ob-dt">' + esc(doc.title || "") + '</div>' + (doc.desc ? '<div class="ob-dd">' + esc(doc.desc) + '</div>' : '') +
@@ -172,7 +172,7 @@
   function capOf(m) { return String((m && m.cap) || "").replace(/\s+/g, " ").trim().slice(0, 40); }
   var CAPG = 10, CAPLH = 21;
   function capH(m) {   /* 글이 사진을 피할 때 제목까지 한 덩어리로 — 줄 수는 글 폭으로 어림(1 · 2줄) */
-    var t = capOf(m); if (!t) return 0;
+    var t = capOf(m) || (m && w.OBP.capOpen === m.id ? "제목" : ""); if (!t) return 0;
     var cx = capH.cx || (capH.cx = d.createElement("canvas").getContext("2d")); cx.font = "14px RoundWind, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
     return CAPG + (cx.measureText(t).width > (+m.w || 100) - 4 ? 2 : 1) * CAPLH;
   }
@@ -840,6 +840,7 @@
     var box = d.getElementById("obView"); if (!box) return;
     var t = tree(), hid = hiddenDoc(id), f = hid ? null : findDoc(id);
     if (f) ST.id = f.doc.id;
+    if (f && id && !ST.q && !ST.open[f.g.id]) { ST.open[f.g.id] = true; ST.auto[f.g.id] = true; }   /* #551 ⑥ 주소 · 미리 보기로 바로 연 업무는 펴진 채(움직임 없이) */
     var nDocs = t.reduce(function (n, x) { return n + x.docs.length; }, 0);
     var ct = curTeam() === ALL ? { name: "전체" } : (DATA.teams || []).filter(function (z) { return z.id === curTeam(); })[0] || {};
     var side = '<aside class="ob-side"><div class="ob-sideT"><div class="ob-ttl"><b' + (mobile() ? '' : ' class="oc-home" title="온보딩북 첫 화면"') + '>온보딩북</b><span class="ob-chip ob-test">테스트 중</span></div>' +
@@ -858,7 +859,7 @@
       drawTree(); return;
     }
     box.innerHTML = side + '<div class="ob-vp" id="obVp" tabindex="-1"></div><div class="ob-info" id="obInfo"></div><div class="ob-rail" id="obRail"></div><div class="ob-mp" id="obMp"></div>' + (mobile() ? '' : zcHtml());
-    tfOpen(f.doc.id); drawTree(); drawDoc(f);
+    tfOpen(f.doc.id); drawTree(); drawDoc(f); if (id && !mobile()) menuShow(true);
   }
   /* #506 · #546 세부 업무 줄(PC 메뉴 · 휴대폰 목록 · 서랍 같은 모양) — 선 · 긴 번호 없이 단계마다 16 들여쓰기 · 하위가 있는 줄만 오른쪽 끝에 접기 화살표.
      처음엔 1단계까지만(지금 보는 줄까지의 길만 펴 둠) · 번호는 1단계만 · 찾는 중에는 맞는 줄만 납작하게 */
@@ -1225,10 +1226,10 @@
       clearTimeout(vp._sw); vp._sw = setTimeout(function () { vp.classList.remove("xup", "xdn"); info.classList.remove("xin"); }, 800);
     }, 180);
   }
-  function menuShow() {   /* 메뉴 밖이면 저절로 굴러서 보이게 */
+  function menuShow(now) {   /* 메뉴 밖이면 저절로 굴러서 보이게 */
     var sc = d.querySelector("#obView .ob-scroll"), a = d.querySelector('.ob-si[aria-current="true"]'), row = a && a.offsetParent ? a : d.querySelector(".ob-gh.cur"); if (!sc || !row) return;
     var r = row.getBoundingClientRect(), b = sc.getBoundingClientRect();
-    if (r.top < b.top + b.height * 0.25 || r.bottom > b.bottom - b.height * 0.25) sc.scrollTo({ top: sc.scrollTop + (r.top - b.top) - b.height * 0.38, behavior: rm() ? "auto" : "smooth" });   /* #447 ② 위 25% ~ 아래 25% 밖이면 위에서 38% 자리로 */
+    if (r.top < b.top + b.height * 0.25 || r.bottom > b.bottom - b.height * 0.25) sc.scrollTo({ top: sc.scrollTop + (r.top - b.top) - b.height * 0.38, behavior: now || rm() ? "auto" : "smooth" });   /* #447 ② 위 25% ~ 아래 25% 밖이면 위에서 38% 자리로 */
   }
   /* #417 쪽이 바뀔 때 위에 뜨던 '다음 · 이전 업무' 알약 없앰 — 메뉴 표시 · 오른쪽 카드로만 */
 

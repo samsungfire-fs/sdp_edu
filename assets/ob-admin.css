@@ -693,3 +693,6 @@ body .oa .oa-roc{font-weight:400 !important}
 /* 휴대폰 업무 줄: 이름이 먼저, 자리가 모자라면 괄호 개수가 줄임표로(파트 줄과 같은 규칙) — 이름이 중간에 잘려 보이던 것 */
 @media (max-width:900px){ .oa .ob-grow .oa-gname{display:block} .oa .ob-grow .oa-cn{min-width:0;overflow:hidden;text-overflow:ellipsis} .oa .ob-grow{grid-template-columns:20px minmax(0,max-content) minmax(0,1fr) !important} }
 @media (max-width:640px){ .oa .oa-ro .ob-th .oa-cn{display:none} }   /* 휴대폰 보기 전용 = 칩 자리 먼저 */
+/* #551 ⑦ 위 업무가 안 보이는 하위 업무 = 이름 앞 '위 업무 ›' */
+.oa-t5 .oa-pre{color:var(--t3);font-size:13px;margin-right:6px}
+body .oa .oa-t5 .oa-pre{font-weight:400 !important}
