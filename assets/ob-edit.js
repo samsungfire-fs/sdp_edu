@@ -2976,8 +2976,8 @@
     var shut = !(E.dq || "").trim() && A.isShut(E.team, g.id);
     if (E.ed && E.ed.k === "g" && E.ed.id === g.id) return '<div class="oe-dg ed' + (E.ed.err ? ' err' : '') + '" data-gid="' + esc(g.id) + '">' + edBox(g.id, E.ed.v != null ? E.ed.v : g.name, "업무 이름", "g") + '</div>';
     /* #356 · #357 업무 줄: [이름][✎] …… [▾] — 빈 곳 = 고르기(작은 카드가 업무용) · 이름/연필 = 이름 고치기 · ▾ = 접기 */
-    var sel = E.selG === g.id;
-    return '<div class="oe-dg' + (shut ? ' shut' : '') + (sel ? ' sel' : '') + '" data-oe="gsel" data-gid="' + esc(g.id) + '" role="button" tabindex="0" aria-pressed="' + sel + '" title="눌러서 이 업무 고르기"><span class="nm" title="' + esc(g.name) + '"><span class="tx">' + esc(g.name) + '</span></span>' +
+    var sel = E.selG === g.id, has = !!(E.doc && E.doc.gid === g.id && E.doc.team === E.team);
+    return '<div class="oe-dg' + (shut ? ' shut' : '') + (has ? ' has' : '') + (sel ? ' sel' : '') + '" data-oe="gsel" data-gid="' + esc(g.id) + '" role="button" tabindex="0" aria-pressed="' + sel + '" title="눌러서 이 업무 고르기"><span class="nm" title="' + esc(g.name) + '"><span class="tx">' + esc(g.name) + '</span></span>' +
       '<button type="button" class="oe-pen" data-oe="gren" aria-label="업무 이름 고치기" title="이름 고치기">' + svg(IC.pen, 14, 2.3) + '</button><span class="sp"></span>' +
       '<button type="button" class="cv" data-oe="gfold" data-gid="' + esc(g.id) + '" aria-expanded="' + !shut + '" aria-label="' + (shut ? '펴기' : '접기') + '">' + svg(CV, 16, 2.6) + '</button></div>';
   }
@@ -2986,6 +2986,7 @@
   /* #506 하위 업무 5단계 — 같은 부모 안 형제 · 위 업무가 비공개인지 */
   function sibOf(x) { var p = A.upOf(x); return A.sibs(x.gid, p ? p.id : "").filter(function (z) { return z.team === x.team; }); }
   function inhOff(x) { var p = x && x.parent && A.upOf(x); return !!(p && A.offOf(p)); }
+  function onWay(x) { for (var z = A.upOf(E.doc); z; z = A.upOf(z)) if (z.id === x.id) return true; return false; }   /* #553 ② 접힌 하위 업무 안에 지금 연 것이 있는지 */
   function rowMeta(x) {   /* 줄 하나만 다시 그릴 때: 지금 화면의 단계 · 가지 선 · 화살표를 그대로 이어 씀 */
     return (E.dm && E.dm[x.id]) || { x: x, lv: A.lvOf(x), kids: A.kidsOf(x).length, last: true, pass: [] };
   }
@@ -2997,8 +2998,8 @@
     }
     /* #355 번호는 그때그때(공개만 1, 2, 3…) · #357 [번호. 이름][●] …… [비공개][✎] · #354 비공개는 회색 글자 칩 · #506 [접기][번호. 이름] …… [+ 하위][✎] */
     var no = A.upOf(x) ? 0 : w.OBP.pubNo(x, A.M.docs), nm = (no ? '<span class="oe-no">' + no + '.</span> ' : '') + (x.title ? esc(x.title) : '<em>세부 업무 이름</em>'), off = x.off || inhOff(x);
-    return '<div class="oe-di' + (cur ? ' cur' : '') + (off ? ' off' : '') + '" data-di="' + esc(x.id) + '"' + (cur ? ' aria-current="true"' : '') + st + '>' + tf +
-      '<button type="button" class="oe-dib" data-oe="' + (cur ? 'dren' : 'dgo') + '" data-di="' + esc(x.id) + '" title="' + esc((x.title || '세부 업무') + (x.off ? ' — 비공개(RC에게 안 보여요)' : off ? ' — 위 업무가 비공개라 안 보여요' : '')) + '"><span class="tx">' + nm + '</span>' + ydot(x) + liveTag(x) + '</button>' +
+    return '<div class="oe-di' + (cur ? ' cur' : '') + (off ? ' off' : '') + (!cur && m.kids && m.shut && E.doc && onWay(x) ? ' has' : '') + '" data-di="' + esc(x.id) + '"' + (cur ? ' aria-current="true"' : '') + st + '>' + tf +
+      '<button type="button" class="oe-dib" data-oe="' + (cur ? 'dren' : 'dgo') + '" data-di="' + esc(x.id) + '" title="' + esc((x.title || '세부 업무') + (x.off ? ' — 비공개(RC에게 안 보여요)' : off ? ' — 위 업무가 비공개라 안 보여요' : '')) + '"><span class="tx">' + (m.pre ? '<span class="oe-pup">' + esc(m.pre) + ' ›</span>' : '') + nm + '</span>' + ydot(x) + liveTag(x) + '</button>' +
       (x.off ? offIc() : '') + '<button type="button" class="oe-sub" data-oe="dsub" data-di="' + esc(x.id) + '"' + (m.lv >= 5 && A.lvOf(x) >= 5 ? ' aria-disabled="true" data-tip5="5단계까지 만들 수 있어요"' : ' title="하위 업무 추가"') + ' aria-label="아래에 하위 업무 추가">' + svg(IC.plus, 14, 2.6) + '</button>' +
       '<button type="button" class="oe-pen" data-oe="dpen" data-di="' + esc(x.id) + '" aria-label="이름 고치기" title="이름 고치기">' + svg(IC.pen, 14, 2.3) + '</button>' + '</div>';
   }
@@ -3014,7 +3015,7 @@
       var shut = !q && A.isShut(team, g.id);
       var tm = w.OBP.treeRows(shown, A.M.docs, !!q || shut); tm.forEach(function (m) { m.shut = m.kids > 0 && A.isShut(team, "d:" + m.x.id); E.dm[m.x.id] = m; });
       tm = tm.filter(function (m) { var z = m.up; while (z) { if (z.shut) return false; z = z.up; } return true; }); shown = tm.map(function (m) { return m.x; });
-      if (shut) shown = shown.filter(function (x) { return x === cur; });   /* 접어도 지금 연 세부 업무는 그 줄만 보임(#345 ②) */
+      if (shut) shown = [];   /* #553 ① 접으면 지금 연 것도 안 보임(#345 ② 없앰) — 업무 이름만 강조색 */
       return groupHtml(g) + '<div class="oe-ds' + (shut ? ' shut' : '') + (E.dropG === g.id ? ' oe-open' : '') + '" data-gid="' + esc(g.id) + '">' + shown.map(rowHtml).join("") +
         (q || shut ? '' : '<button type="button" class="oe-dadd" data-oe="dnew" data-gid="' + esc(g.id) + '">' + svg(IC.plus, 14, 2.6) + '세부 업무 추가</button>') + '</div>';
     }).join("");
@@ -3212,7 +3213,12 @@
     if (x === E.doc) { nameFocus(); return; }
     switchTo(x, { fresh: true, isNew: !old });
   }
-  function nameFocus() { setTimeout(function () { var din = d.querySelector('#oeDl .oe-din[data-ed="d"]'); if (din) { din.focus(); din.scrollIntoView({ block: "nearest" }); } else if (E && E.doc) startEd("d", E.doc.id); }, 30); }
+  function openWay(x) {   /* #553 지금 여는 줄까지의 길을 폄(다른 세부 업무로 옮길 때 · 이름을 적어야 할 때만) */
+    var hit = false; if (x && A.isShut(E.team, x.gid)) { A.setShut(E.team, x.gid, false); hit = true; }
+    for (var z = x && A.upOf(x); z; z = A.upOf(z)) if (A.isShut(E.team, "d:" + z.id)) { A.setShut(E.team, "d:" + z.id, false); hit = true; }
+    return hit;
+  }
+  function nameFocus() { if (E && E.doc && openWay(E.doc)) drawDocs(); setTimeout(function () { var din = d.querySelector('#oeDl .oe-din[data-ed="d"]'); if (din) { din.focus(); din.scrollIntoView({ block: "nearest" }); } else if (E && E.doc) startEd("d", E.doc.id); }, 30); }
   function sweepBlank() {
     if (!E || !A || !A.M) return 0; var n = 0, hit = true;
     while (hit) { hit = false; A.M.docs.filter(function (x) { return x.team === E.team && !x._drAt && dropBlank(x, true) && !A.kidsOf(x).length; }).forEach(function (x) { if (dropBlank(x)) { n++; hit = true; } }); }
@@ -3223,8 +3229,7 @@
     var go = function () {
       var was = E.doc;
       if (opt.fresh) E.fresh = x.id; else if (E.fresh && E.fresh !== x.id) E.fresh = null;
-      E.ed = null; E.selG = null; if (A.isShut(E.team, x.gid)) { A.setShut(E.team, x.gid, false); E.needDl = true; }
-      for (var up1 = A.upOf(x); up1; up1 = A.upOf(up1)) if (A.isShut(E.team, "d:" + up1.id)) { A.setShut(E.team, "d:" + up1.id, false); E.needDl = true; }
+      E.ed = null; E.selG = null; if (openWay(x)) E.needDl = true;
       mount(x, opt.isNew ? x.id : "swap");
       if (was && was !== x && A.settle) A.settle(was);   /* #551 ② 쪽 나누기만 달라졌으면 저장본 쪽 그대로(mount가 앞 세부 업무를 마지막으로 읽은 뒤에) */
     };
@@ -3829,7 +3834,7 @@
       E.team = team;
       if ((A.groupsFor ? A.groupsFor(team) : A.M.groups).length) { doc = (opt && opt.gid && blankAt(team, opt.gid, "")) || newDoc(team, opt && opt.gid); E.fresh = doc.id; anim = doc.id; }   /* 업무가 하나도 없으면 빈 화면에서 [+ 새 업무]부터 */
     }
-    for (var up2 = doc && A.upOf(doc); up2; up2 = A.upOf(up2)) if (A.isShut(E.team, "d:" + up2.id)) A.setShut(E.team, "d:" + up2.id, false);   /* #506 접힌 하위를 바로 열면 위 업무를 펼침 */
+    if (doc) openWay(doc);   /* #506 · #553 접힌 업무 · 하위를 바로 열면 그 길을 펼침 */
     E.first = true; mount(doc, anim);
     d.addEventListener("keydown", onKey, true); d.addEventListener("selectionchange", onSelChange); w.addEventListener("scroll", onEdScroll, true);
     w.addEventListener("beforeunload", onBefore); w.addEventListener("hashchange", onHash); w.addEventListener("resize", onResize); w.addEventListener("pagehide", onHide);

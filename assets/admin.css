@@ -2506,6 +2506,9 @@ body{overflow-x:clip}
 /* #282 🔒 마스터 설정 '조회수 보정' 칸 */
 #boostBox .bst-n{width:110px; height:40px; border-radius:10px; font-size:15px; text-align:right; padding:0 12px; flex:none}
 #boostBox .k-kv{gap:16px}
+#boostBox .bst-r{display:inline-flex; align-items:center; gap:8px; flex:none}
+#boostBox .bst-r .bst-n{width:80px}
+#boostBox .bst-r i{font-style:normal; color:var(--t3)}
 #boostBox .bst-act{display:flex; justify-content:flex-end; margin-top:4px}
 #app .lrow .sl .vreal{gap:0}
 .vfilter button[hidden]{display:none !important}

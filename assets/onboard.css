@@ -1059,3 +1059,9 @@ body #obView .ob-sub .ob-si,body #obView .ob-sub .ob-si *,body #obView .ob-sub .
 #obPrint .ob-ilb{display:none !important}
 @media print{ .ob-ilb{display:none !important} }
 #oePgs .ob-ilk{display:none}
+
+/* #553 ② 접힌 업무 안에 지금 보는 것이 있으면 이름만 강조색(알약 · 점 없음) · ④ 찾을 때 이름 앞 '위 업무 ›' */
+#obView .ob-gh.cur[aria-expanded="false"]:not(:hover){background:transparent}
+#obView .ob-gh.cur[aria-expanded="false"]{color:var(--act)}
+#obView .ob-sub li:has(> .ob-tf[aria-expanded="false"]) > .ob-si.way{color:var(--act)}
+.ob-si .ob-pup{color:var(--t3);font-size:.9em;margin-right:6px}

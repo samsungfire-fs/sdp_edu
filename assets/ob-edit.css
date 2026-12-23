@@ -1344,3 +1344,8 @@ body .oe-imgc .oe-prow,body .oe-imgc .oe-pt,body .oe-imgc .oe-seg2 button,body .
 
 /* #551 ⑨ 다크: 켜진 칸(정렬 · 배치 · 제목/본문)이 둘레보다 밝게 */
 [data-theme="dark"] .oe-seg2 button[aria-pressed="true"],[data-theme="dark"] .oe-tseg .oe-sb.on,[data-theme="dark"] .oe-tseg .oe-sb[aria-pressed="true"]{background:rgba(110,120,255,.24);color:#C4CBFF;box-shadow:none}
+
+/* #553 ② 접힌 업무 안에 지금 연 것이 있으면 이름만 강조색 · ④ 찾을 때 이름 앞 '위 업무 ›' */
+#oeDl .oe-dg.shut.has .nm,#oeDl .oe-di.has .oe-dib .tx{color:var(--act)}
+#oeDl .oe-dib .tx .oe-pup{display:inline;overflow:visible;transform:none;color:var(--t3);font-size:12.5px;margin-right:6px}
+body #oeDl .oe-di .oe-dib .oe-pup{font-weight:400 !important}

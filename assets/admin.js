@@ -3325,7 +3325,7 @@
     function bstPaint(){
       if (!BST) return;
       $("bstOn").setAttribute("aria-checked", !!BST.on);
-      [["bstBase", "base"], ["bstM3", "m3"]].forEach(function(x){ if (document.activeElement !== $(x[0])) $(x[0]).value = BST[x[1]]; });
+      [["bstBase", "base"], ["bstM3", "m3"], ["bstM3x", "m3x"]].forEach(function(x){ if (document.activeElement !== $(x[0])) $(x[0]).value = BST[x[1]] === undefined ? BST.m3 : BST[x[1]]; });
     }
     function bstLoad(){ gateFetch({ action:"boostGet", sid: adminSes.sid }).then(function(r){ if (r.ok){ BST = r.cfg; bstPaint(); } }).catch(function(){}); }
     function bstSave(part, msg){
@@ -3338,9 +3338,10 @@
     }
     $("bstOn").addEventListener("click", function(){ var on = this.getAttribute("aria-checked") !== "true"; this.setAttribute("aria-checked", on); bstSave({ on: on }, on ? "조회수 보정을 켰어요. 10분마다 조금씩 늘어나요." : "조회수 보정을 껐어요. 지금 숫자에서 멈춰요."); });
     $("bstSave").addEventListener("click", function(){
-      var c = { base: +$("bstBase").value, m3: +$("bstM3").value }, bad = Object.keys(c).filter(function(k){ return !(c[k] >= 0) || $("bst" + (k === "base" ? "Base" : k.toUpperCase())).value === ""; });
-      if (bad.length){ kmsg("bstMsg", "er", "숫자를 모두 넣어 주세요(0 이상)."); return; }
-      bstSave(c, "저장했어요. 바꾼 값은 앞으로 새로 올리는 강의 · 늘어나는 몫에만 적용돼요.");
+      var ids = { base: "bstBase", m3: "bstM3", m3x: "bstM3x" }, c = {}; Object.keys(ids).forEach(function(k){ c[k] = +$(ids[k]).value; });
+      if (Object.keys(ids).some(function(k){ return !(c[k] >= 0) || $(ids[k]).value === ""; })){ kmsg("bstMsg", "er", "숫자를 모두 넣어 주세요(0 이상)."); return; }
+      if (c.m3x < c.m3){ kmsg("bstMsg", "er", "조회 1회당은 앞 숫자가 뒤 숫자보다 클 수 없어요."); return; }
+      bstSave(c, "저장했어요. 새 강의 기본은 앞으로 올리는 강의에만 적용돼요.");
     });
     $("keepRule").addEventListener("change", function(){
       var v = this.value;
@@ -4358,11 +4359,11 @@
 
   /* ---------- #303 온보딩북: 화면 코드(onboard.js · ob-admin.js)는 [온보딩북]을 처음 열 때만 받음 ---------- */
   var OBAdm = (function(){
-    var P = null, V = "20261223i";
+    var P = null, V = "20261223k";
     function js(src){ return new Promise(function(ok, no){ var e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = function(){ no(new Error("load")); }; document.head.appendChild(e); }); }
     function css(href){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); return new Promise(function(ok){ l.onload = ok; l.onerror = ok; }); }
     function load(){
-      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261223i")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
+      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261223k")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
     }
     var hooks = {
       esc: esc, toast: toast, toastAct: toastAct, modal: Modal, reduce: REDUCE,
