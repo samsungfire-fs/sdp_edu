@@ -4433,8 +4433,9 @@
       var r = parse(location.hash);
       if (onlyOb() && r.view !== "onboarding") r = r.view === "settings" ? { view:"settings", menu:"me" } : { view:"onboarding" };   /* #368 ② · #443 주소로 들어와도 온보딩북 · 설정은 내 계정만 */
       var h = hashOf(r);
+      /* 12-23 사용자 '오늘 하루 보지 않기를 누르면 화면이 끝없이 깜빡임' — 옅어진 뒤 두 번째 apply()가 또 물어서(창 없이 바로 나감) 끝없이 돌았음 → 이미 나가기로 한 뒤(swNow)엔 다시 묻지 않음 */
       /* #350 ⑥ 온보딩북 편집 화면에 노란 점(저장 안 된 세부 업무)이 있으면 다른 메뉴로 가기 전에 묻기 */
-      if (cur === "#/onboarding" && h !== cur && !obPass && window.OBEdit && window.OBEdit.isOpen() && window.OBEdit.pending && window.OBEdit.pending()){
+      if (cur === "#/onboarding" && h !== cur && !obPass && !swNow && window.OBEdit && window.OBEdit.isOpen() && window.OBEdit.pending && window.OBEdit.pending()){
         history.replaceState(null, "", cur); window.OBEdit.askLeave(function(){ obPass = true; location.hash = h; }); return;
       }
       obPass = false;
