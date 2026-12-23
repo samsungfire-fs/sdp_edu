@@ -998,3 +998,11 @@ html:has(body.ob-mf), body.ob-on.ob-mf{overflow:hidden}
 .oa-fb{gap:6px}
 .oa-fb svg,.oe-dlf2 button svg,.ob-fold button svg{transform:translateY(-.4px)}
 .oa-fb .fx,.oe-dlf2 button .fx,.ob-fold button .fx{display:inline-block;transform:translateY(.5px)}
+
+/* #509 목록 항목 글 전체가 굵게면 번호 · 점도 굵게 */
+.ob-ul li.lb::marker,.ob-ol li.lb::marker{font-weight:700 !important}
+/* #532 메뉴를 바꾸는 사이(새 화면을 그리는 동안) — 새 화면은 다 그려진 뒤 투명도로 나타남 */
+html.calm-h .hero,html.calm-h #app,html.calm-h .foot,html.calm-h #obView,html.calm-h #obCover,html.calm-h body.ob-on .bar .who,html.calm-h body.ob-on .bar .tm{opacity:0 !important;pointer-events:none}
+/* #531 ② 메뉴 바가 다른 메뉴와 같은 높이(88 · 1024 ~ 1199는 66)라 왼쪽 메뉴 첫 줄도 그만큼 아래에서 */
+@media (min-width:1024px){ #obView:not(.mf) .ob-sideT{padding-top:94px} }
+@media (min-width:1200px){ #obView:not(.mf) .ob-sideT{padding-top:116px} }

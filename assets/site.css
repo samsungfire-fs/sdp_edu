@@ -2396,19 +2396,13 @@ html.th-fade,html.th-fade *,html.th-fade *::before,html.th-fade *::after{transit
   .bar .tm button svg{width:17px; height:17px}
   .bar .tm button[aria-checked="true"]{background:#FFFFFF !important; color:#12121A !important; box-shadow:0 1px 3px rgba(18,18,26,.14) !important}
   [data-theme="dark"] .bar .tm button[aria-checked="true"]{background:#34344A !important; color:#FFFFFF !important; box-shadow:none !important}
-  /* 온보딩북 읽기: 바 높이는 그대로(58) · 알약 46 · 17.5px */
-  body.ob-on .menu{padding:4px}
-  body.ob-on .menu .menu-ul{top:4px; bottom:4px}
-  body.ob-on .menu a{height:40px; padding:0 16px; font-size:16px !important}
+  /* #531 온보딩북도 메뉴 바 · 캡슐 크기가 다른 메뉴와 같음(작은 메뉴 없앰) */
 }
 @media (min-width:1200px){
   body.hero-nav{--nh-bar:88px}
   body:not(.hero-nav) .bar .wrap{height:88px}
   .menu a, body.hero-nav .menu a{height:50px; padding:0 24px; font-size:18.5px !important}
   .bar .tm button{width:42px; height:42px}
-  body.ob-on .bar .wrap{height:58px}
-  body.ob-on .menu a{height:46px; padding:0 16px; font-size:17.5px !important}
-  body.ob-on .bar .tm button{width:38px; height:38px}
 }
 /* 배너 위 내 정보 줄(#459): 상자 없이 흰 글자 + 그림자 · 역할 배지 · 라이트/다크 두 칸 */
 .rb{height:24px; padding:0 10px; border-radius:999px}
@@ -2437,6 +2431,10 @@ html.th-fade,html.th-fade *,html.th-fade *::before,html.th-fade *::after{transit
   @media (hover:hover) and (pointer:fine){ body.ob-on .bar .who .ub:hover{background:#F1F1F8; color:#12121A} [data-theme="dark"] body.ob-on .bar .who .ub:hover{background:#272732; color:#EEEEF4} }
 }
 @media (min-width:641px) and (max-width:1199px){ body.ob-on .bar .who .ubt{display:none} }
+/* #531 ③ 캡슐 가운데 = 다른 메뉴와 같은 자리 · ④ 1024 ~ 1439는 이름 · 배지를 숨기고 로그아웃 아이콘만(캡슐과 겹치지 않게) · 641 ~ 1023은 캡슐이 폭을 거의 다 써서 로그아웃도 뺌(다른 메뉴 배너에 있음) */
+@media (min-width:641px){ body.ob-on .menu-box{left:calc(50% - var(--sbw, 0px) / 2)} }
+@media (min-width:641px) and (max-width:1023px){ body.ob-on .bar .who, body.ob-on .bar .tm{display:none} }
+@media (min-width:1024px) and (max-width:1439px){ body.ob-on .bar .who .ubt, body.ob-on .bar .who .nm, body.ob-on .bar .who .rb{display:none} }
 @media (min-width:641px){ body.ob-on .bar .wrap{max-width:none; padding-left:24px; padding-right:24px} }
 
 /* ================= #469 NEW 표시 = 그라데이션 알약 (12-21 · 인디고 리뉴얼에서 빠졌던 것) =================

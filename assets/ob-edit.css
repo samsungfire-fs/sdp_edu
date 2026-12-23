@@ -1087,6 +1087,9 @@ body .oe-tedit{font-weight:800 !important}
   .oe-dl, .oe-pl, .oe-rp, .oe-mini{top:calc(var(--oeTop,0px) + var(--oeHd,0px) + 4px)}
   .oe-twbw{top:calc(var(--oeTop,0px) + var(--oeHd,0px))}
   .oe-dl, .oe-pl, .oe-rp{max-height:calc(100vh - var(--oeTop,0px) - var(--oeHd,0px) - 20px)}
+  /* #508 ③ 처음 정한 붙는 자리(--oeSt) · 아래 여백(--oeFt) — 스크롤 중 바뀌지 않음 */
+  #obEd .oe-dl, #obEd .oe-pl, #obEd .oe-rp, #obEd .oe-mini{top:var(--oeSt, calc(var(--oeTop,0px) + var(--oeHd,0px) + 4px))}
+  #obEd .oe-dl, #obEd .oe-pl, #obEd .oe-rp{max-height:calc(100vh - var(--oeSt, 160px) - var(--oeFt, 20px))}
 }
 
 /* #475 ④ 사진 끌어 옮기기 — 들림 1.04배 · 그림자 · 원래 자리 점선 빈칸 · 손 모양 */
@@ -1158,4 +1161,34 @@ body .oe-tw .no{font-weight:800 !important}
 /* #505 ② 빈 상자 제목 · 설명 자리 = 고치는 중인 상자에만(작은 그림 · 자료실과 같은 높이) · 쪽 나누기 잴 때는 늘 숨김 */
 #oePgs .oe-flow .ob-call .ct.e0,#oePgs .oe-flow .ob-call .oe-cx.e0,#oePgs.oe-meas .oe-flow .ob-call .ct.e1,#oePgs.oe-meas .oe-flow .ob-call .oe-cx.e1{display:none}
 /* #505 (10) 좁은 폭(태블릿)에서 저장 상자 글이 오른쪽으로 잘리지 않게 — 덩어리 줄바꿈 풀기 */
-@media (max-width:1279px){ #oeRp .oe-dbx .nw{white-space:normal} }
+@media (max-width:1599px){ #oeRp .oe-dbx .nw{white-space:normal} }
+/* #508 ⑤ 쪽 · 작은 그림은 크기가 정해진 칸 — 한 쪽을 다시 잴 때 다른 쪽 · 화면 전체를 다시 재지 않게 */
+#oePgs .oe-ps{contain:layout style}
+#oeTh .oe-tsc{contain:strict}
+/* #513 사진 지우기 ✕ = 사진 안쪽 오른쪽 위(위 10 · 오른쪽 10) · 26 동그라미 · 누르는 범위 32 · 고른 사진은 옆 사진 · 손잡이보다 위 */
+#oePgs .ob-img.oe-on{z-index:60 !important}
+.oe-ih.oe-bx{right:calc(10px * var(--ik,1));top:calc(10px * var(--ik,1));width:calc(26px * var(--ik,1));height:calc(26px * var(--ik,1));background:rgba(18,18,26,.72);box-shadow:none;z-index:4}
+.oe-ih.oe-bx::before{content:"";position:absolute;inset:calc(-3px * var(--ik,1));border-radius:50%}
+.oe-ih.oe-bx svg{width:calc(14px * var(--ik,1));height:calc(14px * var(--ik,1))}
+.oe-ih.oe-bx:hover{background:#D92D20}
+/* #530 미리 보기 PC = 화면 가득(바깥 여백 · 주소 줄 · 모서리 · 그림자 없음) */
+.oe-pvs{padding:0}
+.oe-pvf.pc{border-radius:0;box-shadow:none}
+html.oe-pvfull{scrollbar-gutter:auto !important;overflow:hidden !important}
+/* #533 나갈 때 창 — [오늘 하루 보지 않기] 글자 버튼(버튼 줄 아래 8 · 가운데 · 창 아래 끝까지 12) */
+.modal:has(> .oe-q.oe-lvd){padding-bottom:12px}
+.oe-qday{align-self:center;display:block;margin:8px auto 0;height:36px;padding:0 14px;border:0;border-radius:10px;background:transparent;font:inherit;font-size:13.5px;color:var(--k-t2);cursor:pointer;transition:background-color .16s ease,color .16s ease}
+body .oe-q.oe-lvd .oe-qday{font-weight:400 !important}
+@media (hover:hover) and (pointer:fine){ .oe-qday:hover{background:var(--k-s2);color:var(--k-t1)} }
+/* #535 왼쪽 업무 목록의 업무 줄 = 리뉴얼 그라데이션(인디고 → 보라)을 연하게 */
+.oe-dg{background:linear-gradient(135deg,rgba(79,91,255,.17),rgba(138,92,255,.21));box-shadow:inset 0 0 0 1px rgba(104,92,255,.20);--dgt:#2F2A8C;--dgi:#5A50D8;color:var(--dgt)}
+[data-theme="dark"] .oe-dg{background:linear-gradient(135deg,rgba(90,102,255,.34),rgba(148,102,255,.30));box-shadow:inset 0 0 0 1px rgba(150,140,255,.24);--dgt:#F1F0FF;--dgi:#C4BEFF}
+.oe-dg .nm{color:var(--dgt)}
+.oe-dg .cv{color:var(--dgi)}
+.oe-dg .oe-pen{color:var(--dgi);opacity:1}
+.oe-dg.sel{box-shadow:inset 0 0 0 2px #5A50D8}
+[data-theme="dark"] .oe-dg.sel{box-shadow:inset 0 0 0 2px #A9A2FF}
+.oe-dg .oe-derr{color:var(--er)}
+@media (hover:hover) and (pointer:fine){ .oe-dg .nm:hover{box-shadow:inset 0 -1.5px 0 color-mix(in srgb,var(--dgt) 50%,transparent)} .oe-dg .oe-pen:hover{background:rgba(90,80,216,.14)} }
+/* 12-23 쪽 목록 칸이 좁은 폭에서 작은 그림 오른쪽이 잘리던 것 — 칸에 맞게 줄임 */
+@media (min-width:1024px) and (max-width:1599px){ #oeTh .oe-tsc{zoom:.88} }

@@ -718,7 +718,8 @@
       if (t === cur()) return;
       try { localStorage.setItem(KEY, t); } catch (er) {}   /* #439 ③ 어디서 바꿔도 한 값(사이트 · 관리자 · 온보딩북 · 편집) */
       if (SC.onThemePick) try { SC.onThemePick(t); } catch (er) {}   /* #439 ① 계정에 저장(사이트 = siteTheme · 관리자 = adminTheme) */
-      if (SC.obTheme.on) { SC.obTheme.prev = t; thFade(t); return; }   /* #415 ① 온보딩북 안: 첫 화면 · 쪽 · 메뉴 · 카드 · 확대 막대가 0.3초에 같이 바뀜 · 나가도 그 모드 */
+      if (SC.obTheme.on) SC.obTheme.prev = t;   /* 나가도 그 모드 · #534 온보딩북도 다른 메뉴처럼 누른 자리에서 원이 퍼짐(0.3초 색 전환은 저절로 바뀔 때만) */
+      clearTimeout(thFade._t); root.classList.remove("th-fade");
       var x = e && e.clientX, y = e && e.clientY;
       if (!x && !y && el) { var b = el.getBoundingClientRect(); x = b.left + b.width / 2; y = b.top + b.height / 2; }
       apply(t, x || innerWidth - 40, y || 40);

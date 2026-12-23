@@ -47,9 +47,20 @@
 <!-- #268 사번 로그인 배너 SALES DEVELOPMENT DEPARTMENT 그림 — 첫 화면부터 보이게 미리 받음(휴대폰 = 자간 .22em 그림) -->
 <link rel="preload" href="assets/ci-sdp-w.png?v=1" as="image" media="(min-width:641px)">
 <link rel="preload" href="assets/ci-sdp-w-mo.png?v=1" as="image" media="(max-width:640px)">
-<link rel="stylesheet" href="assets/site.css?v=20261222c">
+<link rel="stylesheet" href="assets/site.css?v=20261223d">
+<style>
+/* #527 미리 보기 창 — 메뉴 · 로고 · 뒤로 · 꼬리말 · 휴대폰 메뉴 숨기고 가운데 `온보딩북 [미리 보기]` */
+.pv-lbl{display:none}
+html.obpv #menuBox, html.obpv #barBack, html.obpv #barBrand, html.obpv .foot, html.obpv #mmBtn, html.obpv #mmPanel, html.obpv .who, html.obpv .who-sep{display:none !important}
+html.obpv .pv-lbl{display:flex;align-items:center;gap:8px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:var(--jua,'Jua'),sans-serif;font-size:18px;color:var(--t1,#14161F);white-space:nowrap}
+html.obpv .bar .wrap{position:relative}
+html.obpv .pv-lbl svg{color:var(--ac,#4F5BFF);flex:none}
+html.obpv .pv-lbl .c{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;font-family:inherit;font-size:12.5px;background:#E3E7F3;color:#4B567E;position:relative;top:-.75px}
+html[data-theme="dark"].obpv .pv-lbl .c{background:rgba(255,255,255,.08);color:#B9C0DA}
+</style>
 </head>
 <body>
+<script>/* #527 관리자 [미리 보기] 창 안 = 온보딩북만 */try{if(/[?&]obpv=1(&|$)/.test(location.search)&&window.parent!==window){document.documentElement.classList.add("obpv");window.__OBPV=1}}catch(e){}</script>
 
 <!-- #117~#125 홈 배너 = 30초 원테이크 타임랩스 영상(끝 = 처음, 끊김 없이 반복) + 가운데 흰 로고 · 위 내 정보 줄 · (PC · 태블릿) 아래 메뉴 줄이 배너 안
      #127 로그인 화면에서도 같은 배너(더 높게 + 메뉴 이름 줄), #128 로그인하면 배너는 그대로 이어지고 높이만 줄어듦 -->
@@ -84,6 +95,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span id="barBackText">전체</span>
     </a>
     <div class="menu-box" id="menuBox"><nav class="menu" id="menu" aria-label="메뉴"></nav></div>
+    <div class="pv-lbl" aria-label="온보딩북 미리 보기"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg><span class="t">온보딩북</span><span class="c">미리 보기</span></div>
     <span class="bar-brand" id="barBrand">영개파 교육 자료</span>
     <div class="who" id="who" hidden></div>
     <span class="usep who-sep" id="whoSep" aria-hidden="true" hidden></span>
@@ -112,7 +124,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/common.js?v=20261222i"></script>
+<script src="assets/common.js?v=20261223d"></script>
 <script>
 (function(){
   var esc = SC.esc, $ = function(id){ return document.getElementById(id); };
@@ -248,11 +260,12 @@
     if (!ul) return;
     if (!act || !act.offsetWidth){ ul.hidden = true; delete ul.dataset.x; return; }
     var cs = getComputedStyle(act), full = getComputedStyle(mn).getPropertyValue("--ulfull").trim() === "1", pl = full ? 0 : parseFloat(cs.paddingLeft) || 0, pr = full ? 0 : parseFloat(cs.paddingRight) || 0;
-    var x = act.offsetLeft + pl, w = act.offsetWidth - pl - pr;                 /* #86 밑줄은 글자 폭만큼 · #457 PC · 태블릿은 알약 전체(--ulfull) */
+    var ar = act.getBoundingClientRect(), mr = mn.getBoundingClientRect(), r2 = function(v){ return Math.round(v * 100) / 100; };   /* #532 ⑦ 소수점까지 재서 알약 = 고른 칸(0.2px 이하) */
+    var x = r2(ar.left - mr.left - mn.clientLeft + mn.scrollLeft + pl), w = r2(ar.width - pl - pr);                 /* #86 밑줄은 글자 폭만큼 · #457 PC · 태블릿은 알약 전체(--ulfull) */
     ul.hidden = false; ul.dataset.x = x; ul.dataset.w = w;
     if (!anim) ul.classList.remove("go");
     if (full){   /* #468 ⓒ PC · 태블릿 = 캡슐 전체 폭 그라데이션 한 장 + clip-path로 고른 칸만 보임(폭 움직임 없음) */
-      var W = mn.scrollWidth; ul.dataset.clip = "inset(0px " + Math.max(0, W - x - w) + "px 0px " + x + "px round 999px)";
+      var W = mn.scrollWidth; ul.dataset.clip = "inset(0px " + r2(Math.max(0, W - x - w)) + "px 0px " + x + "px round 999px)";
       ul.style.transform = "none"; ul.style.width = W + "px"; ul.style.clipPath = ul.dataset.clip; return;
     }
     ul.style.clipPath = ""; delete ul.dataset.clip;
@@ -265,24 +278,26 @@
     var mn0 = $("menu"); if (mn0.dataset.cur === String(cur) && performance.now() - (mn0._dt || 0) < 1500) return;
     mn0.dataset.cur = String(cur); mn0._dt = performance.now();
     var mn = $("menu"), old = mn.querySelector(".menu-ul"), from = old && old.dataset.x != null && !old.hidden ? { x: +old.dataset.x, w: +old.dataset.w, clip: old.dataset.clip || "" } : null;
+    var fromC = from && from.clip && old.getAnimations && old.getAnimations().length ? getComputedStyle(old).clipPath : "";   /* #532 ⑥ 움직이던 중이면 지금 보이는 자리에서 */
     mn.innerHTML = SC.MENUS.map(function(c){
       return '<a href="' + (c.id === "research" ? rUrl() : menuUrl(c.id)) + '" data-go' + (c.id === cur ? ' aria-current="page"' : '') + '>' + esc(c.label) + '</a>';
     }).join("") + (obSee() ? '<a href="' + ROOT + 'onboarding/" data-go' + (cur === "onboarding" ? ' aria-current="page"' : '') + '>온보딩북<span class="ob-chip ob-test">관리자만</span></a>' : '') +   /* #336 온보딩북은 관리자에게만(#318 · #335 취소) — 관리자가 아니면 메뉴에 아예 없음 */
       '<span class="menu-ul" aria-hidden="true" hidden></span>';
     var ul = mn.querySelector(".menu-ul"), act = mn.querySelector("[aria-current]");
+    if (from && fromC) from.clip = fromC;
     if (from && old && old.style.getPropertyValue("--mcu")) ul.style.setProperty("--mcu", old.style.getPropertyValue("--mcu"));   /* 앞 메뉴 색에서 시작해 미끄러지며 바뀜 */
     var mcu = cur === "all" ? "var(--mc-all)" : SC.menuVar(cur);   /* #110 고른 메뉴 밑줄 = 메뉴 색 */
     SC.menuLr(document.body, cur || "all");   /* #114 이 화면 라인 리빌 빛 줄 = 메뉴 색 */
     var band = null;
     if (act && act.offsetWidth && !REDUCE){
-      if (from && from.x !== act.offsetLeft) band = from;
+      if (from && Math.abs(from.x - (act.offsetLeft + (from.clip ? 0 : parseFloat(getComputedStyle(act).paddingLeft) || 0))) > 1) band = from;
       else if (!from) ul.classList.add("grow");
     }
     placeUl(true);
-    /* #468 ⓒ 고른 칸 옮기기 = 한 곡선(.16,1,.3,1) 0.42초 — 튕김 · 빛 한 줄 · 글자 톡 없음. PC · 태블릿은 clip-path만, 휴대폰 밑줄은 자리 · 폭 */
+    /* #532 ② 고른 칸 옮기기 = 0.38초 (.4,0,.2,1) · 메뉴 줄과 같은 곡선 — 튕김 · 빛 한 줄 · 글자 톡 없음. PC · 태블릿은 clip-path만, 휴대폰 밑줄은 자리 · 폭 */
     if (band && ul.animate){
-      if (ul.dataset.clip && band.clip) ul.animate([{ clipPath: band.clip }, { clipPath: ul.dataset.clip }], { duration: 420, easing: EZ_IN });
-      else if (!ul.dataset.clip) ul.animate([{ transform: "translateX(" + band.x + "px)", width: band.w + "px" }, { transform: "translateX(" + ul.dataset.x + "px)", width: ul.dataset.w + "px" }], { duration: 420, easing: EZ_IN });
+      if (ul.dataset.clip && band.clip) ul.animate([{ clipPath: band.clip }, { clipPath: ul.dataset.clip }], { duration: 380, easing: "cubic-bezier(.4,0,.2,1)" });
+      else if (!ul.dataset.clip) ul.animate([{ transform: "translateX(" + band.x + "px)", width: band.w + "px" }, { transform: "translateX(" + ul.dataset.x + "px)", width: ul.dataset.w + "px" }], { duration: 380, easing: "cubic-bezier(.4,0,.2,1)" });
     }
     if (ul.style.getPropertyValue("--mcu") && !REDUCE){ void ul.offsetWidth; } ul.style.setProperty("--mcu", mcu);
     menuShow();
@@ -299,8 +314,8 @@
       cancelAnimationFrame(menuSlide);
       if (Math.abs(to - x0) > 1){
         if (REDUCE || !mn.offsetWidth) mn.scrollLeft = to;
-        else { var E = bez(.16, 1, .3, 1), t0 = performance.now();   /* #468 ⓕ 420ms · 들어옴 곡선 */
-          (function step(t){ var k = Math.min(1, (t - t0) / 420); mn.scrollLeft = x0 + (to - x0) * E(k); if (k < 1) menuSlide = requestAnimationFrame(step); else menuFade(); })(t0); }
+        else { var E = bez(.4, 0, .2, 1), t0 = performance.now();   /* #532 380ms · 알약과 같은 곡선 */
+          (function step(t){ var k = Math.min(1, (t - t0) / 380); mn.scrollLeft = x0 + (to - x0) * E(k); if (k < 1) menuSlide = requestAnimationFrame(step); else menuFade(); })(t0); }
       }
     }
     menuFade();
@@ -672,8 +687,8 @@
     if (window.OBView) return Promise.resolve();
     return OB_LOAD || (OB_LOAD = new Promise(function(ok, no){
       var n = 2, one = function(){ if (--n === 0) ok(); };   /* 글꼴 · 첫 화면 모양(css)까지 받은 뒤에 — 모양 없는 첫 화면이 한 프레임도 안 보이게 */
-      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = ROOT + "assets/onboard.css?v=20261222i"; l.onload = one; l.onerror = one; document.head.appendChild(l);
-      var sc = document.createElement("script"); sc.src = ROOT + "assets/onboard.js?v=20261222i"; sc.onload = one; sc.onerror = function(){ OB_LOAD = null; no(); }; document.head.appendChild(sc);
+      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = ROOT + "assets/onboard.css?v=20261223d"; l.onload = one; l.onerror = one; document.head.appendChild(l);
+      var sc = document.createElement("script"); sc.src = ROOT + "assets/onboard.js?v=20261223d"; sc.onload = one; sc.onerror = function(){ OB_LOAD = null; no(); }; document.head.appendChild(sc);
     }).then(function(){
       OBView.init({ root: ROOT, isAdm: isAdm, org: function(){ return PV ? (PV.org || "") : SES && SES.p ? (SES.p === "소속 파트 없음" ? "-" : SES.p) : (SES && SES.o) || ""; },   /* #448 직접 지정 > 사번 명단 · 없음 = 받은 파트만 */ perm: function(){ return PV || !SES || SES.m ? "*" : SES.v == null ? [] : SES.v; },   /* #438 */ reduce: REDUCE, menuUrl: menuUrl, toast: toast, key: function(){ return PV ? [PV.key, PV.okey || ""] : SES ? [SES.ok || "", SES.a ? SES.k : ""] : ""; },   /* ④ 사진 열기 */
         getJson: PV ? function(u){ return /onboarding\.enc/.test(u) ? Promise.resolve({ pv: 1 }) : getJson(u); } : getJson,
@@ -1174,13 +1189,14 @@
   function route(split){
     Share.close(); MM.close(true);
     var r = parse();
+    if (window.__OBPV && !r.ob){ history.replaceState(null, "", ROOT + "onboarding/"); r = parse(); }   /* #527 ② 미리 보기 창 안에서는 온보딩북 밖으로 안 나감 */
     if (r.ob && !obSee()){ history.replaceState(null, "", menuUrl("all")); r = parse(); }   /* #336 관리자가 아니면 온보딩북 주소로 와도 전체 강의로 */
     var view = r.v ? "video" : r.r ? "research" : r.ob ? "ob" : "list";
     if (!r.ob){ document.documentElement.classList.remove("ob-boot"); if (window.OBView) OBView.leave(); }   /* #435 온보딩북이 아니면 바로 보통 화면 */
     didRestore = false;
     document.title = TAB_TITLE;
     document.body.classList.toggle("r-page", !r.v && !!r.r);
-    if (!(OBN && OBN.dir === "in")) heroGo(r, restoreNext || r.ob || OBN ? "still" : "");   /* #392 들어가는 동안 배너는 그대로(한 덩어리로 올라감) */   /* #140 · #159 배너 머리 · 메뉴 이동 전환 · #374 ② 온보딩북은 배너 · 메뉴 줄 · #app 따라 움직임 없음 */
+    heroGo(r, restoreNext || r.ob || CALMN ? "still" : "");   /* #140 · #159 배너 머리 · 메뉴 이동 전환 · #374 ② 온보딩북은 배너 · 메뉴 줄 · #app 따라 움직임 없음 */
     /* 11-23 사용자: 메뉴를 누르는 순간 '뚝' 끊김 — 배너 · 밑줄 움직임을 먼저 시작하고(이번 프레임), 무거운 목록 그리기는 다음 작업에서.
        목록이 나타나는 시각은 누른 순간 기준 그대로(revealAbs) */
     if (split){
@@ -1256,128 +1272,98 @@
     bar.style.transform = "translateY(" + (g.pos - real).toFixed(2) + "px)";
     return true;
   }
-  /* #392 메뉴 ↔ 온보딩북 = 한 번에 한 화면(두 화면이 동시에 반투명인 순간 0) · 배너 + 메뉴 줄은 한 덩어리 · 온보딩북은 메뉴 줄이 맨 위에 닿은 뒤에만
-     들어갈 때 0~220 지금 화면 나감(아래 12px · 투명) → 220~720 배너 + 메뉴 줄 같이 위로 → 720~1300 온보딩북(왼쪽 칸 왼 24px · 쪽 아래 40px · 14°)
-     나올 때 0~240 온보딩북 나감 → 240~740 배너 + 메뉴 줄 같이 아래로 → 740~ 새 화면 카드 40ms씩 · 배너가 안 보이면(스크롤) 배너 움직임은 건너뜀
-     움직이는 중 또 누르면 지금 자리에서 이어 감(처음으로 튀지 않음). PC만(휴대폰 · 동작 줄이기는 그대로) */
-  var OBN = null, EZN = bez(.16, 1, .3, 1), ULS = false;
-  function obNavOk(){ return !REDUCE && !!document.body.animate && innerWidth >= 1024; }   /* #452 온보딩북은 1024 미만이 휴대폰 · 태블릿 화면 */
-  function hbEls(){ return [HERO, document.querySelector(".bar")].filter(Boolean); }
-  function hbSet(y){
-    hbEls().forEach(function(el){
-      if (el.getAnimations) el.getAnimations().forEach(function(a){ if (!(window.CSSTransition && a instanceof CSSTransition) || a.transitionProperty === "transform") a.cancel(); });
-      el.style.transitionProperty = y == null ? "" : "background-color, box-shadow, border-color, opacity";
-      el.style.transform = y == null ? "" : "translateY(" + y.toFixed(2) + "px)";
-    });
+  /* #532 메뉴 바꾸기 = 전부 하나로 차분하게(PC · 태블릿 · 휴대폰) — 자리를 옮기는 건 메뉴 줄 · 알약뿐(0~380 · .4,0,.2,1), 나머지는 투명도만:
+     0~140 지금 화면 한 덩어리 사라짐 → 안 보이는 사이 새 화면을 끝 모습으로 그림(배너 높이 · 스크롤도 이때) → 220~420 새 화면 나타남.
+     연달아 누르면 앞 움직임은 버리고 지금 보이는 상태에서 마지막 메뉴로만. #392 원 · 배너 밀기 · #375 줄 곡선은 메뉴 바꾸기에서 안 씀 */
+  var POSY = {};   /* 메뉴를 누르기 직전 스크롤 — 뒤로 가기로 돌아오면 그 자리로(새 화면을 나중에 그려서 브라우저가 되돌린 값은 앞 화면 길이에 잘림) */
+  var CN = null, CALMN = false, CE = "cubic-bezier(.4,0,.2,1)";
+  function calmEls(){
+    var a = [HERO, $("app"), document.querySelector(".foot"), $("obView"), $("obCover")];
+    if (document.body.classList.contains("ob-on")) a.push(document.querySelector(".bar .who"), document.querySelector(".bar .tm"));
+    return a.filter(Boolean);
   }
-  function heroH(){ return HERO && getComputedStyle(HERO).display !== "none" ? HERO.offsetHeight : (OBN && OBN.H) || 0; }
-  function obNav(to, from, y0){
-    var now = performance.now(), prev = OBN, cur = prev ? prev.y : null;
-    if (prev && prev.dir === "in" && to.ob) return;   /* 들어가는 중 같은 곳 */
-    if (prev && prev.dir === "out" && !to.ob && !prev.done.route){ drawMenu(menuKey(to)); return; }   /* 나가는 중 다른 메뉴: 그대로 이어서(곧 새 주소로 그림) */
-    if (prev){ cancelAnimationFrame(prev.raf); if (prev.ghost) gone(prev.ghost, 0); if (prev.apH){ prev.apH.style.minHeight = ""; prev.apH = null; } if (prev.shell){ prev.shell.remove(); prev.shell = null; } }
-    BG = null;
-    var dir = to.ob ? "in" : "out";
-    var g = OBN = { dir: dir, t0: now, raf: 0, H: 0, y: 0, done: {} };
-    ULS = true; if (dir === "in") drawMenu("onboarding");   /* ④ 밑줄은 누르는 순간 출발 */
-    if (dir === "in"){
-      var Hh = HERO ? HERO.offsetHeight : 0; g.H = Hh || (prev && prev.H) || 0;
-      if (prev && prev.dir === "out" && prev.done.route){   /* 나오다가 다시 들어감: 지금 자리에서 위로 */
-        g.s = cur; g.skipOut = true; g.y = cur;
-      } else if (prev && prev.dir === "out"){   /* 온보딩북이 아직 나가는 중: 그대로 다시 보이기 */
-        g.s = -g.H; g.skipOut = true; g.skipBan = true; g.y = -g.H; g.back = true;
-      } else {
-        g.skipBan = y0 >= Hh - 1; g.s = g.skipBan ? -Hh : -Math.min(y0, Hh); g.y = g.s;
-        var app = $("app");
-        if (app.firstChild){ var gq = ghostMove(app); gq.style.zIndex = "5"; g.ghost = gq;
-          g.ga = gq.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(12px)" }], { duration: 220, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }); gone(gq, 600); }
-      }
-      if (!g.back){
-        if (innerWidth >= 1024){ document.documentElement.style.overflow = "hidden"; document.documentElement.style.scrollbarGutter = "auto"; }   /* 스크롤 막대는 누르는 순간 없앰(움직이는 동안) — 원 가운데가 끝 자리와 맞게 */
-        var apH = $("app"); apH.style.minHeight = Math.max(apH.offsetHeight, innerHeight) + "px"; g.apH = apH;   /* #413 ③ 앞 화면을 빼도 페이지 높이가 줄지 않게(안내 줄 · 스크롤 막대가 움직이지 않게) */
-        g.pre = !!(window.OBView && OBView.coverPre && from !== "ob" && OBView.coverPre());
-        if (!g.pre && !window.OBView && from !== "ob" && isAdm()) g.pre = obShell(g);   /* #415 ⑧ 온보딩북 파일을 아직 못 받았어도 누르는 순간 남색 원부터 — 글 · 쪽은 받는 대로 */   /* #412 ③ 누르는 순간 첫 화면 원이 퍼짐(배너 · 메뉴 줄 올라가는 것과 동시에) */
-        document.body.classList.add("ob-wait");
-        if (!g.skipBan){ document.body.classList.add("ob-hold"); }
-        if (window.OBView && OBView.noIntro) OBView.noIntro();
-        if (g.skipBan) document.body.classList.add("ob-skipban");   /* 배너가 안 보이던 자리: 배너는 숨긴 채 맨 위로 — 한 프레임도 안 보이게 */
-        window.scrollTo(0, 0); if (!g.skipBan) hbSet(g.s);
-        if (from !== "ob"){ g.wait = true;
-          if (g.pre) setTimeout(function(){ if (OBN === g){ route(); g.wait = false; } }, 1050);   /* 첫 화면이 다 덮은 뒤에 읽기 화면을 그림 — 원 · 메뉴 줄 움직이는 동안 무거운 일 없음 */
-          else requestAnimationFrame(function(){ setTimeout(function(){ if (OBN === g){ route(); g.wait = false; } }, 0); }); }   /* 무거운 그리기는 다음 차례로 — 밑줄 · 지금 화면 나감이 누른 순간 시작 */
-      } else { drawMenu("onboarding"); var ov0 = $("obView"); if (ov0){ g.op = +getComputedStyle(ov0).opacity; ov0.getAnimations().forEach(function(a){ a.cancel(); }); ov0.style.opacity = g.op; } }
-      document.body.classList.remove("ob-navout");
-    } else {
-      g.H = (prev && prev.H) || (HERO ? (function(){ var d0 = getComputedStyle(HERO).display; return d0 === "none" ? 0 : HERO.offsetHeight; })() : 0);
-      g.inRoute = !!prev && ((prev.dir === "in" && !prev.done.reveal) || (prev.dir === "out" && prev.done.route));   /* 들어가다가 온보딩북이 보이기 전에 다시 나옴 · 나오는 중 다른 메뉴 */
-      if (g.inRoute) drawMenu(menuKey(to));
-      if (g.inRoute){ g.s = cur == null ? 0 : cur; g.y = g.s; if (window.OBView && OBView.coverClose) g.fa = OBView.coverClose(); }   /* #412 첫 화면이 퍼지는 중 다른 메뉴: 그 탭 쪽으로 줄어듦 */
-      else { g.s = null; drawMenu(menuKey(to)); var ov = $("obView"); if (ov){ ov.getAnimations().forEach(function(a){ a.cancel(); }); g.fa = (OBView.coverClose && OBView.coverClose()) || ov.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(12px)" }], { duration: 220, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }); } }   /* #411 첫 화면이면 새 탭 쪽으로 원이 줄어듦(0.55초) */   /* 240에 새 화면 — 20ms 여유(한 프레임도 겹치지 않게) */
+  function calmBar(bar, from, to, at){   /* 메뉴 줄 = transform만(화면 밖 계산 없음) · at = 이미 지난 시간 */
+    var a = bar.animate([{ transform: "translateY(" + from.toFixed(2) + "px)" }, { transform: "translateY(" + to.toFixed(2) + "px)" }], { duration: 380, easing: CE, fill: "both" });
+    a.id = "calm"; if (at > 0) a.currentTime = Math.min(380, at); return a;
+  }
+  function calmTop(ob){   /* 새 화면에서 메뉴 줄이 놓일 자리(맨 위로 간 뒤) — 배너 끝 높이를 지금 화면은 그대로 둔 채 잼 */
+    if (ob) return 0;
+    var B = document.body, on = B.classList.contains("ob-on"), h0 = HERO.classList.contains("h-home"), h1 = menuKey(parse()) === "all";
+    if (on) B.classList.add("ob-hold");
+    HERO.classList.toggle("h-home", h1); HERO.classList.toggle("h-menu", !h1);
+    var v = getComputedStyle(HERO).display === "none" ? 0 : HERO.offsetTop + HERO.offsetHeight;
+    HERO.classList.toggle("h-home", h0); HERO.classList.toggle("h-menu", !h0);
+    if (on) B.classList.remove("ob-hold");
+    return v;
+  }
+  function calmGo(to, y0, pop){
+    var root = document.documentElement, bar = document.querySelector(".bar"), prev = CN, now = performance.now();
+    var A = barTop(), hid = root.classList.contains("calm-h");
+    BG = null; bar.style.transform = ""; bar.style.transitionProperty = "";
+    if (prev){ clearTimeout(prev.t1); clearTimeout(prev.t2); }
+    else { heroClear(); if (glideAt) glideAt = 0; }
+    document.body.classList.remove("ob-hold", "ob-wait");
+    var els = calmEls(), ops = els.map(function(el){ return hid ? 0 : +getComputedStyle(el).opacity; });
+    els.forEach(function(el, i){ el.getAnimations().forEach(function(a){ if (a.id === "calm") a.cancel(); });
+      if (!hid) el.animate([{ opacity: ops[i] }, { opacity: 0 }], { duration: 140, easing: "ease-out", fill: "forwards" }).id = "calm"; });
+    bar.getAnimations().forEach(function(a){ if (a.id === "calm") a.cancel(); });
+    var H = $("hero"), stuck = !to.ob && !pop && y0 > 2 && getComputedStyle(H).display !== "none" && A <= 0.5;   /* 메뉴 줄이 이미 맨 위에 붙어 있으면(스크롤한 상태) 줄은 그대로 — 새 목록의 처음이 그 아래에 */
+    var g = CN = { t0: now, B: stuck ? 0 : calmTop(!!to.ob) };
+    var R0 = barTop();   /* 움직임 없는 지금 배치 자리 */
+    g.ba = Math.abs(A - g.B) > .5 || Math.abs(A - R0) > .5 ? calmBar(bar, A - R0, g.B - R0, 0) : null;
+    g.A = A;
+    drawMenu(menuKey(to));
+    g.t1 = setTimeout(function(){
+      var go = function(){ if (CN === g) calmSwap(g, to, stuck, pop); };
+      if (to.ob && !window.OBView) obLoad().then(go, go); else go();   /* 온보딩북 파일을 아직 못 받았으면 바탕색 · 메뉴 줄은 끝 자리에서 기다림 */
+    }, 150);
+  }
+  function calmSwap(g, to, stuck, pop){
+    var root = document.documentElement, bar = document.querySelector(".bar");
+    root.classList.add("calm-h");
+    var ap = $("app"), L0 = SC.lineReveal; ap.style.minHeight = "";
+    [].forEach.call(document.querySelectorAll(".lgx-gh"), function(x){ x.remove(); });
+    if (window.OBView && to.ob) OBView.calm(true);
+    CALMN = true; QUIET = true; SC.lineReveal = function(b){ if (b) b.classList.remove("wait"); };
+    try { route(); } finally { SC.lineReveal = L0; QUIET = false; CALMN = false; }
+    var lv = document.querySelector("#obView.leave"); if (lv) lv.remove();
+    calmEls().forEach(function(el){ el.getAnimations().forEach(function(a){ if (a.id === "calm") a.cancel(); }); });
+    var fh = getComputedStyle(HERO).display === "none" ? 0 : HERO.offsetTop + HERO.offsetHeight;
+    if (!to.ob) window.scrollTo(0, pop ? (POSY[location.href] || 0) : stuck ? fh : 0);
+    var t = g.ba && g.ba.currentTime != null ? +g.ba.currentTime : performance.now() - g.t0;
+    if (g.ba) g.ba.cancel();
+    var R1 = barTop();
+    if (Math.abs(R1 - g.B) < 1){ if (g.ba) g.ba = calmBar(bar, g.A - R1, 0, t); }
+    else {   /* 목록이 짧아 덜 내려갔거나 뒤로 가기로 스크롤이 되돌아온 때: 지금 자리에서 놓일 자리로 */
+      var p = g.A + (g.B - g.A) * CEF(Math.min(1, t / 380));
+      g.ba = bar.animate([{ transform: "translateY(" + (p - R1).toFixed(2) + "px)" }, { transform: "none" }], { duration: Math.max(160, 380 - t), easing: "ease-out" }); g.ba.id = "calm";
     }
-    ULS = false;
-    g.raf = requestAnimationFrame(function f(){ if (OBN !== g) return; if (obNavStep(g)) g.raf = requestAnimationFrame(f); else if (OBN === g) OBN = null; });
+    if (g.ba) g.ba.onfinish = function(){ g.ba.cancel(); };
+    calmEnd();
+    var show = function(){
+      if (CN !== g) return;
+      g.t2 = setTimeout(function(){
+        requestAnimationFrame(function(){
+          if (CN !== g) return; CN = null;
+          calmEnd(); if (window.OBView && to.ob) OBView.calm(false);
+          root.classList.remove("calm-h");
+          calmEls().forEach(function(el){ var a = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-out" }); a.id = "calm"; });
+        });
+      }, Math.max(0, 212 - (performance.now() - g.t0)));
+    };
+    if (to.ob && window.OBView) OBView.loaded().then(show, show); else show();   /* 새 화면을 아직 못 받았으면 바탕색으로 기다렸다가 */
   }
-  /* #415 ⑧ 받기 전 임시 원: 첫 화면과 같은 바탕 · 같은 원(끝 자리 탭 가운데에서 1초) → 파일이 오면 첫 화면이 같은 시점부터 이어받고 이 층은 빠짐 */
-  function obShell(g){
-    var tab = document.querySelector('#menu a[href$="onboarding/"]'), bar = document.querySelector(".bar"); if (!tab || !bar || !document.body.animate) return false;
-    var bh = bar.offsetHeight || 66, q = tab.getBoundingClientRect(), b = bar.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top - b.top + q.height / 2 - bh;
-    var sh = document.createElement("div"); sh.id = "obShell"; sh.setAttribute("aria-hidden", "true");
-    sh.style.cssText = "position:fixed;left:0;right:0;bottom:0;top:" + bh + "px;z-index:19;pointer-events:none;background:" + (document.documentElement.getAttribute("data-theme") === "dark" ? "#05081A" : "#070B24");
-    document.body.appendChild(sh);
-    var at = " at " + x.toFixed(1) + "px " + y.toFixed(1) + "px)";
-    sh.animate([{ clipPath: "circle(0px" + at }, { clipPath: "circle(2200px" + at }], { duration: 1000, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" });
-    var t0 = performance.now(), off = function(){ setTimeout(function(){ sh.remove(); }, 60); };
-    obLoad().then(function(){ if (OBN === g && OBView.coverPre && OBView.coverPre(t0)) off(); else sh.remove(); }, function(){ sh.remove(); });
-    g.shell = sh; return true;
+  var CEF = bez(.4, 0, .2, 1);
+  /* 메뉴가 바뀌는 사이 강의를 열거나 뒤로 가면 이 움직임은 그 자리에서 그만(늦은 그리기가 끼어들지 않게) */
+  function calmStop(){
+    if (!CN) return; clearTimeout(CN.t1); clearTimeout(CN.t2); CN = null; document.documentElement.classList.remove("calm-h");
+    calmEls().concat(document.querySelector(".bar")).forEach(function(el){ el.getAnimations().forEach(function(a){ if (a.id === "calm") a.cancel(); }); });
+    if (window.OBView) OBView.calm(false);
   }
-  function obNavStep(g){
-    var t = performance.now() - g.t0;
-    if (g.dir === "in"){
-      if (g.back){ obReveal(g, true); return false; }
-      if (g.pre){   /* #412 ③ 첫 화면: 누른 순간부터 배너 · 메뉴 줄 0.7초 위로(원 1초와 겹침) → 다 덮은 뒤 읽기 화면 */
-        if (!g.skipBan && t < 700){ g.y = g.s + (-g.H - g.s) * EZN(t / 700); hbSet(g.y); return true; }
-        if (!g.done.top){ g.done.top = true; g.y = -g.H; if (!g.skipBan) hbSet(g.y); }
-        if (g.wait) return true;
-        if (!g.done.reveal){ g.done.reveal = true; document.body.classList.remove("ob-hold", "ob-skipban"); hbSet(null); obReveal(g); }
-        return false;
-      }
-      if (g.wait || (g.ga && g.ga.playState !== "finished" && g.ga.playState !== "idle")){ g.t1 = null; return true; }   /* 지금 화면이 다 나간 뒤에만(무거운 그리기로 늦게 시작해도) */
-      if (g.t1 == null) g.t1 = g.skipOut ? 0 : Math.max(220, t);
-      var t1 = g.t1, t2 = g.skipBan ? t1 : t1 + 500;
-      if (!g.skipBan && t < t2){ var k = Math.max(0, t - t1) / 500; g.y = g.s + (-g.H - g.s) * EZN(k); hbSet(g.y); return true; }
-      if (!g.done.reveal){ g.done.reveal = true; g.y = -g.H; document.body.classList.remove("ob-hold", "ob-skipban"); hbSet(null); obReveal(g); }
-      return t < t2 + 600;
-    }
-    /* 나올 때 */
-    var r0 = g.inRoute ? 0 : 240;
-    if (t < r0 || (!g.done.route && g.fa && g.fa.playState === "running")) return true;   /* 온보딩북이 다 나간 뒤에만 */
-    if (!g.done.route && g.fa && g.rt == null) g.rt = t;
-    if (g.rt != null) r0 = Math.max(r0, g.rt);
-    if (!g.done.route){
-      g.done.route = true;
-      var app = $("app"); document.body.classList.add("ob-navout"); document.documentElement.style.overflow = ""; document.documentElement.style.scrollbarGutter = "";
-      document.body.classList.add("ob-wait"); route(); document.body.classList.remove("ob-hold");   /* 나가는 온보딩북이 다시 보이지 않게(ob-wait는 끝에 뺌) */
-      g.H = HERO && getComputedStyle(HERO).display !== "none" ? HERO.offsetHeight : 0;
-      if (g.s == null) g.s = -g.H;
-      g.y = g.s; hbSet(g.y); window.scrollTo(0, 0);
-    }
-    var k2 = Math.min(1, (t - r0) / 500);
-    if (k2 < 1){ g.y = g.s + (0 - g.s) * EZN(k2); hbSet(g.y); return true; }
-    if (!g.done.cards){ g.done.cards = true; g.y = 0; hbSet(null); document.body.classList.remove("ob-navout", "ob-wait"); cardsIn(0, 40);
-      var ft = document.querySelector(".foot"); if (ft && ft.animate) ft.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 260, easing: "ease", fill: "backwards" }); }   /* #413 ② 안내 줄은 새 화면이 다 들어온 뒤 0.2초에 */
-    return false;
-  }
-  function obReveal(g, back){
-    document.body.classList.remove("ob-wait"); if (g && g.apH){ g.apH.style.minHeight = ""; g.apH = null; }
-    if (window.OBView && OBView.coverIn && OBView.coverIn()) return;   /* #411 온보딩북 첫 화면: 탭 가운데에서 남색 원이 퍼짐(읽기 화면은 그 뒤) */
-    var ov = $("obView"); if (!ov || !ov.animate) return;
-    if (back){ var o0 = g.op != null ? g.op : 0; ov.style.opacity = ""; ov.animate([{ opacity: o0, transform: "translateY(" + (12 * (1 - o0)).toFixed(1) + "px)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: "cubic-bezier(.16,1,.3,1)" }); return; }
-    var side = ov.querySelector(".ob-side"), vp = ov.querySelector(".ob-vp"), info = ov.querySelector(".ob-info"), rail = ov.querySelector(".ob-rail"), mp = ov.querySelector(".ob-mp");
-    var o = { duration: 580, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" };
-    if (!side && !vp){ ov.animate([{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }], o); return; }
-    if (side) side.animate([{ transform: "translateX(-24px)", opacity: 0 }, { transform: "none", opacity: 1 }], o);
-    if (vp) vp.animate([{ transform: "perspective(1400px) translateY(40px) rotateX(14deg)", opacity: 0 }, { transform: "none", opacity: 1 }], o);
-    [info, rail, mp].forEach(function(el){ if (el) el.animate([{ transform: "translateY(16px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 580, delay: 60, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" }); });
+  /* 새 화면은 처음부터 다 그려진 모습 — 한 번만 도는 등장 움직임은 끝 모습으로(계속 도는 배경은 그대로) */
+  function calmEnd(){
+    calmEls().forEach(function(el){ if (!el.getAnimations) return;
+      el.getAnimations({ subtree: true }).forEach(function(a){ if (a.id === "calm") return; try { var e = a.effect.getComputedTiming().endTime; if (isFinite(e)) a.finish(); } catch (er){} }); });
   }
   /* #374 ③ 온보딩북으로 들어갈 때는 #obView 자기 자신만 방향 넘김(옆 칸 · 쪽 차례 등장은 그 위에 그대로) — 처음엔 온보딩북 파일을 받은 뒤 */
   function obIn(){ var ov = $("obView"); if (!OBIN || !ov) return; if (window.OBView && OBView.isCover && OBView.isCover()){ OBIN = 0; return; }   /* #411 첫 화면은 자기 원으로 열림 */ var od = OBIN; OBIN = 0; if (ov.animate && !REDUCE) ov.animate([{ transform: "translateX(" + (60 * od * mvK()) + "px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 520, easing: "cubic-bezier(.16,1,.3,1)" }); }
@@ -1387,15 +1373,6 @@
     /* #468 ⓑ 새 화면 = 보던 화면이 사라진 뒤(0.16초) 나타남 — 옆으로 밀기 · 흐림 없이 옅게만, 줄들은 소프트 라이즈 */
     $("app").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: delay || 0, easing: EZ_IN, fill: "backwards" });
     if (later) CARDS = (delay || 0) + 60; else cardsIn((delay || 0) + 60);
-  }
-  /* #359 ⑲ 메뉴 누를 때: 누른 자리 물결(지름 = 메뉴 칸 폭 1.2배, 0.5초) */
-  function menuRipple(a, e){
-    if (REDUCE || !document.body.animate) return;
-    var box = $("menuBox"), br = box.getBoundingClientRect(), ar = a.getBoundingClientRect(), dm = ar.width * 1.2;
-    var rp = document.createElement("span"); rp.className = "menu-rip"; rp.setAttribute("aria-hidden", "true");
-    rp.style.cssText = "width:" + dm + "px;height:" + dm + "px;left:" + ((e.clientX || ar.left + ar.width / 2) - br.left - dm / 2) + "px;top:" + ((e.clientY || ar.top + ar.height / 2) - br.top - dm / 2) + "px";
-    box.appendChild(rp);
-    rp.animate([{ transform: "scale(.2)", opacity: 1 }, { transform: "scale(1)", opacity: 0 }], { duration: 500, easing: "cubic-bezier(.16,1,.3,1)" }).onfinish = function(){ rp.remove(); };
   }
   /* 같은 사이트 안 이동은 새로 불러오지 않고 바로 바꿈 */
   document.addEventListener("click", function(e){
@@ -1409,16 +1386,17 @@
     if (lastView === "video" && lstash && lstash.url === a.href.split("#")[0]){ history.pushState(null, "", a.href); lecBack(); return; }
     restoreNext = lastView === "video" && !!a.closest("#barBack, .back-all");
     var y0 = window.scrollY, from = lastView, mFrom = $("menu").dataset.cur || "all", barA = barTop();
-    if (a.closest("#menu")) menuRipple(a, e);
     /* #195 · #207 목록에서 강의 카드를 누르면: 그 썸네일이 그대로 커져 영상 칸이 됨 */
     var lcard = from === "list" && !REDUCE && document.body.animate && a.classList.contains("card") && a.querySelector(".thumb img") && $("listBody") && a.closest("#app");
     var fromUrl = location.href.split("#")[0];
     if (lcard) srManual();   /* #271 목록 칸에서 정해 둬야 뒤로가기로 이 칸에 돌아올 때 브라우저가 스크롤을 먼저 옮기지 않음 */
+    POSY[location.href] = y0;
     if (a.href !== location.href) history.pushState(null, "", a.href);
+    if (parse().v) calmStop();
     if (lcard && parse().v){ lecOpen(a, y0, fromUrl); return; }
     /* #177 스크롤을 내린 채 다른 메뉴(목록)로 갈 때: 같은 화면에서 맨 위로 700ms 미끄러지며 보던 목록은 0~250 옅어지며 8px 아래로, 새 목록은 600~ 라인 리빌 */
     var to = parse(), mDir = menuIdx(menuKey(to)) >= menuIdx(mFrom) ? 1 : -1, mMove = !to.v && from !== "video" && menuKey(to) !== mFrom, glide = !to.ob && !REDUCE && y0 > 2 && !restoreNext && (from === "list" || from === "research") && !to.v;
-    if (!to.v && !restoreNext && obNavOk() && (OBN || (to.ob && (from === "list" || from === "research")) || (from === "ob" && !to.ob))){ obNav(to, OBN ? (OBN.dir === "in" ? "ob" : "list") : from, y0); return; }   /* #392 */
+    if (!REDUCE && document.body.animate && !to.v && !restoreNext && !document.body.classList.contains("login-mode") && (mMove || CN || (from === "video" && a.closest("#menu, #mmPanel")))){ calmGo(to, y0); return; }   /* #532 */
     if (!to.v && from !== "video" && !restoreNext) barGlide(barA, !!to.ob);   /* #375 메뉴 줄 = 한 곡선 */
     var oldNodes = glide ? listLeave() : null;
     if (glide) glideAt = Date.now() + T_OUT;   /* #476 ⑤ 새 목록은 미끄러짐을 기다리지 않고 0.16초 뒤 같이 */
@@ -1629,6 +1607,9 @@
     if (lastView === "video" && lstash && lstash.url === location.href.split("#")[0]){ lecBack(); return; }   /* #195 브라우저 뒤로가기도 같은 전환 */
     if (lastView === "list") feedSave();
     restoreNext = lastView === "video";
+    var pt = parse();
+    if (!restoreNext && !REDUCE && document.body.animate && !pt.v && lastView !== "video" && !(pt.ob && !obSee()) && !expired() && !document.body.classList.contains("login-mode") && (CN || menuKey(pt) !== ($("menu").dataset.cur || "all"))){ calmGo(pt, window.scrollY, true); return; }   /* #532 뒤로 · 앞으로 가기로 메뉴가 바뀔 때도 같은 방식 */
+    calmStop();
     route();
   });
 

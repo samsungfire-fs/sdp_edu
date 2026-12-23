@@ -89,12 +89,25 @@
   /* #465 경로 상자 · 안내 상자 색 5가지(blue · green · orange · pink · gray) — 저장된 색이 없으면 경로 = 파랑, 안내 = 회색 */
   var BOXC = { blue: 1, green: 1, orange: 1, pink: 1, gray: 1 };
   function boxC(b, def) { return BOXC[b && b.color] ? b.color : def; }
+  /* #509 목록 항목 글이 모두 굵게면 번호 · 점도 굵게(li.lb) — 저장하지 않고 글 굵기로 그때 계산 */
+  function liBoldOne(li) {
+    var w0 = d.createTreeWalker(li, NodeFilter.SHOW_TEXT, null), n, any = false;
+    while ((n = w0.nextNode())) {
+      if (!n.data.replace(/[\s\u200b\u00a0]/g, "")) continue;
+      var p = n.parentNode, sub = false, bold = false;
+      while (p && p !== li) { if (p.tagName === "UL" || p.tagName === "OL") { sub = true; break; } if (!bold && (p.tagName === "B" || p.tagName === "STRONG" || (p.classList && p.classList.contains("ob-b")))) bold = true; if (p.classList && p.classList.contains("ob-n")) { bold = false; break; } p = p.parentNode; }
+      if (sub) continue; any = true; if (!bold) return false;
+    }
+    return any;
+  }
+  function liBold(root) { if (!root) return; Array.prototype.forEach.call(root.querySelectorAll(".ob-ul li, .ob-ol li"), function (li) { var on = liBoldOne(li); if (li.classList.contains("lb") !== on) li.classList.toggle("lb", on); }); }
+  function liBoldHtml(h) { if (!/(<b>|<strong>|ob-b)/.test(h)) return h; var t = d.createElement("div"); t.innerHTML = '<ul class="ob-ul">' + h + '</ul>'; liBold(t); return t.firstChild.innerHTML; }
   function blockHtml(b) {
     var al = b.al === "c" ? " ob-al-c" : b.al === "r" ? " ob-al-r" : "";
     switch (b.t) {
       case "h": return '<h3 class="ob-h' + al + '">' + clean(b.html) + '</h3>';
-      case "ul": return '<ul class="ob-ul">' + clean(b.html) + '</ul>';
-      case "ol": return '<ol class="ob-ol"' + (b.start > 1 ? ' start="' + (+b.start) + '"' : '') + '>' + clean(b.html) + '</ol>';
+      case "ul": return '<ul class="ob-ul">' + liBoldHtml(clean(b.html)) + '</ul>';
+      case "ol": return '<ol class="ob-ol"' + (b.start > 1 ? ' start="' + (+b.start) + '"' : '') + '>' + liBoldHtml(clean(b.html)) + '</ol>';
       case "tbl": return '<table class="ob-tbl">' + clean(b.html) + '</table>';
       case "call": return '<div class="ob-call bc-' + boxC(b, "gray") + '"><span class="ci">' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/>', 18, 2.2) + '</span><div>' + (b.title ? '<b class="ct">' + esc(b.title) + '</b>' : '') + clean(b.html) + '</div></div>';
       case "path": return '<div class="ob-path bc-' + boxC(b, "blue") + '"><span class="pi">' + svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16 9.5"/>', 18, 2.4) + '</span><div class="ob-pst">' + (b.steps || []).map(function (t) { return '<span class="ob-ps">' + esc(t) + '</span>'; }).join('<span class="gt">' + svg('<path d="M9 5.5l6.5 6.5L9 18.5"/>', 16, 3) + '<i>›</i></span>') + '</div></div>';   /* #384 ② 단계 칸 + 꺾쇠 */
@@ -595,7 +608,7 @@
       });
     });
   }
-  w.OBP = { cropOf: cropOf, capOf: capOf, capH: capH, pubNo: pubNo, owners: owners, ownerHtml: ownerHtml, imgHtml: imgHtml, imgLock: imgLock, imgOpen: imgOpen, fillImgs: fillImgs, IMGURL: IMGURL, pageHtml: pageHtml, wrap: wrap, blockHtml: blockHtml, clean: clean, docNo: docNo, icon: gIcon, ICON: ICON, svg: svg, esc: esc, day: day, toc: toc, markers: markers, pdfPrep: pdfPrep, makePdf: makePdf, PW: PW, PH: PH, MG: MG };
+  w.OBP = { liBold: liBold, cropOf: cropOf, capOf: capOf, capH: capH, pubNo: pubNo, owners: owners, ownerHtml: ownerHtml, imgHtml: imgHtml, imgLock: imgLock, imgOpen: imgOpen, fillImgs: fillImgs, IMGURL: IMGURL, pageHtml: pageHtml, wrap: wrap, blockHtml: blockHtml, clean: clean, docNo: docNo, icon: gIcon, ICON: ICON, svg: svg, esc: esc, day: day, toc: toc, markers: markers, pdfPrep: pdfPrep, makePdf: makePdf, PW: PW, PH: PH, MG: MG };
 
   /* ---------- 자료실 보기 ---------- */
   var H = null;   /* index.html이 넘겨줌: root · isAdm · getJson · open(wrap) · toast · reduce · menuUrl */
@@ -714,11 +727,12 @@
     var app = d.getElementById("app");
     if (!H.isAdm()) { bootOff(); leave(); return H.menuUrl("all"); }   /* #336 관리자에게만(index.html이 먼저 전체 강의로 보냄) */
     var boot = d.documentElement.classList.contains("ob-boot"), pos = boot && r.id ? posGet(r.id) : null;   /* #435 새로고침 · 주소로 바로 열기 */
+    if (!ON) d.documentElement.style.setProperty("--sbw", Math.max(0, w.innerWidth - d.documentElement.clientWidth) + "px");   /* #531 ③ 스크롤 막대 자리가 없어져도 메뉴 캡슐은 다른 메뉴와 같은 자리(그 폭의 반만큼 왼쪽) */
     d.body.classList.add("ob-on");
     var box = d.getElementById("obView"); if (box && box.classList.contains("leave")) { box.remove(); box = null; }
     var fresh = !box;
     if (!box) { app.innerHTML = ""; box = d.createElement("div"); box.id = "obView"; box.className = "ob mo"; d.body.appendChild(box); }   /* #374 ① #app 안이면 #app에 transform이 걸린 동안 좁은 상자에 갇혀 보임 → body에 */
-    if (fresh || !ON) { INTRO = true; ST.pct = "w"; }   /* #414 ① 들어올 때마다 폭 맞춤 */
+    if (fresh || !ON) { INTRO = true; ST.pct = 117; }   /* #528 새로 들어올 때 117%(화면이 좁으면 그 화면 최대 — pctNow가 자름) */
     if (fresh && !boot && !d.body.classList.contains("ob-pv") && INIT) { ST.open = {}; ST.auto = {}; ST.q = ""; if (r.id) r = { ob: true, id: "" }; }   /* #439 ④ ⑤ 다른 메뉴 · 뒤로/앞으로 가기로 들어오면 늘 첫 화면(표지) — 보던 쪽 · 확대 · 펼친 메뉴 기억 안 함(새로고침 · 주소로 바로 열기는 #435) */
     INIT = true;   /* 이 페이지에서 처음 그리는 온보딩북(주소로 바로 열기 · 로그인 직후)은 주소 그대로 */
     if (boot && r.id) { INTRO = false; NOINTRO = true; if (pos && pos.pct && !mobile()) ST.pct = pos.pct; }   /* #435 ④ 큰 움직임 없이 — 보던 확대 그대로 */
@@ -736,7 +750,6 @@
     /* #411 읽는 중 메뉴 [온보딩북]을 다시 누름 → 그 탭에서 원이 퍼지며 첫 화면 */
     if (!fresh && DATA && ON && !mobile() && !r.id && d.getElementById("obVp")) { if (!CV.on) cvShow(obTab()); return url(); }
     if (mobile()) box.classList.toggle("ob-m-page", !!r.id);
-    var viaNav = NOINTRO || d.body.classList.contains("ob-wait");   /* #392 메뉴에서 들어옴 — 원은 메뉴 줄이 맨 위에 닿을 때(index.html → coverIn) */
     var pre = !!(CV.pre && CV.on && CV.el && CV.el.isConnected); CV.pre = false;
     CV.want = cvWant(r);
     if (!pre || !CV.want) cvHide();
@@ -744,10 +757,9 @@
     if (CV.want) NOINTRO = true;   /* 읽기 화면 차례 등장은 첫 화면 뒤에서 하지 않음 */
     var cvAfter = function () {
       if (!CV.want || !ON) return;
+      if (CALMN) { cvCalm(); return; }
       if (pre && CV.el) { cvFill(); box.classList.add("ob-cvon"); cvPreDraw(); return; }   /* 누르는 순간 이미 열린 첫 화면 — 뒤 장만 채움 */
-      var pend = CV.pend; cvGet(); cvFill(); if (!CV.el) return; cvPreDraw();
-      if (viaNav && !pend) { CV.el.style.clipPath = "circle(0px at 50% 0px)"; box.classList.add("ob-cvon"); }
-      else cvOpen(cvPt(obTab()), true);
+      cvGet(); cvFill(); if (!CV.el) return; cvPreDraw(); cvOpen(cvPt(obTab()), true);
     };
     enter();
     CV.lazy = null;
@@ -1526,7 +1538,7 @@
     CV.on = true; CV.pend = false; CV.leaving = false;
     if (hide && box) box.classList.add("ob-cvon");
     el.getAnimations().forEach(function (a) { a.cancel(); });
-    el.classList.remove("oc-out", "oc-in"); el.style.clipPath = ""; void el.offsetWidth; el.classList.add("oc-in");
+    el.classList.remove("oc-out", "oc-in"); el.style.clipPath = ""; void el.offsetWidth; el.classList.add("oc-in"); cvSeenSet();
     if (rm() || !pt || !el.animate) { if (box) box.classList.add("ob-cvon"); return; }
     var at = " at " + pt.x.toFixed(1) + "px " + pt.y.toFixed(1) + "px)";
     var ca = el.animate([{ clipPath: "circle(0px" + at }, { clipPath: "circle(2200px" + at }], { duration: 1000, easing: "cubic-bezier(.65,0,.35,1)" });
@@ -1536,39 +1548,22 @@
   /* 첫 화면이 다 열리고 나서 한가할 때 뒤에 읽기 화면을 미리 그려 둠 — [시작하기]가 바로 넘어가게 */
   function cvPreDraw() {
     clearTimeout(CV.pdT);
-    CV.pdT = setTimeout(function () { (w.requestIdleCallback || function (f) { f(); })(function () { if (CV.on && !CV.leaving && CV.lazy != null && ON && DATA) { NOINTRO = true; ST.pct = "w"; ST.big = bigNow(); draw(CV.lazy); CV.lazy = null; } }, { timeout: 1500 }); }, 2700);
+    CV.pdT = setTimeout(function () { (w.requestIdleCallback || function (f) { f(); })(function () { if (CV.on && !CV.leaving && CV.lazy != null && ON && DATA) { NOINTRO = true; ST.pct = 117; ST.big = bigNow(); draw(CV.lazy); CV.lazy = null; } }, { timeout: 1500 }); }, 2700);
   }
-  /* 메뉴에서 들어올 때(index.html #392): 메뉴 줄이 맨 위에 닿는 순간 탭 가운데에서 원이 퍼짐 */
-  function coverIn() {
-    if (!CV.want || mobile()) return false;
-    if (!CV.el) { CV.pend = true; return true; }   /* 아직 업무 파일을 받는 중 — 받으면 바로 */
-    if (!CV.on || CV.leaving) cvOpen(cvPt(obTab()), true);   /* 닫히다가 다시 [온보딩북]이면 그 자리에서 다시 퍼짐 */
-    return true;
-  }
-  /* #412 ③ 메뉴 [온보딩북]을 누르는 순간: 메뉴 줄이 맨 위에 붙은 뒤의 탭 가운데(끝 자리)에서 원이 바로 퍼짐 — 배너 · 메뉴 줄이 올라가는 움직임과 겹침 */
-  function coverPre(t0) {   /* t0 = 원이 시작된 때(index.html 임시 원) — 그 자리에서 이어받음 */
-    if (!H || mobile() || (H.isAdm && !H.isAdm())) return false;
-    CV.want = true; CV.pre = true;
-    cvGet();
-    var a = obTab(), bar = d.querySelector(".bar"), pt = cvPt(null);
-    if (a && bar) { var q = a.getBoundingClientRect(), b = bar.getBoundingClientRect(); pt = { x: q.left + q.width / 2, y: q.top - b.top + q.height / 2 - barH() }; }
-    cvOpen(pt, false, t0 ? performance.now() - t0 : 0); return true;
-  }
+  /* #532 메뉴에서 들어올 때: 원 없이 — index.html이 투명도로 들임. 다 펼쳐진 표지가 바로, 화려한 등장(#411)은 탭을 연 뒤 처음 한 번만(나타나기 시작할 때부터) */
+  var CALMN = false, CV_ONCE = "ob-cv-in";
+  function cvSeen() { try { return sessionStorage.getItem(CV_ONCE) === "1"; } catch (e) { return !!CV.seen; } }
+  function cvSeenSet() { CV.seen = true; try { sessionStorage.setItem(CV_ONCE, "1"); } catch (e) {} }
+  function cvCalm() { var box = d.getElementById("obView"); cvGet(); cvFill(); CV.on = true; CV.pend = false; CV.leaving = false; if (box) box.classList.add("ob-cvon"); cvPreDraw(); }
+  function calm(v) { if (v) { CALMN = true; return; } CALMN = false; if (CV.on && CV.el && !rm() && !cvSeen()) { cvSeenSet(); CV.el.classList.add("oc-in"); } }
   /* 읽기 중 첫 쪽에서 위로 휠 · 왼쪽 위 '온보딩북' 글자 → 다시 첫 화면(위 가운데에서 원) */
   function cvShow(tab) {
     if (CV.on || mobile() || !DATA || !d.getElementById("obVp")) return;
     endOff(); CV.want = true;
     cvGet();
     try { history.replaceState(null, "", url()); } catch (e) {}
-    cvOpen(cvPt(tab || null), false);
-  }
-  /* 다른 메뉴로 나갈 때: 새로 누른 탭 쪽으로 원이 줄어들며 닫힘(0.55초) — index.html이 이 움직임이 끝난 뒤 새 화면을 그림 */
-  function coverClose() {
-    if (!CV.on || !CV.el || CV.leaving || rm() || !CV.el.animate) return null;
-    var el = CV.el, p = cvPt(d.querySelector('#menu a[aria-current="page"]')), at = " at " + p.x.toFixed(1) + "px " + p.y.toFixed(1) + "px)";
-    var ov = d.getElementById("obView"); if (ov) ov.classList.add("ob-cvon"); CV.leaving = true;
-    el.getAnimations().forEach(function (x) { x.cancel(); });
-    return el.animate([{ clipPath: "circle(2200px" + at }, { clipPath: "circle(0px" + at }], { duration: 550, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" });
+    if (tab && !rm() && CV.el.animate) { cvCalm(); CV.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-out" }); return; }   /* #532 메뉴 [온보딩북]을 다시 누름 = 원 없이 투명도만 */
+    cvOpen(cvPt(null), false);
   }
   /* 첫 화면 → 읽기: [시작하기] · 아래로 휠 · ↓ · Space · Enter — 표지 카드가 첫 업무 첫 쪽 자리로 날아가 그 쪽이 됨 */
   function cvStart() {
@@ -1576,7 +1571,7 @@
     if (!DATA) { load().then(function () { if (DATA) cvStart(); }); return; }   /* #482 열쇠를 막 받아 다시 읽는 중이면 다 읽은 뒤 */
     var box = d.getElementById("obView"), el = CV.el, L = flat(); if (!box || !L.length) return;
     CV.leaving = true; CV.want = false; ST.lock = Date.now() + 1300; endOff();
-    var wasBig = ST.big; ST.pct = "w"; ST.big = bigNow();   /* #414 ① 읽기로 들어오면 폭 맞춤 */
+    var wasBig = ST.big; ST.pct = 117; ST.big = bigNow();   /* #528 읽기로 들어오면 117% */
     if (CV.lazy != null) { NOINTRO = true; draw(CV.lazy); CV.lazy = null; wasBig = ST.big; }   /* 아직 안 그린 읽기 화면을 지금(첫 화면 뒤에서) */
     var same = ST.big === wasBig && ST.id === L[0].doc.id && d.getElementById("obVp") && d.querySelector("#obVp .ob-slot");
     var q = d.getElementById("obQ"); if (q && ST.q) { ST.q = ""; q.value = ""; }
@@ -1960,5 +1955,5 @@
     return false;
   }
   var NOINTRO = false;   /* #392 메뉴에서 들어올 때는 index.html이 왼쪽 칸 · 쪽을 한 번에 들임 */
-  w.OBView = { noIntro: function () { NOINTRO = true; }, init: function (hooks) { H = hooks; cvFonts(); setTimeout(cvPrep, 1200); }, render: render, leave: leave, reset: function () { DATA = null; if (CV.el) delete CV.el.dataset.fill; }, permLater: function () { PERM_LATER = true; }, coverIn: coverIn, coverClose: coverClose, coverPre: coverPre, prefetch: function () { if (!H || mobile()) return; cvPrep(); if (DATA) cvFill(); else load().then(function () { cvFill(); }); }, isCover: function () { return CV.want || CV.on; }, _st: ST, _cv: CV };
+  w.OBView = { noIntro: function () { NOINTRO = true; }, init: function (hooks) { H = hooks; cvFonts(); setTimeout(cvPrep, 1200); }, render: render, leave: leave, reset: function () { DATA = null; if (CV.el) delete CV.el.dataset.fill; }, permLater: function () { PERM_LATER = true; }, calm: calm, loaded: function () { return load(); }, prefetch: function () { if (!H || mobile()) return; cvPrep(); if (DATA) cvFill(); else load().then(function () { cvFill(); }); }, isCover: function () { return CV.want || CV.on; }, _st: ST, _cv: CV };
 })(window);
