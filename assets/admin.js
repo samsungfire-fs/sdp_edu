@@ -2679,7 +2679,7 @@
   /* ================= 사이트 반영 상태 원 (깃헙 액션의 주황/초록) =================
      주황: 반영 중 · 초록: 반영 완료 · 빨강: 실패. 누르면 깃헙 액션 화면. */
   var Deploy = (function(){
-    var el = $("svs"), timer = null, want = "", wantAt = 0, started = false, noAuth = false, reloadOn = false;
+    var el = $("svs"), timer = null, want = "", wantAt = 0, wantFrom = 0, started = false, noAuth = false, reloadOn = false;
     /* 사이트 업데이트(새 화면 코드)가 반영되면 새 버전으로 저절로 새로고침 — 온보딩북 쓰던 내용은 이 브라우저에 보관된 채로 */
     function reloadNow(){
       reloadOn = false;
@@ -2744,11 +2744,14 @@
       runs().then(function(j){
         var r = (j.workflow_runs || [])[0], busy;
         if (want && Date.now() - wantAt > 10 * 60 * 1000) want = "";
-        if (want && (!r || r.head_sha !== want)){ set("run", "사이트에 반영하는 중"); busy = true; }
+        /* #571 ⑤ 맨 위 실행이 내 커밋이 아니어도 내 업로드보다 나중에 시작했으면 그 빌드에 내 것도 들어 있음 → 그 실행을 따라감 */
+        var mine = !!(want && r && (r.head_sha === want || wantFrom && Date.parse(r.run_started_at || r.created_at || "") >= wantFrom));
+        if (want && !mine){ set("run", "사이트에 반영하는 중"); busy = true; }
         else if (!r){ set("none", ""); busy = false; }
         else if (r.status !== "completed"){ set("run", "사이트에 반영하는 중"); busy = true; }
+        else if (r.conclusion === "cancelled" && Date.now() - Date.parse(r.updated_at || "") < 10 * 60 * 1000){ set("run", "사이트에 반영하는 중"); busy = true; }   /* 뒤 업로드가 앞 실행을 취소시킨 것 — 실패 아님 */
         else {
-          var hit = want && r.head_sha === want; want = ""; busy = false;
+          var hit = mine; want = ""; busy = false;
           lastAt = r.updated_at || "";
           if (r.conclusion === "success"){ set("ok", "반영 완료 · " + hm(r.updated_at)); if (hit && reloadOn) reloadNow(); }
           else set("bad", "반영 실패 · 눌러서 깃헙 액션 확인");
@@ -2762,7 +2765,7 @@
         if (!started){ started = true; document.addEventListener("visibilitychange", function(){ if (!document.hidden) tick(); }); }
         tick();
       },
-      expect: function(commitSha, reload){ want = commitSha || ""; wantAt = Date.now(); if (reload) reloadOn = true; set("run", "사이트에 반영하는 중"); clearTimeout(timer); timer = setTimeout(tick, 4000); }
+      expect: function(commitSha, reload, at){ want = commitSha || ""; wantAt = Date.now(); wantFrom = Date.parse(at || "") || 0; if (reload) reloadOn = true; set("run", "사이트에 반영하는 중"); clearTimeout(timer); timer = setTimeout(tick, 4000); }
     };
   })();
 
@@ -4354,11 +4357,11 @@
 
   /* ---------- #303 온보딩북: 화면 코드(onboard.js · ob-admin.js)는 [온보딩북]을 처음 열 때만 받음 ---------- */
   var OBAdm = (function(){
-    var P = null, V = "20261224a";
+    var P = null, V = "20261224b";
     function js(src){ return new Promise(function(ok, no){ var e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = function(){ no(new Error("load")); }; document.head.appendChild(e); }); }
     function css(href){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); return new Promise(function(ok){ l.onload = ok; l.onerror = ok; }); }
     function load(){
-      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261224a")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
+      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261224b")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
     }
     var hooks = {
       esc: esc, toast: toast, toastAct: toastAct, modal: Modal, reduce: REDUCE,
@@ -4377,7 +4380,7 @@
       repoWrite: function(path, text, sha, msg){
         if (!token) return Promise.reject(new Error("notoken"));
         return gh("/contents/" + path, { method:"PUT", body: JSON.stringify({ message: msg || "온보딩북 저장", branch: branch, sha: sha || undefined, content: b64enc(text) }) })
-          .then(function(res){ if (res && res.commit && typeof Deploy !== "undefined" && Deploy.expect) Deploy.expect(res.commit.sha); return res && res.content && res.content.sha; });
+          .then(function(res){ if (res && res.commit && typeof Deploy !== "undefined" && Deploy.expect) Deploy.expect(res.commit.sha, false, res.commit.committer && res.commit.committer.date); return res && res.content && res.content.sha; });
       },
       gate: function(action, extra){   /* #320 담당자 목록 등 — 로그인한 관리자 세션으로 창구에 */
         if (!adminSes || !GATE_URL) return Promise.reject(new Error("nogate"));

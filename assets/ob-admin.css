@@ -592,11 +592,11 @@ body .oa .oa-tools .oa-fl, body .oa .oa-tools .oa-fl *{font-weight:400 !importan
   .oa-tools .oa-fold{order:3;margin-left:auto}
 }
 /* #536 목록의 업무 줄 = 리뉴얼 그라데이션(인디고 → 보라)을 연하게 · 왼쪽 막대 4 = 세로 그라데이션(::before) */
-.ob-grow{position:relative; background:linear-gradient(90deg,rgba(79,91,255,.14),rgba(138,92,255,.15)) !important; box-shadow:inset 0 1px 0 rgba(104,92,255,.16) !important}
+.ob-grow{position:relative; background:var(--s2) !important; box-shadow:inset 0 1px 0 var(--ln) !important}   /* #570 무채색 칸 — 강조색은 고르거나 끌어 놓는 줄에만 */
 .ob-grow::before{content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:linear-gradient(180deg,#4F5BFF,#8A5CFF); pointer-events:none}
-[data-theme="dark"] .ob-grow{background:linear-gradient(90deg,rgba(84,96,255,.32),rgba(124,84,255,.26)) !important; box-shadow:inset 0 1px 0 rgba(150,140,255,.22) !important}
+[data-theme="dark"] .ob-grow{background:var(--s2) !important; box-shadow:inset 0 1px 0 var(--ln2) !important}
 [data-theme="dark"] .ob-grow::before{background:linear-gradient(180deg,#5A66FF,#9466FF)}
-@media (hover:hover) and (pointer:fine){ .ob-grow:hover{background:linear-gradient(90deg,rgba(79,91,255,.18),rgba(138,92,255,.19)) !important} [data-theme="dark"] .ob-grow:hover{background:linear-gradient(90deg,rgba(84,96,255,.38),rgba(124,84,255,.32)) !important} }
+@media (hover:hover) and (pointer:fine){ .ob-grow:hover{background:#E9E9F3 !important} [data-theme="dark"] .ob-grow:hover{background:#262632 !important} }
 
 /* ---------- #506 하위 업무 5단계 · #546 단순하게(보드 OB-Tree 다시) — 선 · 긴 번호 없이 들여쓰기만. 글자 왼쪽 92(#559, 큰 업무 이름보다 24 안쪽), 단계마다 28 · 화살표 가운데 = 글자 왼쪽 − 16 · 1단계 52 / 하위 42 · 구분선은 1단계 줄 위에만 ---------- */
 .oa .oa-tb{position:relative}
@@ -719,3 +719,17 @@ body .oa .oa-cvb,body .oa .oa-cvb *{font-weight:400 !important}
   .oa-cvb{grid-column:3;width:40px;height:40px;margin:0} .oa-cvb .tx{display:none} .oa-cvb svg{width:18px;height:18px}
 }
 @media (prefers-reduced-motion:reduce){ .oa-cvb{transition:none} }
+
+/* ---------- #568(12-24) 끌 때 이름표의 결과 글 ---------- */
+.oa-tghost em.rs{font-size:12.5px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.4}
+.oa-tghost em[hidden]{display:none}
+.oa-tghost{max-width:460px}
+.oa-tghost.no{box-shadow:0 0 0 1.5px #E5484D,0 14px 28px -12px rgba(18,18,40,.5)} .oa-tghost.no em.rs,[data-theme="dark"] .oa-tghost.no em.rs{color:#E5484D}
+[data-theme="dark"] .oa-tghost.no em.rs{color:#FF7B80}
+
+/* ---------- #570(12-24) 큰 업무 줄 글자 · 아이콘 · [표지 편집]도 무채색 ---------- */
+.oa .ob-grow .oa-gcv,[data-theme="dark"] .oa .ob-grow .oa-gcv{color:var(--t2)}
+[data-theme="dark"] .oa .ob-grow .oa-gname{color:var(--t1)}
+[data-theme="dark"] .oa .ob-grow .oa-cn{color:var(--t2)}
+.oa-cvb,[data-theme="dark"] .oa-cvb{background:var(--s1);box-shadow:inset 0 0 0 1px var(--ln2);color:var(--t1)}
+.ob-grow.tin{background:var(--k-acs,#EEF0FF) !important}
