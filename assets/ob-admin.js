@@ -230,7 +230,7 @@
     r.docs = r.docs.filter(function (x) { return !GONE[x.id]; });
     r.docs.forEach(function (x) { var m = M.docs.filter(function (z) { return z.id === x.id; })[0]; if (m) { x.gid = m.gid; x.no = m.no; x.off = !!m.off; par(x, m.parent); } });
   }
-  var PQ = Promise.resolve(), UPR = [400, 800, 1500, 2500, 4000, 6000, 8000];
+  var PQ = Promise.resolve(), UPQ = 120000, UPR = [400, 800, 1500, 2500, 4000, 6000, 8000];
   function rest(i) { return new Promise(function (ok) { setTimeout(ok, UPR[Math.min(i, UPR.length - 1)] * (0.6 + Math.random() * 0.8)); }); }
   function push(put, msg, kind, ids, team) {
     if (ST.ro || !H.repoWrite) return Promise.reject(new Error("notoken"));
@@ -248,7 +248,7 @@
     }
     /* 한 창에서는 한 번에 하나 — 앞 올리기가 끝난 뒤 이어서 */
     var run = PQ.then(go), fin = function () {};
-    PQ = run.then(fin, fin); return run;
+    PQ = Promise.race([run.then(fin, fin), new Promise(function (ok) { setTimeout(ok, UPQ); })]); return run;   /* 앞 올리기가 응답 없이 멈춰 있어도 2분 뒤에는 다음 것이 나감 */
   }
   /* 사진 원본(줄이기 전 파일)은 넣을 때 기억해 두고, 자료실에 올린 뒤 창구가 드라이브 '온보딩/파트/업무' 폴더에 보관.
      창을 새로 열면 기억이 사라짐(그 사진은 원본 없이 줄인 것만). 실패해도 저장은 그대로 — 알림은 한 번만 */
@@ -285,7 +285,7 @@
   function publishDocs(xs, opt) {
     if (ST.ro || !H.repoWrite) return Promise.reject(new Error("notoken"));
     xs = [].concat(xs).filter(Boolean); opt = opt || {};
-    if (!opt.repage && xs.some(function (x) { return x.team && !canTeam(x.team); })) { H.toast("이 파트 업무는 보기만 할 수 있어요"); return Promise.reject(new Error("notpart")); } var sent = xs.map(function () { return []; });
+    if (!opt.repage && xs.some(function (x) { return x.team && !canTeam(x.team); })) { H.toast("이 파트 업무는 보기만 할 수 있어요"); return Promise.reject(new Error("notpart")); } var sent = xs.map(function () { return []; }), UPAT = {}, upDrop = function (x) { var e = UPAT[x.id]; if (e) { x.log = (x.log || []).filter(function (z) { return z !== e && !(z[0] === e[0] && z[1] === e[1] && z[2] === e[2]); }); delete UPAT[x.id]; } };
     return xs.reduce(function (p, x, i) { return p.then(function () { return upImgs(x, sent[i]); }); }, Promise.resolve()).then(function () { return push(function (r) {
       /* #362 ③ 내가 연 뒤에 다른 사람이 같은 세부 업무를 먼저 저장했으면 묻기(다른 세부 업무만이면 그냥 합침) */
       if (!opt.force) {
@@ -297,7 +297,7 @@
         if (cf.length) { var er = new Error("conflict"); er.conflict = cf; throw er; }
       }
       xs.forEach(function (x) {
-        if (!opt.repage) { var o0 = r.docs.filter(function (z) { return z.id === x.id; })[0]; x.log = logMerge(o0 && o0.log, x.log); logAdd(x, "up"); }   /* #514 */
+        if (!opt.repage) { var o0 = r.docs.filter(function (z) { return z.id === x.id; })[0]; upDrop(x); x.log = logMerge(o0 && o0.log, x.log); logAdd(x, "up"); UPAT[x.id] = x.log[x.log.length - 1]; }   /* #514 · #571 겹쳐서 다시 올릴 때 기록은 한 줄만 */
         var c = clone(x); c.off = !!x.off; delete c.vers; delete c.rev; delete c.revFrom; delete c.ver; Object.keys(c).forEach(function (k) { if (k.charAt(0) === "_") delete c[k]; });
         if (!opt.repage) {   /* #388 ⑦ · #390 ④ 버전 줄 이름 = 고친 사람만(여럿이면 모두) · 누른 사람은 savedBy('저장: ○○○ 프로') */
           var eds = (x._eds || []).slice(), mine = x._mine || !eds.length; if (mine && eds.indexOf(me()) < 0) eds.push(me());
@@ -320,7 +320,7 @@
         if (i > -1) r.docs[i] = c; else if (!opt.repage) r.docs.push(c);
       });
       if (opt.repage) r.pageRev = opt.repage;
-    }, opt.repage ? "온보딩북: 쪽 다시 나눔 — 세부 업무 " + xs.length + "개" : "온보딩북 저장: " + xs.map(function (x) { return nmOf(x) || "세부 업무"; }).join(", "), opt.repage ? "s" : "u", xs.map(function (x) { return x.id; }), xs[0] ? tname(xs[0]) : ""); }).then(function (res) { xs.forEach(function (x, i) { BASE[x.id] = body(x); BASEV[x.id] = x.ver || 1; sent[i].forEach(function (id) { sendOrig(x, id); }); }); return res; });
+    }, opt.repage ? "온보딩북: 쪽 다시 나눔 — 세부 업무 " + xs.length + "개" : "온보딩북 저장: " + xs.map(function (x) { return nmOf(x) || "세부 업무"; }).join(", "), opt.repage ? "s" : "u", xs.map(function (x) { return x.id; }), xs[0] ? tname(xs[0]) : ""); }).then(function (res) { xs.forEach(function (x, i) { BASE[x.id] = body(x); BASEV[x.id] = x.ver || 1; sent[i].forEach(function (id) { sendOrig(x, id); }); }); return res; }, function (e) { xs.forEach(upDrop); throw e; });   /* 못 올렸으면 업로드 기록도 남기지 않음 */
   }
   /* ---------- #388 작성 중 내용 = 창구(서버)에 세부 업무마다 한 벌(같은 파트 공용, 잠근 채) · 한 번에 한 사람만 고치기 ----------
      DR[id] = { id, team, by, at, base(그때 저장 버전), eds(고친 사람들), mine } · 이 브라우저 보관(stash)은 못 보냈을 때만 쓰는 예비(x._uns) */
@@ -1338,7 +1338,7 @@
   function edLoad() {
     if (w.OBEdit) return Promise.resolve();
     return EDL || (EDL = new Promise(function (ok, no) {
-      ["assets/onboard.css?v=20261224b", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
+      ["assets/onboard.css?v=20261224c", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
       var sc = d.createElement("script"); sc.src = "assets/ob-edit.js?v=" + SELF_V; sc.onload = ok; sc.onerror = function () { EDL = null; no(new Error("load")); }; d.head.appendChild(sc);
     }));
   }

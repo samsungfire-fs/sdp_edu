@@ -306,7 +306,7 @@
 
   /* ---------- 쪽 그리기 ---------- */
   /* #560 편집창 확대 — k = 고른 % / 100(A4 794 = 100%). 가운데 칸보다 크면 왼쪽 두 목록을 [296,196] → [248,148] → [216,120]으로 좁힘. 값은 편집 화면을 나갈 때까지만 기억(문서에 저장 안 함) */
-  var ZM = { v: 110, first: true, lv: 0, an: null };
+  var ZM = { v: 110, first: true, lv: 0, run: false, s: 1, tx: 0, ty: 0, t: 0, side: [] };
   function zmOn() { return innerWidth > 900 && !!d.getElementById("oeZc"); }
   function zmCols() { return innerWidth > 1500 ? [[296, 196], [248, 148], [216, 120]] : innerWidth > 1180 ? [[268, 176], [248, 148], [216, 120]] : [[248, 0], [232, 0], [216, 0]]; }
   function zmFill(l) {   /* 목록을 l단계로 좁혔을 때 가운데 칸을 꽉 채우는 % */
@@ -338,23 +338,40 @@
     z.querySelector(".zp").classList.toggle("on", p === Math.min(mx, zmFit())); z.querySelector(".zw").classList.toggle("on", p === Math.min(mx, zmFill(0)));
     z.querySelector(".zdn").disabled = p <= mn; z.querySelector(".zup").disabled = p >= mx;
   }
-  /* 바꾸기: 자리는 한 번에 놓고(쪽 나누기는 그대로), 화면 가운데 줄은 제자리. 눈에 보이는 움직임은 transform만 0.32초 */
+  /* #574 바꾸기: 자리는 한 번에 놓고(쪽 나누기는 그대로), 눈에 보이는 것은 '지금 보이는 자리 → 새 자리'를 transform으로 따라감.
+     기준 쪽(화면 가운데 줄에 걸친 쪽)의 네 변이 곧게 감 — 맨 위에서는 위 끝이 안 움직임. 움직이는 중에 또 누르면 멈추지 않고 그 자리에서 이어감(프레임마다 남은 차이의 일정 비율) */
   function zmSet(v) {
     if (!E || !zmOn() || CR) return; var box = d.getElementById("oePgs"); if (!box) return;
     var k0 = E.k || 1, p0 = Math.round(k0 * 100); if (v !== "w" && v !== "p") { v = Math.round(+v); if (!v) return zmSync(p0); v = Math.max(zmMin(), Math.min(zmFill(2), v)); }
-    if (ZM.an) { ZM.an.forEach(function (a) { a.cancel(); }); ZM.an = null; }
-    var mid = ctMid(), pw = null, f = 0; Array.prototype.some.call(box.children, function (x) { var s0 = x.querySelector(".oe-ps"); if (!s0) return false; var r = s0.getBoundingClientRect(); pw = s0; f = (mid - r.top) / Math.max(1, r.height); return r.bottom > mid; });
-    var pl = d.querySelector("#obEd .oe-pl"), b0 = box.getBoundingClientRect(), l0 = pl && pl.offsetWidth ? pl.getBoundingClientRect().left : 0, lv0 = ZM.lv;
-    ZM.v = v; mtHide(); CT.lock = Date.now() + 400; var hold = f >= 0 && w.scrollY > 0; sizePages();
+    /* ① 지우기 전에 지금 보이는 자리(움직이는 중이면 그 중간 모습) */
+    var mid = ctMid(), pw = null, R0 = null; Array.prototype.some.call(box.children, function (x) { var s0 = x.querySelector(".oe-ps"); if (!s0) return false; var r = s0.getBoundingClientRect(); if (!pw || r.top <= mid) { pw = s0; R0 = r; } return r.bottom > mid; });
+    var side = Array.prototype.filter.call(d.querySelectorAll("#obEd .oe-mini, #obEd .oe-pl"), function (el) { return el.offsetWidth; }).map(function (el) { return { el: el, l: el.getBoundingClientRect().left }; });
+    var f = R0 ? (mid - R0.top) / Math.max(1, R0.height) : 0, hold = !!R0 && f >= 0 && w.scrollY > 0;
+    box.style.transform = ""; side.forEach(function (o) { o.el.style.transform = ""; });
+    ZM.v = v; mtHide(); CT.lock = Date.now() + 400; sizePages();
     if (pw && hold) { var r1 = pw.getBoundingClientRect(); w.scrollBy(0, r1.top + f * r1.height - mid); }
     var k1 = E.k || 1; if (isC() && (k0 < .8) !== (k1 < .8)) covLater(false);
-    if (Math.abs(k1 - k0) < .001) return zmAfter();
-    if (A.H.reduce || !box.animate) return zmAfter();
-    var b1 = box.getBoundingClientRect(), T = { duration: 320, easing: "cubic-bezier(.16,1,.3,1)" }, cx0 = b0.left + b0.width / 2, cx1 = b1.left + b1.width / 2;
-    box.style.transformOrigin = "50% " + (mid - b1.top) + "px";
-    ZM.an = [box.animate([{ transform: "translateX(" + (cx0 - cx1) + "px) scale(" + k0 / k1 + ")" }, { transform: "none" }], T)];
-    if (lv0 !== ZM.lv && l0) ZM.an.push(pl.animate([{ transform: "translateX(" + (l0 - pl.getBoundingClientRect().left) + "px)" }, { transform: "none" }], T));
-    var me = ZM.an; me[0].onfinish = function () { if (ZM.an !== me) return; ZM.an = null; box.style.transformOrigin = ""; zmAfter(); };
+    if (!pw || A.H.reduce || !w.requestAnimationFrame) { ZM.run = false; ZM.side = []; box.style.transformOrigin = box.style.willChange = ""; return zmAfter(); }
+    /* ② 기준점 0 0 — 기준 쪽이 R0에 그대로 보이게 놓고 시작 */
+    var R1 = pw.getBoundingClientRect(), B1 = box.getBoundingClientRect();
+    ZM.s = R0.width / Math.max(1, R1.width); ZM.tx = R0.left - B1.left - ZM.s * (R1.left - B1.left); ZM.ty = R0.top - B1.top - ZM.s * (R1.top - B1.top);
+    ZM.side = side.map(function (o) { return { el: o.el, x: o.l - o.el.getBoundingClientRect().left }; }).filter(function (o) { return Math.abs(o.x) >= .5; });   /* ④ 왼쪽 끝이 달라진 칸 */
+    if (Math.abs(ZM.s - 1) < .001 && Math.abs(ZM.tx) < .5 && Math.abs(ZM.ty) < .5 && !ZM.side.length) { if (ZM.run) return; box.style.transformOrigin = box.style.willChange = ""; return zmAfter(); }
+    box.style.transformOrigin = "0 0"; box.style.willChange = "transform"; zmPut(box);
+    if (!ZM.run) { ZM.run = true; ZM.t = 0; requestAnimationFrame(zmTick); }
+  }
+  function zmPut(box) {
+    box.style.transform = "translate(" + ZM.tx.toFixed(2) + "px," + ZM.ty.toFixed(2) + "px) scale(" + ZM.s.toFixed(5) + ")";
+    ZM.side.forEach(function (o) { o.el.style.transform = "translateX(" + o.x.toFixed(2) + "px)"; });
+  }
+  /* ③ 프레임마다 남은 차이의 일정 비율씩(시간 80ms 기준) — 새 입력이 와도 이 고리는 그대로 돎 */
+  function zmTick(now) {
+    var box = E && d.getElementById("oePgs"); if (!box || !ZM.run) { ZM.run = false; return; }
+    var dt = ZM.t ? Math.min(64, Math.max(1, now - ZM.t)) : 16; ZM.t = now; var a = 1 - Math.exp(-dt / 80);
+    ZM.s += (1 - ZM.s) * a; ZM.tx -= ZM.tx * a; ZM.ty -= ZM.ty * a; ZM.side.forEach(function (o) { o.x -= o.x * a; });
+    var left = ZM.side.filter(function (o) { if (Math.abs(o.x) >= .5) return true; o.el.style.transform = ""; return false; });
+    if (Math.abs(ZM.s - 1) < .001 && Math.abs(ZM.tx) < .5 && Math.abs(ZM.ty) < .5 && !left.length) { ZM.run = false; ZM.side = []; box.style.transform = box.style.transformOrigin = box.style.willChange = ""; return zmAfter(); }
+    ZM.side = left; zmPut(box); requestAnimationFrame(zmTick);
   }
   function zmAfter() { if (!E) return; ttShow(); if (E.selId) imgPaint(); if (E.ms) msPlace(); bsPlace(); ctScroll(); }
   function zmWire(ed) {
@@ -4167,7 +4184,7 @@
   }
   /* doc = 고칠 세부 업무, 없으면 opt.team 팀에 새로(#333 ⑥ — 목록의 + 세부 업무 추가) */
   function open(doc, api, view, opt) {
-    A = api; teardown(); ZM.v = 110; ZM.first = true; ZM.lv = 0;
+    A = api; teardown(); ZM.v = 110; ZM.first = true; ZM.lv = 0; ZM.run = false; ZM.side = [];
     E = { doc: null, team: doc ? doc.team : "", cur: 0, hist: [], hi: -1, comp: false, slash: null, view: view, fresh: null, dq: "", gNew: false, ed: null };
     try { d.execCommand("defaultParagraphSeparator", false, "p"); d.execCommand("styleWithCSS", false, false); } catch (e) {}
     d.body.classList.add("oe-on");
@@ -4239,7 +4256,7 @@
     if (kind === "edit" && E.ro) return A.H.toast("지금은 보기만 할 수 있어요");
     var q = function (sel) { return function () { return d.querySelector(sel); }; };
     var tools = function () { var t = d.getElementById("oeTb"); return t && t.offsetWidth ? t : d.querySelector(".oe-twb"); };
-    var PVS = { el: q('[data-oe="pv"]'), side: "left", title: "미리 보기", text: "업로드하기 전에\nRC에게 보일 화면을 먼저 볼 수 있어요." },
+    var PVS = { el: q('[data-oe="pv"]'), side: "left", title: "미리 보기", text: "업로드하기 전에\n어떻게 보이는지 먼저 볼 수 있어요." },
       UPS = { el: q("#oeSave"), side: "left", title: "업로드", text: "쓰는 동안 자동으로 저장돼요.\n저장만으로는 RC에게 안 보여요.\n[업로드]를 해야 RC가 볼 수 있어요." };
     /* #567 왼쪽 세 단계: 업무 목록의 줄 부분(짧으면 마지막 줄 아래까지만) · 지금 업무 묶음의 [세부 업무 추가](안 보이면 [새 업무]) · 작은 카드 */
     var DLL = function () { return d.querySelector("#oeDl .oe-dll"); };
@@ -4254,7 +4271,7 @@
     };
     var cv = isC(), GA = { el: rows, side: "right", title: "업무 고르기", text: "세부 업무를 누르면 내용을,\n큰 업무를 누르면 표지를 고칠 수 있어요." },
       GB = { el: adds, side: "right", title: "업무 추가", text: "세부 업무는 [세부 업무 추가],\n큰 업무는 맨 아래 [새 업무]를 누르세요." },
-      GC = { el: q("#oeMini"), side: "right", title: "공개 · 순서 · 지우기", text: (cv ? "" : "지금 고른 업무를 공개하거나 숨기고,\n") + "자리를 옮기거나 지울 수 있어요." };
+      GC = { el: q("#oeMini"), side: "right", title: "공개 · 순서 · 지우기", text: cv ? "자리를 옮기거나 지울 수 있어요." : "업무를 공개/비공개로 전환하거나\n순서를 바꿀 수 있어요." };
     var vers = E.doc && A.remoteDoc && A.remoteDoc(E.doc.id);
     var steps = kind === "empty" ? [
       { el: function () { return d.querySelector("#oeDl .ob-tnew") || d.querySelector("#oeDl .oe-dnewg"); }, side: "right", title: "업무 만들기", text: "[+ 새 업무]를 누르고\n업무 이름을 적어 주세요. (예: 경비 · 회계)" },
