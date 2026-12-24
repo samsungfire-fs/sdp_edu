@@ -3163,3 +3163,34 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
   .pv2 .nav-i[aria-current="page"] .gas-ic{box-sizing:border-box; width:22px; height:22px; margin:-2px; padding:3px; border-radius:50%; background:#FFFFFF; object-fit:contain}   /* 칸 폭은 그대로(-2) */
   .pv2 .nav-i{transition-duration:160ms}
 }
+
+/* ===== #576 스크롤 막대 자리 미리 잡기 — 막대가 생겼다 없어져도 내용 폭이 안 바뀌게 =====
+   scrollbar-gutter:stable로 막대 자리를 늘 비우고, 오른쪽 안쪽 여백에서 막대 폭(--sbg · site.css)만큼 뺌 → 좌우 여백 같음 */
+.modal,.modal.how,.modal.xlsm{scrollbar-gutter:stable;padding-right:max(0px, calc(24px - var(--sbg, 0px)))}
+@media (max-width:600px){ .modal.xlsm{padding-right:max(0px, calc(18px - var(--sbg, 0px)))} }
+.modal.logm{scrollbar-gutter:auto;padding-right:0}
+.sch-pop{scrollbar-gutter:stable;padding-right:max(0px, calc(20px - var(--sbg, 0px)))}
+.fpop{scrollbar-gutter:stable;padding-right:max(0px, calc(16px - var(--sbg, 0px)))}
+.sdr-b{scrollbar-gutter:stable;padding-right:max(0px, calc(16px - var(--sbg, 0px)))}
+.am-list{scrollbar-gutter:stable;padding-right:max(0px, calc(16px - var(--sbg, 0px)))}
+.logm .lgl{scrollbar-gutter:stable;padding-right:max(0px, calc(22px - var(--sbg, 0px)))}
+.slg-b{scrollbar-gutter:stable;padding-right:max(0px, calc(22px - var(--sbg, 0px)))}
+@media (max-width:560px){ .slg-b{padding-right:max(0px, calc(16px - var(--sbg, 0px)))} }
+.k-mono{scrollbar-gutter:stable;padding-right:max(0px, calc(14px - var(--sbg, 0px)))}
+.acct-trace pre{scrollbar-gutter:stable}
+.pv2 .det{scrollbar-gutter:stable;padding-right:max(0px, calc(22px - var(--sbg, 0px)))}
+.pv2 .det.drw{padding-right:max(0px, calc(26px - var(--sbg, 0px)))}
+@media (max-width:560px){ .pv2 .det.drw{padding-right:max(0px, calc(16px - var(--sbg, 0px)))} }
+@media (min-width:981px){
+  .setv > .nav{scrollbar-gutter:stable;padding-right:max(0px, calc(16px - var(--sbg, 0px)))}
+  /* 통계 왼쪽 목록: 오른쪽 여백이 0이라 막대 자리만큼 칸을 넓혀 옆 여백에 둠 */
+  .pv2 .al{scrollbar-gutter:stable;width:calc(440px + var(--sbg, 0px));margin-right:calc(-1 * var(--sbg, 0px))}
+  /* 강의 편집 칸: 몸통 여백이 0이고 안쪽 묶음이 여백 28을 가짐 */
+  #app.admin > .ed-wrap > .editor > .ed-body{scrollbar-gutter:stable}
+  #app.admin > .ed-wrap > .editor > .ed-body > .fs,#app.admin > .ed-wrap > .editor > .ed-body > .ed-end{padding-right:max(0px, calc(28px - var(--sbg, 0px)))}
+}
+@media (max-width:980px){
+  #app .ed-body{scrollbar-gutter:stable}
+  #app .ed-body > .fs,#app .ed-body > .ed-end{padding-right:max(0px, calc(24px - var(--sbg, 0px)))}
+}
+@media (max-width:560px){ #app .ed-body > .fs,#app .ed-body > .ed-end{padding-right:max(0px, calc(16px - var(--sbg, 0px)))} }

@@ -45,7 +45,7 @@
 <!-- #268 사번 로그인 배너 SALES DEVELOPMENT DEPARTMENT 그림 — 첫 화면부터 보이게 미리 받음(휴대폰 = 자간 .22em 그림) -->
 <link rel="preload" href="assets/ci-sdp-w.png?v=1" as="image" media="(min-width:641px)">
 <link rel="preload" href="assets/ci-sdp-w-mo.png?v=1" as="image" media="(max-width:640px)">
-<link rel="stylesheet" href="assets/site.css?v=20261224c">
+<link rel="stylesheet" href="assets/site.css?v=20261224d">
 <style>
 /* #527 미리 보기 창 — 메뉴 · 로고 · 뒤로 · 꼬리말 · 휴대폰 메뉴 숨기고 가운데 `온보딩북 [미리 보기]` */
 .pv-lbl{display:none}
@@ -124,7 +124,7 @@ html[data-theme="dark"].obpv .pv-lbl .c{background:rgba(255,255,255,.08);color:#
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/common.js?v=20261224c"></script>
+<script src="assets/common.js?v=20261224d"></script>
 <script>/* #550 미리 보기 안의 밝기는 따로(저장 안 함 · 계정 값 안 바꿈) */if(window.__OBPVT){SC.THEME_KEY="sdp-theme-pv";try{localStorage.setItem(SC.THEME_KEY,window.__OBPVT)}catch(e){}SC.themeAccount=function(){}}</script>
 <script>
 (function(){
@@ -225,9 +225,11 @@ html[data-theme="dark"].obpv .pv-lbl .c{background:rgba(255,255,255,.08);color:#
   /* 기획 P5-2: 관리자 사번으로 로그인하면 비공개 강의 · 월 · 연령도 보임(비공개 표시와 함께) */
   function vis(x){ return SC.isPublic(x) || (!!x && isAdm()); }
   function pub(){ return (DATA.videos || []).filter(vis); }
+  function upKey(v){ return SC.upKey ? SC.upKey(v) : String(v.publishedAt || v.date || ""); }
+  function upDate(v){ return SC.upDate ? SC.upDate(v) : v.date; }   /* #578 공개된 날짜(common.js가 예전 것이면 지금까지처럼) */
   function newest(list){
     return list.map(function(v, i){ return { v:v, i:i }; })
-      .sort(function(a, b){ return String(b.v.publishedAt || b.v.date || "").localeCompare(String(a.v.publishedAt || a.v.date || "")) || a.i - b.i; })
+      .sort(function(a, b){ return upKey(b.v).localeCompare(upKey(a.v)) || a.i - b.i; })   /* #578 방금 공개한 강의가 맨 앞 · 기존 강의는 제자리 */
       .map(function(x){ return x.v; });
   }
   /* 전체·메뉴 모두 유튜브에 올린 날짜 최신순 (상품연구 전략자료는 '전체'에 넣지 않음) */
@@ -368,7 +370,7 @@ html[data-theme="dark"].obpv .pv-lbl .c{background:rgba(255,255,255,.08);color:#
       '<div class="thumb">' + SC.thumbImg(v.id, false, null, v.tv) + (SC.isPublic(v) ? '' : privTag()) + (SC.isNew(SC.newDate(v)) ? newTag() : '') +
         (v.duration ? '<span class="chip-dur">' + esc(v.duration) + '</span>' : '') +
         '<span class="play" aria-hidden="true">' + IC.play + '</span></div>' +
-      cardBody(v.title, [vw2(v.id), dShort(v.date), n ? "자료 " + n : ""]) + '</a></li>';
+      cardBody(v.title, [vw2(v.id), dShort(upDate(v)), n ? "자료 " + n : ""]) + '</a></li>';
   }
   /* 2차 리뉴얼(12-23) 카드 아래 = 제목 두 줄 · 조회 N • 날짜 • 자료 N. NEW는 썸네일 왼쪽 위 */
   function cleanTitle(t){ return String(t || "").replace(/^\[[^\]]*\]\s*/, "") || String(t || ""); }
@@ -643,8 +645,8 @@ html[data-theme="dark"].obpv .pv-lbl .c{background:rgba(255,255,255,.08);color:#
     if (window.OBView) return Promise.resolve();
     return OB_LOAD || (OB_LOAD = new Promise(function(ok, no){
       var n = 2, one = function(){ if (--n === 0) ok(); };   /* 글꼴 · 첫 화면 모양(css)까지 받은 뒤에 — 모양 없는 첫 화면이 한 프레임도 안 보이게 */
-      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = ROOT + "assets/onboard.css?v=20261224c"; l.onload = one; l.onerror = one; document.head.appendChild(l);
-      var sc = document.createElement("script"); sc.src = ROOT + "assets/onboard.js?v=20261224c"; sc.onload = one; sc.onerror = function(){ OB_LOAD = null; no(); }; document.head.appendChild(sc);
+      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = ROOT + "assets/onboard.css?v=20261224d"; l.onload = one; l.onerror = one; document.head.appendChild(l);
+      var sc = document.createElement("script"); sc.src = ROOT + "assets/onboard.js?v=20261224d"; sc.onload = one; sc.onerror = function(){ OB_LOAD = null; no(); }; document.head.appendChild(sc);
     }).then(function(){
       OBView.init({ root: ROOT, isAdm: isAdm, org: function(){ return PV ? (PV.org || "") : SES && SES.p ? (SES.p === "소속 파트 없음" ? "-" : SES.p) : (SES && SES.o) || ""; },   /* #448 직접 지정 > 사번 명단 · 없음 = 받은 파트만 */ perm: function(){ return PV || !SES || SES.m ? "*" : SES.v == null ? [] : SES.v; },   /* #438 */ reduce: REDUCE, menuUrl: menuUrl, toast: toast, key: function(){ return PV ? [PV.key, PV.okey || ""] : SES ? [SES.ok || "", SES.a ? SES.k : ""] : ""; },   /* ④ 사진 열기 */
         getJson: PV ? function(u){ return /onboarding\.enc/.test(u) ? Promise.resolve({ pv: 1 }) : getJson(u); } : getJson,
@@ -1014,7 +1016,7 @@ html[data-theme="dark"].obpv .pv-lbl .c{background:rgba(255,255,255,.08);color:#
             '<section class="lec-info">' +
               '<div class="lec-k">' + (SC.isPublic(v) ? '' : '<span class="priv-pill">' + IC.lock + '비공개 · 관리자에게만 보여요</span>') + (SC.isNew(SC.newDate(v)) ? newTag() : '') + '<span class="q-kick">' + esc(SC.catLabel(c)) + '</span></div>' +
               '<h1>' + esc(cleanTitle(v.title || "제목 없음")) + '</h1>' +
-              '<div class="lec-r"><div class="lec-meta"><span>' + SC.fmtDate(v.date) + '</span>' + (v.duration ? '<span>' + esc(v.duration) + '</span>' : '') + (LOCKED ? vwHtml(v.id) : '') + '</div>' +
+              '<div class="lec-r"><div class="lec-meta"><span>' + SC.fmtDate(upDate(v)) + '</span>' + (v.duration ? '<span>' + esc(v.duration) + '</span>' : '') + (LOCKED ? vwHtml(v.id) : '') + '</div>' +
               '<div class="lec-act"><button type="button" class="ab g rp press" id="share">' + IC.link + '링크 복사</button>' +
               '<button type="button" class="ab g rp press" id="shareOpen" aria-haspopup="dialog">' + IC.share + '공유하기</button>' + anBtn("v:" + v.id, "강의") + '</div></div>' +
             '</section>' +

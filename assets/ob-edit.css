@@ -1462,3 +1462,33 @@ body .ob-page .cvf .wtl.ms button{font-weight:400 !important}
 body .ob-page .cvf .wtl.ms span{font-family:"SFN","RoundWind","Apple SD Gothic Neo","Malgun Gothic",sans-serif !important;font-weight:400 !important}
 @media screen{ [data-theme="dark"] .oe-mq.oe-cmq{border-color:#8E96FF;background:rgba(142,150,255,.14)} [data-theme="dark"] .cvf .wtl.ms span{color:#C4C8DC} [data-theme="dark"] .cvf .wcs{box-shadow:0 0 0 2px #8E96FF} }
 @media print{ .cvf .wcs,.cvf .wtl{display:none !important} }
+
+/* ===== #576 스크롤 막대 자리 미리 잡기 — 막대가 생겼다 없어져도 내용 폭이 안 바뀌게 =====
+   좁은 목록(여백 < 막대 폭)은 얇은 막대(--sbt 6px)를 쓰고, 그 자리만큼 칸을 오른쪽 여백 쪽으로 넓힘 → 내용 자리 · 폭은 막대 없을 때와 같음 */
+.oe-dll{scrollbar-gutter:stable;margin-right:calc(-4px - var(--sbt, 0px))}
+.oe-dll::-webkit-scrollbar,.oe-th::-webkit-scrollbar,.oe-rps::-webkit-scrollbar{width:6px}
+.oe-dll::-webkit-scrollbar-thumb,.oe-th::-webkit-scrollbar-thumb,.oe-rps::-webkit-scrollbar-thumb{border-width:1px}
+.oe-dll::-webkit-scrollbar-thumb:hover,.oe-th::-webkit-scrollbar-thumb:hover,.oe-rps::-webkit-scrollbar-thumb:hover,.oe-dll::-webkit-scrollbar-thumb:active,.oe-th::-webkit-scrollbar-thumb:active,.oe-rps::-webkit-scrollbar-thumb:active{border-width:0px}
+@media (min-width:901px){
+  .oe-th{scrollbar-gutter:stable;margin-right:calc(-1 * var(--sbt, 0px))}
+  .oe-rps{scrollbar-gutter:stable;margin-right:calc(-1px - var(--sbt, 0px))}
+  .oe-vwl{scrollbar-gutter:stable;padding-right:max(0px, calc(16px - var(--sbg, 0px)))}
+}
+/* 담당자 목록(여백 8 → 막대 8) · 링크 목록(여백 4 → 막대 4) · 업로드할 업무 고르기(여백 6 → 막대 6) */
+.oe-acl{scrollbar-gutter:stable;overflow-x:hidden;padding-right:max(0px, calc(8px - min(var(--sbg, 0px), 8px)))}
+.oe-acl::-webkit-scrollbar{width:8px}
+.oe-acl::-webkit-scrollbar-thumb{border-width:2px}
+.oe-acl::-webkit-scrollbar-thumb:hover,.oe-acl::-webkit-scrollbar-thumb:active{border-width:1px}
+.oe-lkl{scrollbar-gutter:stable;overflow-x:hidden;padding-right:max(0px, calc(4px - min(var(--sbg, 0px), 4px)))}
+.oe-lkl::-webkit-scrollbar{width:4px}
+.oe-lkl::-webkit-scrollbar-thumb{border-width:0px}
+.oe-lkl::-webkit-scrollbar-thumb:hover,.oe-lkl::-webkit-scrollbar-thumb:active{border-width:0px}
+.oe-q .oe-ql{scrollbar-gutter:stable;overflow-x:hidden;padding-right:max(0px, calc(6px - min(var(--sbg, 0px), 6px)))}
+.oe-q .oe-ql::-webkit-scrollbar{width:6px}
+.oe-q .oe-ql::-webkit-scrollbar-thumb{border-width:1px}
+.oe-q .oe-ql::-webkit-scrollbar-thumb:hover,.oe-q .oe-ql::-webkit-scrollbar-thumb:active{border-width:0px}
+@media (max-width:1500px){ .oe-tools.fl{scrollbar-gutter:stable;padding-right:max(0px, calc(14px - var(--sbg, 0px)))} }
+/* 버전 보기 오른쪽(쪽이 가운데 놓임) — 양쪽에 같은 자리 */
+.oe-vwp{scrollbar-gutter:stable both-edges}
+/* 오른쪽 여백이 막대 자리로 바뀐 목록: 키보드로 고른 줄의 테두리가 오른쪽에서 잘리지 않게 줄 안쪽에(마우스 PC에서만) */
+@media (hover:hover) and (pointer:fine){ .oe-acl :focus-visible,.oe-q .oe-ql :focus-visible,.oe-lkl :focus-visible{outline-offset:-3px} }

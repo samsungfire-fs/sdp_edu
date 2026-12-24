@@ -733,3 +733,11 @@ body .oa .oa-cvb,body .oa .oa-cvb *{font-weight:400 !important}
 [data-theme="dark"] .oa .ob-grow .oa-cn{color:var(--t2)}
 .oa-cvb,[data-theme="dark"] .oa-cvb{background:var(--s1);box-shadow:inset 0 0 0 1px var(--ln2);color:var(--t1)}
 .ob-grow.tin{background:var(--k-acs,#EEF0FF) !important}
+
+/* ===== #576 스크롤 막대 자리 미리 잡기 ===== */
+.oa-logp .ls{scrollbar-gutter:stable}
+.oa-logp .ls .r,.oa-logp .ls .no{padding-right:max(0px, calc(14px - var(--sbg, 0px)))}
+.oa-glist{scrollbar-gutter:stable;margin-right:calc(-1 * var(--sbt, 0px))}
+.oa-glist::-webkit-scrollbar{width:6px}
+.oa-glist::-webkit-scrollbar-thumb{border-width:1px}
+.oa-glist::-webkit-scrollbar-thumb:hover,.oa-glist::-webkit-scrollbar-thumb:active{border-width:0px}

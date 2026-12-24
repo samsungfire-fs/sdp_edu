@@ -2176,6 +2176,13 @@ html.th-fade,html.th-fade *,html.th-fade *::before,html.th-fade *::after{transit
 /* ---------- 디자인 #451 (12-17) 스크롤 막대 — 화살표 없음 · 둥근 막대 · 세 단계 진하기(평소 → 칸에 손 → 막대에 손 · 끌기 = 파랑 · 6px). 전역(교육자료실 · 온보딩북 · 관리자) ---------- */
 :root{ --sb:rgba(18,18,26,.12); --sbo:rgba(18,18,26,.22); --sbh:rgba(79,91,255,.45) }
 :root[data-theme="dark"]{ --sb:rgba(169,188,255,.14); --sbo:rgba(169,188,255,.26); --sbh:rgba(169,188,255,.55) }
+/* #576 --sbg = 스크롤 막대가 차지하는 폭(막대 자리를 미리 비울 때 오른쪽 여백에서 이만큼 뺌). 마우스 PC = 10(아래 막대 폭) · 손가락 화면 = 0.
+   common.js가 실제 폭을 재서 다시 넣음(파이어폭스 얇은 막대 · 막대가 내용 위에 겹쳐 뜨는 기기) */
+:root{ --sbg:0px }
+@media (hover:hover) and (pointer:fine){ :root{ --sbg:10px } }
+/* --sbt = 좁은 목록에 쓰는 얇은 막대 폭(크롬 · 엣지 · 사파리 6px, 막대 모양을 못 바꾸는 브라우저는 --sbg 그대로) */
+:root{ --sbt:min(var(--sbg, 0px), 6px) }
+@supports not selector(::-webkit-scrollbar){ :root{ --sbt:var(--sbg, 0px) } }
 ::-webkit-scrollbar{width:10px;height:10px;background:transparent}
 ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
 ::-webkit-scrollbar-button{display:none;width:0;height:0}

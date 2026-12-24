@@ -545,7 +545,19 @@
   /* #287 공개 예약: 비공개 + pubAt(예약 시각)이 지났으면 공개로 봄 */
   SC.isPublic = function (v) { if (!v) return false; if (v.visible !== false) return true; var t = v.pubAt ? Date.parse(v.pubAt) : NaN; return !isNaN(t) && t <= Date.now(); };
   /* NEW 기준 날짜 — 예약으로 공개된 강의는 실제 공개 시각 */
-  SC.newDate = function (v) { var t = v && v.pubAt ? Date.parse(v.pubAt) : NaN; return !isNaN(t) && t <= Date.now() ? v.pubAt : (v ? v.date : ""); };
+  /* #578(12-24) 강의 날짜 = 사이트에 공개된 날짜. openAt = 공개된 때(ISO) · openWas = 예약 중에만 쓰는 '예약 전 날짜'. 둘 다 없는 기존 강의는 지금까지처럼 유튜브에 올린 날짜 */
+  SC.kstDate = function (t) { t = typeof t === "number" ? t : Date.parse(t); return isNaN(t) ? "" : new Date(t + 9 * 3600000).toISOString().slice(0, 10); };   /* 한국 날짜(UTC 글자를 그대로 자르면 오전 9시 전이 전날로 나옴) */
+  SC.openPast = function (v) { var t = v && v.openAt ? Date.parse(v.openAt) : NaN; return !isNaN(t) && t <= Date.now() ? v.openAt : ""; };   /* 지난 openAt만 */
+  SC.upDate = function (v) {   /* 화면에 보여 줄 날짜(YYYY-MM-DD) */
+    if (!v) return "";
+    if (v.openAt) { if (SC.openPast(v)) return SC.kstDate(v.openAt); if (v.openWas) { var w = SC.kstDate(v.openWas); if (w) return w; } }
+    return v.date || "";
+  };
+  SC.upKey = function (v) { return String(SC.openPast(v) || v.publishedAt || v.date || ""); };   /* 순서: 지난 openAt → 유튜브 올린 시각 → 날짜 */
+  SC.newDate = function (v) {
+    if (v && v.openAt) return SC.openPast(v) || v.openWas || "";   /* 기존 날짜를 유지한 강의는 NEW가 다시 붙지 않음 */
+    var t = v && v.pubAt ? Date.parse(v.pubAt) : NaN; return !isNaN(t) && t <= Date.now() ? v.pubAt : (v ? v.date : "");
+  };
 
   /* 사이트 아래 고지 문구 (첫 줄은 강조) */
   SC.NOTICE = "※ 본 자료는 교육용 자료입니다.\n온라인(SNS 포함) 게시, 고객 대상 설명, 광고 용도로 사용할 수 없습니다.";
@@ -720,6 +732,21 @@
   };
 
   /* #468 움직임 = 곡선 2개 · 시간 3개 (site.css · admin.css 맨 위 --ez · --ezx · --t-in · --t-out · --st 와 같은 값) */
+  /* #576 스크롤 막대가 실제로 차지하는 폭을 재서 --sbg에(CSS 기본값 = 마우스 PC 10 · 손가락 0). 스타일이 다 온 뒤 다시 잼 */
+  SC.sbGutter = function () {
+    try {
+      var d = w.document, r = d.documentElement, t = d.createElement("div");
+      t.style.cssText = "position:absolute;left:-200px;top:-200px;width:80px;height:80px;overflow:scroll;visibility:hidden;pointer-events:none";
+      (d.body || r).appendChild(t); var n = t.offsetWidth - t.clientWidth; t.remove();
+      if (n >= 0 && n <= 24 && r.style.getPropertyValue("--sbg") !== n + "px") r.style.setProperty("--sbg", n + "px");
+      return n;
+    } catch (er) { return -1; }
+  };
+  (function () {
+    var d = w.document, go = function () { SC.sbGutter(); };
+    if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", go); else go();
+    w.addEventListener("load", go);
+  })();
   SC.EZ_IN = "cubic-bezier(.16,1,.3,1)"; SC.EZ_OUT = "cubic-bezier(.4,0,1,1)"; SC.T_IN = 520; SC.T_OUT = 160; SC.T_ST = 36;
   function rmOn(){ return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
   /* 펼칠 줄 고르기: 자식이 하나뿐인 껍데기는 안으로(3겹까지), 표는 통째로 한 줄 */

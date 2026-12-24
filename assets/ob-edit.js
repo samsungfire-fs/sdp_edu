@@ -3199,6 +3199,15 @@
     var t = d.createElement("div"); t.innerHTML = k === "g" ? groupHtml(obj) : rowHtml(obj); var nw = t.firstElementChild; el.replaceWith(nw);
     if (nw.querySelector(".oe-din[data-ed]")) wireEd(nw, keep);
   }
+  /* #577 ⑤ 업무 목록에서 업무(또는 하위가 있는 세부 업무)를 펴면 그 줄과 펴진 줄 전체가 목록 안에 보이게 — 자료실 왼쪽 메뉴와 같은 규칙 · 펴지는 움직임(0.28초)과 같은 곡선 */
+  function dlReveal(head, last) {
+    var ll = d.querySelector("#oeDl .oe-dll"); if (!ll || !head || !last || !w.OBP || !w.OBP.reveal) return;
+    if (ll.scrollHeight <= ll.clientHeight + 1) return;
+    /* 줄이 움직이는 중(transform)이라 화면 좌표 대신 배치 좌표로 — 다 움직인 뒤의 자리 */
+    var lay = function (el) { var y = 0; while (el && el !== ll) { y += el.offsetTop; el = el.offsetParent; } return y; };
+    var base = ll.getBoundingClientRect().top + ll.clientTop - ll.scrollTop;
+    w.OBP.reveal(ll, base + lay(head), base + lay(last) + last.offsetHeight, null, 280);
+  }
   function tfAnim(b4) {   /* 펴고 접을 때: 아래 줄이 따라 움직이고 새 줄만 살짝 나타남(투명 · 위치만) */
     if (A.H.reduce) return; mvFlip(b4, "#oeDl [data-di]", ""); var n = 0;
     Array.prototype.forEach.call(d.querySelectorAll("#oeDl [data-di].oe-di"), function (el) { if (!(el.dataset.di in b4)) mv(el, [{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], 240, { delay: Math.min(n++, 10) * 18, fill: "backwards" }); });
@@ -4077,7 +4086,7 @@
       if (a === "gren") { e.stopPropagation(); return startEd("g", b.closest(".oe-dg").dataset.gid); }
       if (a === "gsel") { if (E.dragJust && Date.now() - E.dragJust < 400) return; return covOpen(b.dataset.gid); }   /* #557 업무 이름 · 빈 곳 = 표지(화살표만 접고 펴기) */
       if (a === "gsel0") { var gs0 = b.dataset.gid; E.selG = E.selG === gs0 ? null : gs0; d.querySelectorAll("#oeDl .oe-dg").forEach(function (z) { var on = z.dataset.gid === E.selG; z.classList.toggle("sel", on); z.setAttribute("aria-pressed", on); }); mini(); return; }
-      if (a === "gfold") { var gid0 = b.dataset.gid, sh = !A.isShut(E.team, gid0); A.setShut(E.team, gid0, sh); if (!sh) E.dropG = gid0; drawDocs(); var nb0 = d.querySelector('#oeDl .oe-dg[data-gid="' + gid0 + '"]'); if (nb0) nb0.focus({ preventScroll: true }); return; }
+      if (a === "gfold") { var gid0 = b.dataset.gid, sh = !A.isShut(E.team, gid0); A.setShut(E.team, gid0, sh); if (!sh) E.dropG = gid0; drawDocs(); var nb0 = d.querySelector('#oeDl .oe-dg[data-gid="' + gid0 + '"]'); if (nb0) nb0.focus({ preventScroll: true }); if (!sh) dlReveal(nb0, d.querySelector('#oeDl .oe-ds[data-gid="' + gid0 + '"]')); return; }
       if (a === "foldall" || a === "openall") { A.setShut(E.team, A.M.groups.map(function (g) { return g.id; }).concat(A.M.docs.map(function (x) { return "d:" + x.id; })), a === "foldall"); drawDocs(); mvList(d.querySelectorAll(a === "openall" ? "#oeDl .oe-di" : "#oeDl .oe-dg"), 260, a === "openall" ? 50 : 30, [{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }]); return; }   /* 24 50ms씩 */
       if (a === "gup" || a === "gdn") { var g1 = selGrp(); if (g1) moveGroup(g1, a === "gup" ? -1 : 1); return; }
       if (a === "gdel") { var g2 = selGrp(); if (!g2) return; var gn = gdocs(g2).length; confirmDel("‘" + (g2.name || "업무") + "’ 업무를 삭제할까요?", (gn ? "안에 있는 세부 업무 " + gn + "개도 같이 지워져요.<br>" : "") + "되돌릴 수 없어요.", function () { delGroup(g2); }); return; }
@@ -4086,7 +4095,9 @@
       if (!E.doc && !/^(dnew|gnew|dlt)$/.test(a)) return;
       if (a === "dren") { if (E.dragJust && Date.now() - E.dragJust < 400) return; if (E.swapT) { switchTo(E.doc); return; } if (E.selG) { E.selG = null; drawDocs(); } return; }   /* #549 이름은 연필로만 · #508 다른 업무로 바뀌는 중에 지금 것을 누르면 바꾸기 취소 */
       if (a === "dvis") return inhOff(E.doc) ? A.tip5(b, "위 업무가 비공개라 안 보여요", 1600) : toggleVis();
-      if (a === "tfold") { var idf = b.dataset.di, shf = !A.isShut(E.team, "d:" + idf), b4f = mvRects("#oeDl [data-di]"); A.setShut(E.team, "d:" + idf, shf); drawDocs(); tfAnim(b4f); var nf = d.querySelector('#oeDl .oe-tf[data-di="' + idf + '"]'); if (nf) nf.focus({ preventScroll: true }); return; }
+      if (a === "tfold") { var idf = b.dataset.di, shf = !A.isShut(E.team, "d:" + idf), b4f = mvRects("#oeDl [data-di]"); A.setShut(E.team, "d:" + idf, shf); drawDocs(); tfAnim(b4f); var nf = d.querySelector('#oeDl .oe-tf[data-di="' + idf + '"]'); if (nf) nf.focus({ preventScroll: true });
+        if (!shf) { var xf = docById(idf), lastF = null; if (xf) A.subOf(xf).forEach(function (z) { var el = d.querySelector('#oeDl .oe-di[data-di="' + z.id + '"]'); if (el) lastF = el; }); dlReveal(d.querySelector('#oeDl .oe-di[data-di="' + idf + '"]'), lastF); }
+        return; }
       if (a === "dsub") { if (b.getAttribute("aria-disabled") === "true") return A.tip5(b, "5단계까지 만들 수 있어요", 1600); var xs = docById(b.dataset.di); if (!xs) return; if (E.doc) { flush(); A.save(); } A.setShut(E.team, "d:" + xs.id, false); E.selG = null; addAt(E.team, xs.gid, xs.id); return; }
       if (a === "dup" || a === "ddn") return moveDoc(E.doc, a === "dup" ? -1 : 1);
       if (a === "ddel") { var xd = E.doc, nk = A.subOf(xd).length;

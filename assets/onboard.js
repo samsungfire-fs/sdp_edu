@@ -711,7 +711,36 @@
       });
     });
   }
-  w.OBP = { liBold: liBold, cropOf: cropOf, linkOf: linkOf, capOf: capOf, capH: capH, pubNo: pubNo, MAXLV: MAXLV, upOf: upOf, lvOf: lvOf, chainOf: chainOf, offOf: offOf, dfs: dfs, treeRows: treeRows, owners: owners, ownerHtml: ownerHtml, imgHtml: imgHtml, imgLock: imgLock, imgOpen: imgOpen, fillImgs: fillImgs, IMGURL: IMGURL, pageHtml: pageHtml, wrap: wrap, blockHtml: blockHtml, clean: clean, docNo: docNo, isWc: isWc, wcId: wcId, wcLay: wcLay, wcHtml: wcHtml, wcName: wcName, wcWrap: wcWrap, wcRows: wcRows, wcFont: wcFont, wcPics: wcPics, wcImg: wcImg, icon: gIcon, ICON: ICON, svg: svg, esc: esc, day: day, markers: markers, pdfPrep: pdfPrep, makePdf: makePdf, PW: PW, PH: PH, MG: MG };
+  /* #577 업무를 펴면 그 업무 줄과 하위 업무가 다 보이게 목록을 굴림(자료실 왼쪽 메뉴 · 휴대폰 목차 · 편집 화면 업무 목록이 같이 씀).
+     gTop · gBot = 다 펴진 뒤의 자리(화면 좌표). 보이는 범위 = 칸 위 +8 ~ 아래 −12. 아래로 나가면 업무 줄이 위로 잘리지 않는 데까지만 내리고, 위로 나가 있으면 업무 줄을 +8로.
+     an = 펴지는 Animation — 프레임마다 그 진행 값을 읽어 scrollTop = 처음 + 차이 × 진행(따로 놀지 않게). 없으면 같은 길이 · 곡선으로. 사용자가 굴리면 멈춤 */
+  var RVL = null, RVQ = 0;
+  function reveal(sc, gTop, gBot, an, ms) {
+    if (RVL) RVL();
+    if (!sc) return 0;
+    ms = ms || 320; RVQ = performance.now() + ms + 400;
+    var b = sc.getBoundingClientRect(), top = b.top + sc.clientTop + 8, bot = b.top + sc.clientTop + sc.clientHeight - 12, dy = 0;
+    if (gTop < top) dy = gTop - top; else if (gBot > bot) dy = Math.min(gBot - bot, gTop - top);
+    if (Math.abs(dy) < 1) return 0;
+    var from = sc.scrollTop, reduce = false; try { reduce = w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (er) {}
+    if (reduce || !sc.animate) { sc.scrollTop = from + dy; return dy; }
+    if (!an) an = sc.animate(null, { duration: ms, easing: "cubic-bezier(.16,1,.3,1)" });   /* 화면은 안 바뀌고 진행 값만 */
+    var live = true, ev = ["wheel", "touchstart", "pointerdown", "keydown"];
+    var oa = sc.style.overflowAnchor; sc.style.overflowAnchor = "none";   /* 따라가는 동안은 브라우저의 '보던 줄 붙잡기'를 끔(둘이 같이 굴리면 어긋남) */
+    var stop = function () { if (!live) return; live = false; ev.forEach(function (n) { sc.removeEventListener(n, stop); }); sc.style.overflowAnchor = oa; if (RVL === stop) RVL = null; };
+    ev.forEach(function (n) { sc.addEventListener(n, stop, { passive: true }); }); RVL = stop;
+    (function tick() {
+      if (!live) return;
+      var t = null; try { t = an.effect.getComputedTiming(); } catch (er) {}
+      var done = !t || t.progress == null || an.playState === "finished" || an.playState === "idle";
+      sc.scrollTop = from + dy * (done ? 1 : t.progress);
+      if (done) return stop();
+      requestAnimationFrame(tick);
+    })();
+    return dy;
+  }
+  function revealBusy() { return performance.now() < RVQ; }   /* 따라가는 동안 + 끝난 뒤 0.4초 — 이때는 '지금 줄 보이게 굴리기'를 하지 않음 */
+  w.OBP = { reveal: reveal, revealBusy: revealBusy, liBold: liBold, cropOf: cropOf, linkOf: linkOf, capOf: capOf, capH: capH, pubNo: pubNo, MAXLV: MAXLV, upOf: upOf, lvOf: lvOf, chainOf: chainOf, offOf: offOf, dfs: dfs, treeRows: treeRows, owners: owners, ownerHtml: ownerHtml, imgHtml: imgHtml, imgLock: imgLock, imgOpen: imgOpen, fillImgs: fillImgs, IMGURL: IMGURL, pageHtml: pageHtml, wrap: wrap, blockHtml: blockHtml, clean: clean, docNo: docNo, isWc: isWc, wcId: wcId, wcLay: wcLay, wcHtml: wcHtml, wcName: wcName, wcWrap: wcWrap, wcRows: wcRows, wcFont: wcFont, wcPics: wcPics, wcImg: wcImg, icon: gIcon, ICON: ICON, svg: svg, esc: esc, day: day, markers: markers, pdfPrep: pdfPrep, makePdf: makePdf, PW: PW, PH: PH, MG: MG };
 
   /* ---------- 자료실 보기 ---------- */
   var H = null;   /* index.html이 넘겨줌: root · isAdm · getJson · open(wrap) · toast · reduce · menuUrl */
@@ -976,21 +1005,49 @@
     placeInd(true);
   }
   /* 업무 줄 펼치기 · 접기 — #324 ⑤ 높이 0 ↔ 내용 0.32초 · 줄 차례 30ms · 화살표 0.26초(CSS) · 고른 판도 같이 따라감 */
-  function grpSet(gid, open) {
+  var GA = {};   /* #577 지금 펴지거나 접히는 중인 업무 — 다른 업무를 펼 때 '다 끝난 뒤 자리'를 셈하는 데 씀 */
+  function grpSet(gid, open, still, cur) {   /* still = 목록을 굴리지 않음([모두 펴기] · [모두 접기]) · cur = 읽다가 저절로 펴질 때(지금 보는 줄이 안 보이게 되면 굴리지 않고 menuShow에 맡김) */
     var grp = d.querySelector('#obTree .ob-grp[data-g="' + gid + '"]'), a = grp && grp.querySelector(".ob-gh"), sub = grp && grp.querySelector(".ob-sub"); if (!grp) return;
     if ((a.getAttribute("aria-expanded") === "true") === open) return;
     ST.open[gid] = open; a.setAttribute("aria-expanded", open);
-    if (rm() || !sub || !sub.animate) { grp.dataset.open = open; placeInd(false); return; }
+    if (rm() || !sub || !sub.animate) { grp.dataset.open = open; placeInd(false); if (open && !still && sub) revealGrp(grp, a, sub, null, null, cur); return; }
+    /* #575 ② 움직이던 중에 다시 누르면 지금 보이는 높이에서 이어감(끝 자리로 건너뛰었다가 다시 시작하지 않음) */
+    var was = sub.getAnimations ? sub.getAnimations() : [], mid = was.length > 0, hNow = mid ? sub.getBoundingClientRect().height : 0, cs = mid ? getComputedStyle(sub) : null, mbNow = mid ? cs.marginBottom : "0px", opNow = mid ? cs.opacity : 1;
+    was.forEach(function (x) { x.cancel(); });
+    var an;
     if (open) {
       grp.dataset.open = true; grp.classList.add("anim");
       Array.prototype.forEach.call(sub.children, function (li, j) { li.style.setProperty("--j", j); });
       var h = sub.offsetHeight; sub.style.overflow = "hidden";
-      sub.animate([{ height: "0px", marginBottom: "0px" }, { height: h + "px" }], { duration: 320, easing: "cubic-bezier(.16,1,.3,1)" }).onfinish = function () { sub.style.overflow = ""; grp.classList.remove("anim"); placeInd(false); };
+      GA[gid] = { open: true, full: grp.getBoundingClientRect().height };
+      an = sub.animate([{ height: hNow + "px", marginBottom: mbNow, opacity: opNow }, { height: h + "px", opacity: 1 }], { duration: 320, easing: "cubic-bezier(.16,1,.3,1)" });
+      an.onfinish = function () { delete GA[gid]; sub.style.overflow = ""; grp.classList.remove("anim"); placeInd(false); };
+      if (!still) revealGrp(grp, a, sub, an, h, cur);
     } else {
       grp.classList.remove("anim"); sub.style.overflow = "hidden";
-      sub.animate([{ height: sub.offsetHeight + "px", opacity: 1 }, { height: "0px", marginBottom: "0px", opacity: 0 }], { duration: 320, easing: "cubic-bezier(.16,1,.3,1)" }).onfinish = function () { grp.dataset.open = false; sub.style.overflow = ""; placeInd(false); };
+      GA[gid] = { open: false };
+      an = sub.animate([{ height: (mid ? hNow : sub.offsetHeight) + "px", opacity: opNow }, { height: "0px", marginBottom: "0px", opacity: 0 }], { duration: 320, easing: "cubic-bezier(.16,1,.3,1)" });
+      an.onfinish = function () { delete GA[gid]; if (a.getAttribute("aria-expanded") !== "true") grp.dataset.open = false; sub.style.overflow = ""; placeInd(false); };
     }
+    an.oncancel = function () { if (GA[gid] && GA[gid].an === an) delete GA[gid]; }; if (GA[gid]) GA[gid].an = an;
     var t0 = performance.now(); (function follow() { placeInd(false); if (performance.now() - t0 < 340) requestAnimationFrame(follow); })();
+  }
+  /* #577 ① 펴진 업무 줄 + 하위 업무 전체가 메뉴 안에 보이게 — 자리는 '다 펴진 뒤'로 셈(위에서 같이 접히거나 펴지는 업무가 있으면 그만큼 더하고 뺌) */
+  function revealGrp(grp, a, sub, an, h, cur) {
+    var sc = d.querySelector("#obView .ob-scroll"); if (!sc || mobile()) return;
+    var adj = 0;
+    Array.prototype.some.call(d.querySelectorAll("#obTree .ob-grp"), function (g) {
+      if (g === grp) return true; var z = GA[g.dataset.g]; if (!z) return false;
+      var gh = g.getBoundingClientRect().height, ah = (g.querySelector(".ob-gh") || g).getBoundingClientRect().height;
+      adj += z.open ? Math.max(0, z.full - gh) : -Math.max(0, gh - ah); return false;
+    });
+    var r = a.getBoundingClientRect(), gTop = r.top + adj, mt = parseFloat(getComputedStyle(sub).marginTop) || 0, gBot = gTop + r.height + mt + (h == null ? sub.offsetHeight : h);
+    if (cur) {   /* 읽다가 넘어온 업무가 칸보다 길고 지금 보는 줄이 아래쪽이면(위로 읽어 올라온 경우) 업무 줄을 맨 위로 올리면 그 줄이 안 보임 → 예전처럼 지금 줄을 38% 자리로(menuShow) */
+      var row = sub.querySelector('.ob-si[aria-current="true"]'), b = sc.getBoundingClientRect(), top = b.top + sc.clientTop + 8, bot = b.top + sc.clientTop + sc.clientHeight - 12;
+      var dy = gTop < top ? gTop - top : gBot > bot ? Math.min(gBot - bot, gTop - top) : 0;
+      if (row) { var q = row.getBoundingClientRect(), y = gTop + (q.top - r.top) - dy; if (y < top || y + q.height > bot) return; }
+    }
+    w.OBP.reveal(sc, gTop, gBot, an, 320);
   }
   /* #408 ① 이어 읽기로 들어간 업무가 접혀 있으면 저절로 펼치고, 떠날 때 저절로 펼친 것만 다시 접음 */
   function menuFollow(gid, prevGid) {
@@ -1000,7 +1057,7 @@
     /* #447 ① 다른 큰 업무로 넘어가면 바로 전에 보던 큰 업무만 접고 새 큰 업무를 펼침(사람이 직접 펼친 다른 업무는 그대로) · 같은 큰 업무 안에선 아무것도 안 함 */
     var bigChg = !!prevGid && prevGid !== gid;
     if (bigChg && ST.open[prevGid] && !ST.q) { delete ST.auto[prevGid]; grpSet(prevGid, false); }
-    if (!ST.open[gid] && !ST.q) { ST.auto[gid] = true; grpSet(gid, true); }
+    if (!ST.open[gid] && !ST.q) { ST.auto[gid] = true; grpSet(gid, true, false, true); }
     placeInd(false);
     if (bigChg) setTimeout(menuShow, rm() ? 0 : 340);   /* ② 메뉴 스크롤은 큰 업무가 바뀔 때만 */
   }
@@ -1298,6 +1355,7 @@
     }, 180);
   }
   function menuShow(now) {   /* 메뉴 밖이면 저절로 굴러서 보이게 */
+    if (now !== true && w.OBP.revealBusy()) return;   /* #577 ③ 업무를 펴며 따라 내려가는 동안 · 끝난 뒤 0.4초는 하지 않음(두 스크롤이 싸우지 않게) */
     var sc = d.querySelector("#obView .ob-scroll"), a = d.querySelector('.ob-si[aria-current="true"]'), row = a && a.offsetParent ? a : d.querySelector(".ob-gh.cur"); if (!sc || !row) return;
     var r = row.getBoundingClientRect(), b = sc.getBoundingClientRect();
     if (r.top < b.top + b.height * 0.25 || r.bottom > b.bottom - b.height * 0.25) sc.scrollTo({ top: sc.scrollTop + (r.top - b.top) - b.height * 0.38, behavior: now || rm() ? "auto" : "smooth" });   /* #447 ② 위 25% ~ 아래 25% 밖이면 위에서 38% 자리로 */
@@ -1379,9 +1437,9 @@
     if (d.getElementById("obPrm") && !t.closest("#obPrm, [data-obprint], [data-obpdf]")) prmClose();
     if (!t.closest("#obPm, [data-obpsel]")) { var pm2 = d.getElementById("obPm"); if (pm2) { pm2.remove(); Array.prototype.forEach.call(d.querySelectorAll("[data-obpsel]"), function (sb) { sb.setAttribute("aria-expanded", "false"); }); } }
     if (mOn() && mClick(e)) return;   /* #452 휴대폰 · 태블릿 */
-    if ((a = t.closest("[data-obfold]"))) { var on1 = a.dataset.obfold === "1"; ST.auto = {}; tfAll(on1); Array.prototype.forEach.call(d.querySelectorAll("#obTree .ob-grp"), function (g) { grpSet(g.dataset.g, on1); }); return; }   /* #426 B 모두 접기 · 모두 펴기 */
+    if ((a = t.closest("[data-obfold]"))) { var on1 = a.dataset.obfold === "1"; ST.auto = {}; tfAll(on1); Array.prototype.forEach.call(d.querySelectorAll("#obTree .ob-grp"), function (g) { grpSet(g.dataset.g, on1, true); }); return; }   /* #426 B 모두 접기 · 모두 펴기 */
     if ((a = t.closest(".ob-tf"))) { e.preventDefault(); tfToggle(a); return; }   /* #506 ④ */
-    if ((a = t.closest("[data-cvmore]"))) { var gm0 = a.dataset.cvmore; delete ST.auto[gm0]; grpSet(gm0, true); setTimeout(menuShow, rm() ? 0 : 340); return; }   /* #557 '외 N개' = 왼쪽 메뉴 펴기 */
+    if ((a = t.closest("[data-cvmore]"))) { var gm0 = a.dataset.cvmore; delete ST.auto[gm0]; if (ST.open[gm0]) { var gq = d.querySelector('#obTree .ob-grp[data-g="' + gm0 + '"]'); if (gq && gq.querySelector(".ob-sub")) revealGrp(gq, gq.querySelector(".ob-gh"), gq.querySelector(".ob-sub"), null); } else grpSet(gm0, true); return; }   /* #557 '외 N개' = 왼쪽 메뉴 펴기 */
     if ((a = t.closest(".ob-gh"))) {   /* #557 이름 · 빈 곳 = 그 업무 표지(접혀 있으면 펴짐 · 또 눌러도 안 접힘) · 오른쪽 화살표만 접고 펴기 */
       var gid0 = a.parentNode.dataset.g, cid = wcId(gid0); delete ST.auto[gid0];
       if (t.closest(".cv")) { grpSet(gid0, a.getAttribute("aria-expanded") !== "true"); return; }
@@ -1821,22 +1879,43 @@
   }
   function mPselSync() { Array.prototype.forEach.call(d.querySelectorAll("#obView.mf .ob-psel .pn"), function (x) { var ct = curTeam() === ALL ? { name: "전체" } : (DATA.teams || []).filter(function (z) { return z.id === curTeam(); })[0] || {}; x.textContent = ct.name || "파트"; }); }
   /* 업무 줄 펼치기 · 접기(PC grpSet과 같은 움직임 — 높이 0 ↔ 내용 0.32초 · 줄 차례 30ms) */
-  function mGrp(grp, open, set) {
+  function mGrp(grp, open, set, still) {   /* still = 목록을 굴리지 않음([모두 펴기] · [모두 접기]) */
     var a = grp.querySelector(".ob-gh"), sub = grp.querySelector(".ob-sub"); if (!a) return;
     set[grp.dataset.g] = open;
     if ((a.getAttribute("aria-expanded") === "true") === open) return;
     a.setAttribute("aria-expanded", open);
-    if (rm() || !sub || !sub.animate || !grp.offsetParent) { grp.dataset.open = open; return; }
-    sub.getAnimations().forEach(function (x) { x.cancel(); });
+    if (rm() || !sub || !sub.animate || !grp.offsetParent) { grp.dataset.open = open; if (open && !still && sub && grp.offsetParent) mReveal(grp, a, sub, null); return; }
+    /* #575 ② 움직이던 중이면 지금 보이는 높이에서 이어감 */
+    var was = sub.getAnimations(), mid = was.length > 0, hNow = mid ? sub.getBoundingClientRect().height : 0, cs = mid ? getComputedStyle(sub) : null, mtNow = mid ? cs.marginTop : "0px", mbNow = mid ? cs.marginBottom : "0px", opNow = mid ? cs.opacity : 1;
+    was.forEach(function (x) { x.cancel(); });
+    var an;
     if (open) {
       grp.dataset.open = true; grp.classList.add("anim");
       Array.prototype.forEach.call(sub.children, function (li, j) { li.style.setProperty("--j", j); });
-      var h = sub.offsetHeight; sub.style.overflow = "hidden";
-      sub.animate([{ height: "0px", marginTop: "0px", marginBottom: "0px" }, { height: h + "px" }], { duration: 320, easing: "cubic-bezier(.16,1,.3,1)" }).onfinish = function () { sub.style.overflow = ""; grp.classList.remove("anim"); };
+      var h = sub.offsetHeight, mt0 = parseFloat(getComputedStyle(sub).marginTop) || 0; sub.style.overflow = "hidden";
+      grp.__ga = { open: true, full: grp.getBoundingClientRect().height };
+      an = sub.animate([{ height: hNow + "px", marginTop: mtNow, marginBottom: mbNow, opacity: opNow }, { height: h + "px", opacity: 1 }], { duration: 320, easing: "cubic-bezier(.16,1,.3,1)" });
+      an.onfinish = function () { grp.__ga = null; sub.style.overflow = ""; grp.classList.remove("anim"); };
+      if (!still) mReveal(grp, a, sub, an, h, mt0);
     } else {
       grp.classList.remove("anim"); sub.style.overflow = "hidden";
-      sub.animate([{ height: sub.offsetHeight + "px", opacity: 1 }, { height: "0px", marginTop: "0px", marginBottom: "0px", opacity: 0 }], { duration: 280, easing: "cubic-bezier(.16,1,.3,1)" }).onfinish = function () { if (a.getAttribute("aria-expanded") !== "true") grp.dataset.open = false; sub.style.overflow = ""; };
+      grp.__ga = { open: false };
+      an = sub.animate([{ height: (mid ? hNow : sub.offsetHeight) + "px", opacity: opNow }, { height: "0px", marginTop: "0px", marginBottom: "0px", opacity: 0 }], { duration: 280, easing: "cubic-bezier(.16,1,.3,1)" });
+      an.onfinish = function () { grp.__ga = null; if (a.getAttribute("aria-expanded") !== "true") grp.dataset.open = false; sub.style.overflow = ""; };
     }
+    grp.__ga.an = an; an.oncancel = function () { if (grp.__ga && grp.__ga.an === an) grp.__ga = null; };
+  }
+  /* #577 ⑤ 휴대폰 · 태블릿 목차 시트: 업무를 펴면 하위 업무가 다 보이게(PC 왼쪽 메뉴와 같은 규칙). 첫 화면 목록은 화면 전체가 굴러가는 곳이라 해당 없음 */
+  function mReveal(grp, a, sub, an, h, mt0) {
+    var sc = grp.closest("#mfShs"); if (!sc) return;
+    var adj = 0;
+    Array.prototype.some.call(sc.querySelectorAll(".ob-grp"), function (g) {
+      if (g === grp) return true; var z = g.__ga; if (!z) return false;
+      var gh = g.getBoundingClientRect().height, ah = (g.querySelector(".ob-gh") || g).getBoundingClientRect().height;
+      adj += z.open ? Math.max(0, z.full - gh) : -Math.max(0, gh - ah); return false;
+    });
+    var r = a.getBoundingClientRect(), gTop = r.top + adj, mt = mt0 == null ? parseFloat(getComputedStyle(sub).marginTop) || 0 : mt0;
+    w.OBP.reveal(sc, gTop, gTop + r.height + mt + (h == null ? sub.offsetHeight : h), an, 320);
   }
   function mBuild(box, kind) {
     MV.io && MV.io.disconnect();
@@ -2102,7 +2181,7 @@
     if (t.closest("[data-mftop]")) { var vp = mVp(); if (vp) vp.scrollTo({ top: 0, left: 0, behavior: rm() ? "auto" : "smooth" }); return true; }
     if ((a = t.closest("[data-mz]"))) { mZbClick(a.dataset.mz); return true; }
     var inSh = !!t.closest(".mf-sh"), set = inSh ? MV.dOpen : ST.open, root = inSh ? d.getElementById("mfTreeS") : d.getElementById("mfTree");
-    if ((a = t.closest("[data-mff]"))) { var on = a.dataset.mff === "1"; ST.auto = {}; tfAll(on); if (root) Array.prototype.forEach.call(root.querySelectorAll(".ob-grp"), function (g) { mGrp(g, on, set); }); return true; }
+    if ((a = t.closest("[data-mff]"))) { var on = a.dataset.mff === "1"; ST.auto = {}; tfAll(on); if (root) Array.prototype.forEach.call(root.querySelectorAll(".ob-grp"), function (g) { mGrp(g, on, set, true); }); return true; }
     if ((a = t.closest(".ob-tf"))) { e.preventDefault(); tfToggle(a); return true; }
     if ((a = t.closest("[data-cvmore]"))) { mShOpen(); return true; }
     if ((a = t.closest(".ob-gh"))) {   /* #557 이름 = 표지 · 화살표 = 접고 펴기 */

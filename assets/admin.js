@@ -126,12 +126,15 @@
   var IC_X = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   var Modal = (function(){
     var wrap = $("modal"), box = $("modalBox"), back = null;
+    var onNo = null;   /* #578 확인을 누르지 않고 닫힘(취소 버튼 · Esc · 바깥)일 때 한 번 부름 */
     function close(){
       if (wrap.hidden) return;
       wrap.hidden = true; box.innerHTML = ""; document.body.classList.remove("modal-open");
       if (back && back.focus && document.contains(back)) back.focus({ preventScroll:true });
+      if (onNo){ var f = onNo; onNo = null; f(); }
     }
     function open(html, cls, label){
+      onNo = null;
       back = document.activeElement;
       box.className = "modal" + (cls ? " " + cls : ""); box.innerHTML = html;
       box.setAttribute("role", cls === "how" ? "dialog" : "alertdialog");
@@ -152,7 +155,8 @@
     function ask(o){
       open('<span class="mi">' + (o.icon || IC_BIN) + '</span><h3 id="modalT">' + esc(o.title) + '</h3>' + (o.body ? '<p>' + esc(o.body) + '</p>' : '') +
         '<div class="bt"><button type="button" class="bb g rp" data-close>' + esc(o.cancel || "취소") + '</button><button type="button" class="bb p rp' + (o.danger ? ' er' : '') + '" data-ok>' + esc(o.ok) + '</button></div>', "");
-      box.querySelector("[data-ok]").addEventListener("click", function(){ close(); o.onOk(); });
+      onNo = o.onCancel || null;
+      box.querySelector("[data-ok]").addEventListener("click", function(){ onNo = null; close(); o.onOk(); });
     }
     function howto(){
       open('<h3 id="modalT">교육자료 올리는 방법<button type="button" class="xx rp" data-close aria-label="닫기">' + IC_X + '</button></h3>' +
@@ -297,6 +301,7 @@
         id: v.id || "", _url: v.id ? "https://youtu.be/" + v.id : "", title: v.title || "", channel: v.channel || "",
         description: v.description || "", duration: v.duration || "", date: v.date || "", _st: v.id ? "ok" : "",
         category: SC.catOf(v), visible: v.visible !== false, publishedAt: v.publishedAt || "", pubAt: v.pubAt || "", _oid: v.id || "", tv: v.tv || "",
+        openAt: v.openAt || "", openWas: v.openWas || "", _sv: v.id ? svOf(v) : null,   /* #578 공개된 날짜 · _sv = 저장돼 있는 모습(다시 공개할 때 견줌) */
         files: (v.files || []).map(fileIn)
       };
     }) };
@@ -628,7 +633,7 @@
     var p = ['<span class="bdg priv">비공개</span>'];
     if (!v.id){ p.push('<span class="bdg new dim">새 강의</span>'); return p.join(""); }
     var n = v.files.length, miss = v.files.filter(function(f){ return !SC.download(f.link, f.type).url; }).length;
-    if (v.date) p.push('<span class="bdg date dim">' + IC.cal + SC.fmtDate(v.date) + '</span>');
+    if (v.date) p.push('<span class="bdg date dim">' + IC.cal + SC.fmtDate(SC.upDate(v)) + '</span>');
     if (v.duration) p.push('<span class="bdg dim">' + esc(v.duration) + '</span>');
     p.push(n ? '<span class="bdg files dim">자료 ' + n + '개</span>' : '<span class="bdg dim">자료 없음</span>');
     if (miss) p.push('<span class="bdg miss dim">링크 없음 ' + miss + '</span>');
@@ -655,7 +660,52 @@
   function schAt(v){ var t = v && v.pubAt ? Date.parse(v.pubAt) : NaN; return isNaN(t) ? 0 : t; }
   function vState(v){ if (!v) return "priv"; if (v.visible !== false) return "pub"; var t = schAt(v); return t ? (t <= Date.now() ? "pub" : "sch") : "priv"; }
   function isPubV(v){ return vState(v) === "pub"; }
-  function setVis(v, on){ v.pubAt = ""; v.visible = !!on; }
+  function setVis(v, on){ v.pubAt = ""; v.visible = !!on; if (!on) delete v._keep; }   /* #578 스위치를 끄면 날짜 고른 것도 잊음(다시 켜면 다시 물음) */
+  /* ===== #578(12-24) 강의 날짜 = 사이트에 공개된 날짜 =====
+     openAt = 공개된 때(ISO) · openWas = 예약 중에만 쓰는 '예약 전 날짜'. 저장할 때 저장돼 있는 모습(_sv)과 견줘 정함 — 상태가 안 바뀐 저장은 건드리지 않음.
+     _keep = 다시 공개 · 예약할 때 [기존 날짜 유지]를 고름 · _openForce = [되돌리기]로 예전 값 그대로 */
+  var NOWISO = new Date().toISOString();
+  function svOf(x){ return { visible: x.visible !== false, pubAt: x.pubAt || "", openAt: x.openAt || "", openWas: x.openWas || "", date: x.date || "", publishedAt: x.publishedAt || "" }; }
+  function shownIso(b){   /* 기존 강의가 그때 보이던 날짜 → 시각으로(유튜브 올린 시각, 없으면 그 날짜 오전 0시 한국 시각) */
+    var okD = /^\d{4}-\d{2}-\d{2}$/.test(b.date || ""), p = b.publishedAt ? Date.parse(b.publishedAt) : NaN;
+    if (!isNaN(p) && (!okD || SC.kstDate(p) === b.date)) return new Date(p).toISOString();
+    /* 유튜브 시각의 한국 날짜가 지금 보이는 날짜(UTC로 자른 날짜)와 다르면(한국 0 ~ 9시에 올린 영상) 보이던 날짜가 하루 밀리지 않게 그 날짜의 끝으로 */
+    var t = okD ? Date.parse(b.date + (isNaN(p) ? "T00:00:00+09:00" : "T23:59:59+09:00")) : NaN; return isNaN(t) ? "" : new Date(t).toISOString();
+  }
+  function openPrior(v){   /* 전에 공개했던 강의를 다시 공개 · 예약하려 할 때의 '기존 날짜'(없으면 묻지 않음) */
+    var b = v && v._sv; if (!b) return "";
+    var bs = vState(b);
+    if (bs === "priv") return b.openAt || "";
+    if (bs === "sch") return b.openWas || (b.openAt && b.openAt !== b.pubAt ? b.openAt : "");
+    return "";
+  }
+  function openCalc(v){
+    var b = v._sv, oa = b ? b.openAt : "", ow = b ? b.openWas : "";
+    if (v._openForce) return { a: v._openForce.a || "", w: v._openForce.w || "" };
+    if (!v.id) return { a: "", w: "" };
+    var bs = b ? vState(b) : "priv", vs = vState(v), now = NOWISO, keep = v._keep === true, prior = openPrior(v);
+    if (bs === "sch" && vs === "sch"){ if (b.pubAt !== v.pubAt && oa && oa === b.pubAt) oa = v.pubAt; return { a: oa, w: ow }; }   /* ⓒ 예약 시간을 바꿈 */
+    if (bs === vs) return { a: oa, w: ow };   /* ⓖ */
+    if (bs === "pub"){   /* ⓕ 공개 → 비공개: 기존 강의는 그때 보이던 날짜를 적어 둠 */
+      if (!oa) oa = shownIso(b); ow = "";
+      if (vs === "sch"){ ow = oa; oa = v.pubAt; }
+      return { a: oa, w: ow };
+    }
+    if (vs === "pub"){ oa = keep && prior ? prior : now; return { a: oa, w: "" }; }   /* ⓐ 비공개 → 공개 · ⓔ 예약 중에 바로 공개 */
+    if (vs === "sch"){ if (keep && prior) return { a: oa, w: ow }; return { a: v.pubAt, w: oa }; }   /* ⓑ 공개 예약을 넣음(bs = priv) */
+    if (bs === "sch"){ if (oa && oa === b.pubAt) oa = ow; return { a: oa, w: "" }; }   /* ⓓ 예약 취소 */
+    return { a: oa, w: ow };
+  }
+  var IC_CAL24 = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+  /* ② 다시 공개 · 공개 예약할 때 날짜를 바꿀지 묻기 — t = 예약 시각(ms), 지금 공개면 0. 처음 공개하는 강의 · 같은 날이면 묻지 않음. 어느 쪽을 골라도 done()은 그대로 진행 */
+  function askOpen(v, t, done){
+    var prior = openPrior(v);
+    if (!prior || SC.kstDate(prior) === SC.kstDate(t || Date.now())){ delete v._keep; done(); return; }
+    Modal.ask({ icon: IC_CAL24, title: t ? "업로드 날짜를 예약한 날짜로 바꿀까요?" : "업로드 날짜를 오늘로 바꿀까요?",
+      body: "전에 공개했던 강의예요. 바꾸지 않으면 기존 날짜 " + SC.fmtDate(SC.kstDate(prior)) + "로 보여요.",
+      cancel: "기존 날짜 유지", ok: t ? "예약 날짜로 변경" : "오늘 날짜로 변경",
+      onOk: function(){ v._keep = false; done(); }, onCancel: function(){ v._keep = true; done(); } });
+  }
   /* #291 시간 글은 모두 '오전/오후 N시 M분'(00분이면 '오전 9시') */
   function hmK(h, m){ return (h < 12 ? "오전 " : "오후 ") + (h % 12 || 12) + "시" + (m ? " " + z2(m) + "분" : ""); }
   function schHm(t){ var d = new Date(t); return hmK(d.getHours(), d.getMinutes()); }
@@ -802,10 +852,14 @@
       if (!okT(t)){ fix(); st.er = "지금부터 10분 뒤부터 고를 수 있어요"; redraw(); return; }
       if (vBad(v)){ redraw(); return; }   /* #296 */
       var x = v, had = schAt(x); close();
-      x.visible = false; x.pubAt = new Date(t).toISOString(); markDirty();
-      if (openV !== x){ openV = x; openM = openA = null; }   /* 카드에서 예약했으면 그 강의 편집 칸을 열어 저장 버튼이 보이게 */
-      render();
-      toast((had ? "예약 시간을 바꿨어요 · " : "공개 예약을 넣었어요 · ") + schShort(t) + " · 저장을 눌러야 반영돼요");
+      var fin = function(){
+        var k = x._keep; x.visible = false; x.pubAt = new Date(t).toISOString(); if (k !== undefined) x._keep = k; markDirty();
+        if (openV !== x){ openV = x; openM = openA = null; }   /* 카드에서 예약했으면 그 강의 편집 칸을 열어 저장 버튼이 보이게 */
+        render();
+        toast((had ? "예약 시간을 바꿨어요 · " : "공개 예약을 넣었어요 · ") + schShort(t) + " · 저장을 눌러야 반영돼요");
+      };
+      /* #578 ② 비공개로 돌려 둔(전에 공개했던) 강의를 예약할 때만 물음 — 예약 시간을 바꿀 때는 다시 묻지 않음 */
+      if (!had && x._sv && vState(x._sv) === "priv") askOpen(x, t, fin); else fin();
     }
     window.addEventListener("resize", function(){ place(); });
     return { open: open, close: close };
@@ -908,7 +962,7 @@
     var ed = v === openV, st = vState(v), pub = st === "pub", n = v.files.length, miss = v.files.filter(function(f){ return !SC.download(f.link, f.type).url; }).length;
     var th = v.id ? '<div class="vthumb dim">' + SC.thumbImg(v.id, false, null, v.tv) + (v.duration ? '<span class="dur">' + esc(v.duration) + '</span>' : '') + '</div>' : '<div class="vthumb blank dim' + (v._oid ? ' noinfo' : '') + '">' + (v._oid ? '영상 정보 없음' : '영상 없음') + '</div>';
     var mm = !v.id ? '<span class="new">새 강의 · 유튜브 주소를 넣어 주세요</span>'
-      : (v.date ? '<span>' + IC.cal + SC.fmtDate(v.date) + '</span>' : '') + (v.duration ? '<span>' + esc(v.duration) + '</span>' : '') +
+      : (v.date ? '<span>' + IC.cal + SC.fmtDate(SC.upDate(v)) + '</span>' : '') + (v.duration ? '<span>' + esc(v.duration) + '</span>' : '') +
         (n ? '<span class="fl">자료 ' + n + '개</span>' : '<span>자료 없음</span>') + (miss ? '<span class="miss">링크 없음 ' + miss + '</span>' : '');
     return '<li class="vitem lrow' + (ed ? " editing" : "") + (pub ? "" : " off") + '" data-v="' + i + '" data-vis="' + pub + '">' +
       '<div class="vrow" data-act="toggle" data-i="' + i + '">' + th +
@@ -918,7 +972,7 @@
       /* #290 아래 줄: [링크 복사] [공개 예약](비공개 · 예약일 때) ··· 수정 정보(#294) [편집] */
       '<div class="lft">' + linkBtn(v, "lb2", 'data-act="lcopyI" data-i="' + i + '"', "링크 복사", "링크") + shareBtn(v, 'data-act="shareI" data-i="' + i + '"') +   /* #456 */
         (st === "pub" ? '' : '<button type="button" class="lb2 ac rp" data-act="schI" data-i="' + i + '" aria-haspopup="dialog">' + IC_CLK + '<span class="t-lg">' + (st === "sch" ? "예약 바꾸기" : "공개 예약") + '</span><span class="t-sh">예약</span></button>') +
-        '<span class="wh2">' + IC_CLK + (v._oid ? (Audit.rowWho("v:" + v._oid) || '<span class="am-who">업로드' + (v.date ? " " + esc(fmtAt(v.date + "T00:00", "md")) : "") + '</span>') : '<span class="am-who">아직 저장 전</span>') + '</span>' +
+        '<span class="wh2">' + IC_CLK + (v._oid ? (Audit.rowWho("v:" + v._oid) || '<span class="am-who">업로드' + (v.date ? " " + esc(fmtAt(SC.upDate(v) + "T00:00", "md")) : "") + '</span>') : '<span class="am-who">아직 저장 전</span>') + '</span>' +
         edBtn(ed, 'data-act="toggle" data-i="' + i + '"') + '</div>' +
       '</div></li>';
   }
@@ -969,7 +1023,7 @@
   function ytCard(v, i){
     if (!v.id) return videoStatus(v) ? '<div class="url-row">' + videoStatus(v) + '</div>' : '';
     return '<div class="ytc"><span class="th">' + SC.thumbImg(v.id, false, null, v.tv) + '</span><span class="i">' + videoStatus(v) +
-      (v.date ? '<span>유튜브에 올린 날짜 <b>' + longDate(v.publishedAt || v.date) + '</b></span>' : '') + (v.duration ? '<span>길이 <b>' + esc(v.duration) + '</b></span>' : '') + '</span></div>' +
+      openLine(v) + (v.date ? '<span>유튜브에 올린 날짜 <b>' + longDate(v.publishedAt || v.date) + '</b></span>' : '') + (v.duration ? '<span>길이 <b>' + esc(v.duration) + '</b></span>' : '') + '</span></div>' +
       '<button type="button" class="bb g rp" data-act="refetch" data-i="' + i + '">' + IC.refresh + '다시 가져오기</button>';
   }
   function edFoot(t, merge, siteHref, moveSel, delAttrs, delLabel, title){
@@ -1002,8 +1056,10 @@
   var view = { cat: "signature", q: "", sort: "new", vf: "all" };
   try { var vc = LS.get("sc-admin-cat"); if (vc === RID || SC.CATS.some(function(c){ return c.id === vc; })) view.cat = vc; } catch(e){}
   function norm(t){ return String(t || "").toLowerCase().replace(/\s+/g, ""); }
-  function ts(v){ var t = Date.parse(v.publishedAt || v.date); return isNaN(t) ? Infinity : t; }   /* 날짜 없는(새) 강의는 맨 위 */
+  function ts(v){ var t = Date.parse(SC.openPast(v) || v.publishedAt || v.date); return isNaN(t) ? Infinity : t; }   /* #578 지난 openAt → 유튜브 올린 시각 → 날짜 */   /* 날짜 없는(새) 강의는 맨 위 */
   function bare(t){ return String(t || "").replace(/^\s*[\[【(][^\]】)]*[\]】)]\s*/, "").trim(); }
+  /* #578 ⑥ 공개한 날짜(예약 중이면 공개될 날짜) — 저장하면 적힐 값으로. openAt이 없으면 줄 없음 */
+  function openLine(v){ var a = openCalc(v).a, t = a ? Date.parse(a) : NaN; if (isNaN(t)) return ""; return '<span>' + (t > Date.now() ? "공개될 날짜" : "공개한 날짜") + ' <b>' + longDate(SC.kstDate(t)) + '</b></span>'; }
   function longDate(d){ var m = String(d || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[1] + "년 " + (+m[2]) + "월 " + (+m[3]) + "일" : ""; }
   function shown(){
     var q = norm(view.q);
@@ -1770,7 +1826,7 @@
 
   /* ---------- 저장 바 ---------- */
   function snap(){ return JSON.stringify({ v: cleanData(), r: cleanResearch() }); }
-  function markDirty(){ dirty = snap() !== baseline; updateSaveBar(); ageFoot(); }
+  function markDirty(){ NOWISO = new Date().toISOString(); dirty = snap() !== baseline; updateSaveBar(); ageFoot(); }
   /* #51 저장 줄: 편집 칸 맨 아래에 붙음. 바꾼 게 없으면 줄 자체가 없음 (맨 아래 저장 바는 없앰) */
   var baseObjS = "", baseObj = null;
   function base(){ if (baseObjS !== baseline){ baseObjS = baseline; baseObj = baseline ? JSON.parse(baseline) : null; } return baseObj; }
@@ -1864,6 +1920,7 @@
           id: v.id, title: v.title.trim(), channel: v.channel, description: v.description.trim(),
           duration: v.duration, date: v.date || SC.today(), publishedAt: v.publishedAt || undefined, tv: v.tv || undefined, category: SC.catOf(v), visible: vState(v) === "pub",
           pubAt: schAt(v) ? v.pubAt : undefined,   /* #287 공개 예약 시각 — 예약 중이면 비공개 + 시각, 예약대로 공개된 뒤엔 공개 + 시각(NEW 기준) */
+          openAt: openCalc(v).a || undefined, openWas: openCalc(v).w || undefined,   /* #578 */
           files: cleanFiles(v.files)
         };
       })
@@ -2223,6 +2280,7 @@
       return Promise.resolve(false);
     }
     var blank = data.videos.filter(function(v){ return !v.id; }).length;
+    NOWISO = new Date().toISOString();   /* #578 '저장한 지금' */
     var out = cleanData(), json = JSON.stringify(out, null, 2) + "\n";
     var rout = cleanResearch(), rjson = JSON.stringify(rout, null, 2) + "\n", newRsha;
     var first = out.videos[0], before = JSON.parse(baseline || '{"v":{"site":{},"videos":[]},"r":{"months":[]}}');
@@ -2281,6 +2339,8 @@
         }
       } catch (er) {}
       data.videos.forEach(function(v){ v._oid = v.id; }); rdata.months.forEach(function(m){ m._oym = m.ym; });
+      var om578 = {}; out.videos.forEach(function(x){ om578[x.id] = x; });   /* #578 저장된 날짜를 편집 중 목록에도 */
+      data.videos.forEach(function(v){ var x = om578[v.id]; if (!x) return; v.openAt = x.openAt || ""; v.openWas = x.openWas || ""; v._sv = svOf(x); delete v._keep; delete v._openForce; });
       render(); updateSaveBar(); Audit.add(items);
       if (opts.msg) toastAct(opts.msg + " · 1~2분 뒤 사이트에 반영돼요", opts.undo);
       else toastAct(blank ? "저장했어요. 유튜브 주소가 없는 강의 " + blank + "개는 빼고 저장했어요" : "저장했어요 · 1~2분 뒤 사이트에 반영돼요");
@@ -2299,7 +2359,8 @@
   function quickVis(o, isM, again){
     if (saving){ toast("저장하는 중이에요. 잠시 뒤 다시 눌러 주세요"); return; }
     var held = dirty;
-    if (isM) o.visible = o.visible === false; else setVis(o, !isPubV(o));   /* #287 예약 · 지난 예약도 스위치는 공개/비공개만(예약 시각은 지움) */
+    var was578 = !isM && o._sv ? { a: o._sv.openAt, w: o._sv.openWas } : null, keep578 = o._keep;
+    if (isM) o.visible = o.visible === false; else { setVis(o, !isPubV(o)); if (keep578 !== undefined && o.visible) o._keep = keep578; if (again && again.a !== undefined) o._openForce = again; }   /* #287 예약 · 지난 예약도 스위치는 공개/비공개만(예약 시각은 지움) · #578 [되돌리기]는 날짜도 예전 그대로 */
     markDirty(); render();
     var word = o.visible ? "공개로" : "비공개로";
     if (held){ toast(word + " 바꿨어요. 편집 칸 아래 [저장]을 누르면 함께 저장돼요"); return; }
@@ -2309,7 +2370,7 @@
     toast(word + " 바꾸는 중…");
     save({ msg: again ? "되돌렸어요" : word + " 바꿨어요", undo: again ? null : function(){
       var x = isM ? rdata.months.filter(function(m){ return m._oym === key; })[0] : data.videos.filter(function(v){ return v._oid === key; })[0];
-      if (x) quickVis(x, isM, true);
+      if (x) quickVis(x, isM, was578 || true);
     } });
   }
   /* #51 강의 · 달 삭제: 확인 알약에서 [정말 삭제]를 누르면 바로 저장 (편집 칸이 닫혀 저장할 곳이 없어서) */
@@ -2368,15 +2429,18 @@
     if (act === "howto"){ Modal.howto(); return; }
     if (act === "edvis"){
       var eo = view.cat === RID ? openM : openV; if (!eo) return;
-      if (view.cat === RID) eo.visible = eo.visible === false; else setVis(eo, !isPubV(eo));
-      markDirty(); render(); var nb = document.querySelector('#edSwBox [data-act="edvis"]'); if (nb) nb.focus(); return;
+      var fin578 = function(){ markDirty(); render(); var nb = document.querySelector('#edSwBox [data-act="edvis"]'); if (nb) nb.focus(); };
+      if (view.cat === RID){ eo.visible = eo.visible === false; fin578(); return; }
+      if (isPubV(eo)){ setVis(eo, false); fin578(); return; }
+      askOpen(eo, 0, function(){ var k = eo._keep; setVis(eo, true); if (k !== undefined) eo._keep = k; fin578(); });   /* #578 ② 전에 공개했던 강의를 다시 공개 */
+      return;
     }
     if (act === "schOpen" || act === "schEdit"){ if (openV && view.cat !== RID) Sch.open(openV, b); return; }
     if (act === "lcopy"){ if (openV && view.cat !== RID) copyLink(openV); return; }
     if (act === "schCancel"){
       var co = openV; if (!co) return;
       Modal.ask({ icon: IC_CLK, title: "공개 예약을 취소할까요?", body: "강의는 비공개로 남아요", cancel: "닫기", ok: "예약 취소", danger: true, onOk: function(){
-        co.pubAt = ""; co.visible = false; markDirty(); render(); toast("예약을 지웠어요 · 저장을 눌러야 반영돼요");   /* 12-04 사용자: 예약 · 취소는 기억만, 저장은 강의 편집의 저장 버튼으로 */
+        co.pubAt = ""; co.visible = false; delete co._keep; markDirty(); render(); toast("예약을 지웠어요 · 저장을 눌러야 반영돼요");   /* 12-04 사용자: 예약 · 취소는 기억만, 저장은 강의 편집의 저장 버튼으로 */
       } });
       return;
     }
@@ -2393,9 +2457,10 @@
     }
     if (act === "vis"){
       if (vState(v) === "sch"){   /* #287 예약 중 바로 공개 */
-        Modal.ask({ icon: IC_CLK, title: "예약을 지우고 지금 공개할까요?", body: schLong(schAt(v)) + " 예약이 지워지고 지금 바로 회원에게 보여요", cancel: "그대로 두기", ok: "지금 공개", onOk: function(){ quickVis(v, false); } });
+        Modal.ask({ icon: IC_CLK, title: "예약을 지우고 지금 공개할까요?", body: schLong(schAt(v)) + " 예약이 지워지고 지금 바로 회원에게 보여요", cancel: "그대로 두기", ok: "지금 공개", onOk: function(){ askOpen(v, 0, function(){ quickVis(v, false); }); } });   /* #578 ⓔ 전에 공개했던 강의면 이어서 물음 */
         return;
       }
+      if (!isPubV(v) && !saving){ askOpen(v, 0, function(){ quickVis(v, false); }); return; }   /* #578 ② */
       quickVis(v, false); return;
     }
     if (act === "lcopyI"){ copyLink(v); return; }   /* #290 카드 아래 줄 */
@@ -4357,11 +4422,11 @@
 
   /* ---------- #303 온보딩북: 화면 코드(onboard.js · ob-admin.js)는 [온보딩북]을 처음 열 때만 받음 ---------- */
   var OBAdm = (function(){
-    var P = null, V = "20261224c";
+    var P = null, V = "20261224d";
     function js(src){ return new Promise(function(ok, no){ var e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = function(){ no(new Error("load")); }; document.head.appendChild(e); }); }
     function css(href){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); return new Promise(function(ok){ l.onload = ok; l.onerror = ok; }); }
     function load(){
-      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261224c")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
+      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261224d")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
     }
     var hooks = {
       esc: esc, toast: toast, toastAct: toastAct, modal: Modal, reduce: REDUCE,
@@ -4979,7 +5044,7 @@
       var out = [];
       if (kind === "v"){
         var order = {}; SC.CATS.forEach(function(c, i){ order[c.id] = i; });
-        (data.videos || []).forEach(function(v){ if (!v.id) return; var c = SC.catOf(v); out.push({ key:"v:" + v.id, title: v.title || "(제목 없음)", gid: c, group: SC.catLabel(c), go: order[c] == null ? 99 : order[c], date: v.date || "", thumb: SC.thumb(v.id, false), files: v.files || [], meta: [["업로드", v.date ? v.date.replace(/-/g, ".") : ""], ["길이", v.duration || ""], ["자료", (v.files || []).length + "개"]].filter(function(c){ return c[1]; }), link: "v/" + v.id + "/" }); });
+        (data.videos || []).forEach(function(v){ if (!v.id) return; var c = SC.catOf(v); out.push({ key:"v:" + v.id, title: v.title || "(제목 없음)", gid: c, group: SC.catLabel(c), go: order[c] == null ? 99 : order[c], date: SC.upDate(v) || "", thumb: SC.thumb(v.id, false), files: v.files || [], meta: [["업로드", SC.upDate(v) ? SC.upDate(v).replace(/-/g, ".") : ""], ["길이", v.duration || ""], ["자료", (v.files || []).length + "개"]].filter(function(c){ return c[1]; }), link: "v/" + v.id + "/" }); });
       } else {
         (rdata.months || []).forEach(function(m){
           var code = ymCode(m.ym); if (!code) return;
