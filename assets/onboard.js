@@ -882,9 +882,10 @@
   }
   /* #435 새로고침해도 보던 업무 · 쪽 · 확대 그대로 — 이 탭에서만(sessionStorage) */
   function bootOff() { d.documentElement.classList.remove("ob-boot"); }
-  function posGet(id) { try { var p = JSON.parse(sessionStorage.getItem("ob-pos") || "null"); return p && p.id === id ? p : null; } catch (e) { return null; } }
+  function pvIn() { return d.documentElement.classList.contains("obpv"); }   /* #560 A 관리자 미리 보기 창은 이 탭의 보던 자리(ob-pos)를 읽지도 쓰지도 않음 — 늘 110%부터 */
+  function posGet(id) { if (pvIn()) return null; try { var p = JSON.parse(sessionStorage.getItem("ob-pos") || "null"); return p && p.id === id ? p : null; } catch (e) { return null; } }
   function posSave() {
-    if (!ON || !ST.id || CV.on || !d.getElementById("obVp") && !d.getElementById("mfVp")) return;
+    if (!ON || !ST.id || CV.on || pvIn() || !d.getElementById("obVp") && !d.getElementById("mfVp")) return;
     var p = { id: ST.id, pct: ST.pct };
     if (mobile()) { if (!mOn() || !MV.rd) return; var mv = mVp(); p.y = Math.round(mv.scrollTop); p.x = Math.round(mv.scrollLeft); p.zi = MV.zi; p.fp = MV.fitP; }
     else if (ST.big && BIG.slots[BIG.idx]) { p.pg = BIG.slots[BIG.idx].pg; p.fr = +bigFrac().toFixed(4); }

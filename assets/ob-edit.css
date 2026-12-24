@@ -375,7 +375,7 @@ body.oe-pvon{overflow:hidden}
 /* 좁은 화면(#337 ④ · #343 ④ · #350) — 저장 카드는 늘 보임, 쓰기 도구는 ✎로 떠 있는 창 */
 @media (max-width:1500px){
   .oe-body{grid-template-columns:268px 52px 176px minmax(0,1fr) 208px}
-  .oe-rp > .oe-tools:not(.fl),.oe-rp > .oe-newc,.oe-rp > .oe-imgc{display:none}
+  .oe-rps > .oe-tools:not(.fl),.oe-rps > .oe-newc,.oe-rps > .oe-imgc{display:none}
   .oe-twbw{display:flex}
   .oe-tools.fl{display:flex;position:fixed;right:16px;top:calc(var(--oeTop,0px) + 72px);width:272px;z-index:30;max-height:calc(100vh - var(--oeTop,0px) - 88px);overflow-y:auto;border-radius:18px;box-shadow:0 24px 60px -20px rgba(18,18,26,.5);animation:oeUp .2s cubic-bezier(.16,1,.3,1) both}
   .oe-tools.fl .oe-twx{display:flex}
@@ -1257,8 +1257,8 @@ body .oe-kcm.oe-pop button{font-weight:400 !important}
 @media (hover:hover) and (pointer:fine){ .oe-kcm button:hover{background:var(--s2)} }
 body .oe-pop.oe-kcm button .t{font-weight:400 !important}
 
-/* ---------- #506 하위 업무 5단계 · #546 단순하게(보드 OB-Tree 옆 목록) — 글자 왼쪽 40, 단계마다 16 · 화살표 가운데 = 글자 왼쪽 − 14 · 1단계 40 / 하위 36 · 선 · 긴 번호 없음 ---------- */
-#oeDl .oe-ds{margin:4px 0 2px;padding-left:0;box-shadow:none;gap:0;--b:40px;--st:16px}
+/* ---------- #506 하위 업무 5단계 · #546 단순하게(보드 OB-Tree 옆 목록) — 글자 왼쪽 56(#559 ⑥ 큰 업무 40보다 16 안쪽), 단계마다 16 · 화살표 가운데 = 글자 왼쪽 − 14 · 1단계 40 / 하위 36 · 선 · 긴 번호 없음 ---------- */
+#oeDl .oe-ds{margin:4px 0 2px;padding-left:0;box-shadow:none;gap:0;--b:56px;--st:16px}
 #oeDl .oe-di{--tx:calc(var(--b) + var(--st) * (var(--L,1) - 1));touch-action:pan-y;border-radius:10px;font-size:14px}
 #oeDl .oe-di:not(.ed){height:36px;min-height:36px;padding-left:var(--tx);color:var(--t2)}
 #oeDl .oe-di[data-lv="1"]:not(.ed){height:40px;min-height:40px;color:var(--t1)}
@@ -1282,7 +1282,7 @@ body #oeDl .oe-di .oe-dib,body #oeDl .oe-di .oe-dib .tx,body #oeDl .oe-di.cur .o
 @media (hover:hover) and (pointer:fine){ #oeDl .oe-di:hover .oe-sub{display:inline-flex} #oeDl .oe-di:hover .oe-pen{opacity:1} #oeDl .oe-sub:not([aria-disabled="true"]):hover{background:var(--acs)} #oeDl .oe-di.cur .oe-sub:not([aria-disabled="true"]):hover{background:var(--s1)} #oeDl .oe-tf:hover{color:var(--ac)} }
 @media (hover:none){ #oeDl .oe-di.cur .oe-sub{display:inline-flex} #oeDl .oe-di .oe-pen{opacity:.6} }
 .oe-ro #oeDl .oe-sub{display:none !important}
-#oeDl .oe-dadd{padding-left:40px;height:36px}
+#oeDl .oe-dadd{padding-left:56px;height:36px}
 #oeDl .oe-dadd svg{margin-left:-21px;margin-right:1px}
 /* 업무 줄: 화살표 왼쪽(가운데 26) · 이름 글자 왼쪽 40 = 1단계 글자 왼쪽 */
 #oeDl .oe-dg:not(.ed):not(.new){padding-left:12px;gap:0}
@@ -1436,3 +1436,29 @@ body .ob-page .cvf .wtl button{font-family:"SFN","RoundWind","Apple SD Gothic Ne
 
 #oePgs .oe-wc{user-select:none;-webkit-user-select:none}
 #oePgs .oe-wc textarea,#oePgs .oe-wc input{user-select:text;-webkit-user-select:text}
+
+/* ---------- #560(12-24) 편집창 확대 칸 — 저장 카드 바로 아래, 둘은 늘 보이고 그 아래만 스크롤 ---------- */
+.oe-zc.ob-zc{position:relative;left:auto;top:auto;bottom:auto;right:auto;width:100%;height:92px;border-radius:18px;flex:none;z-index:1;transition:none}
+.oe-rps{display:flex;flex-direction:column;gap:14px;min-height:0}
+.oe-rps > *{flex-shrink:0}
+@media (min-width:901px){
+  .oe-rp{overflow:visible}
+  .oe-rps{flex:0 1 auto;overflow-y:auto;margin:-1px;padding:1px}
+  .oe-body{grid-template-columns:var(--dlw,296px) 52px var(--plw,196px) minmax(0,1fr) 272px}
+  .oe-z1{--dlw:248px;--plw:148px;--tz:.73} .oe-z2{--dlw:216px;--plw:120px;--tz:.6}
+  .oe-z1 .oe-pl,.oe-z2 .oe-pl{padding-left:12px;padding-right:12px} .oe-z2 .oe-pl{padding-left:8px;padding-right:8px}
+  .oe-z1 .oe-tsc,.oe-z2 .oe-tsc{zoom:var(--tz)}
+  .oe-pl .oe-padd{min-width:0;white-space:nowrap}
+}
+@media (min-width:1181px) and (max-width:1500px){ .oe-body{grid-template-columns:var(--dlw,268px) 52px var(--plw,176px) minmax(0,1fr) 208px} }
+@media (min-width:901px) and (max-width:1180px){ .oe-body{grid-template-columns:var(--dlw,248px) 52px minmax(0,1fr) 196px} .oe-z1{--dlw:232px} }
+@media (max-width:900px){ .oe-zc.ob-zc{display:none} }
+
+/* ---------- #562(12-24) 표지 사진 고르기 ---------- */
+.oe-mq.oe-cmq{border:1px solid #4F5BFF;background:rgba(79,91,255,.10);border-radius:2px;box-sizing:border-box}
+.cvf .wtl.ms span{padding:0 4px 0 10px;font-size:14px;line-height:32px;color:#5A6075;white-space:nowrap}
+.cvf .wtl.ms button{gap:5px;padding:0 10px 0 8px}
+body .ob-page .cvf .wtl.ms button{font-weight:400 !important}
+body .ob-page .cvf .wtl.ms span{font-family:"SFN","RoundWind","Apple SD Gothic Neo","Malgun Gothic",sans-serif !important;font-weight:400 !important}
+@media screen{ [data-theme="dark"] .oe-mq.oe-cmq{border-color:#8E96FF;background:rgba(142,150,255,.14)} [data-theme="dark"] .cvf .wtl.ms span{color:#C4C8DC} [data-theme="dark"] .cvf .wcs{box-shadow:0 0 0 2px #8E96FF} }
+@media print{ .cvf .wcs,.cvf .wtl{display:none !important} }

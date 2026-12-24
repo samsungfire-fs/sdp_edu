@@ -598,10 +598,10 @@ body .oa .oa-tools .oa-fl, body .oa .oa-tools .oa-fl *{font-weight:400 !importan
 [data-theme="dark"] .ob-grow::before{background:linear-gradient(180deg,#5A66FF,#9466FF)}
 @media (hover:hover) and (pointer:fine){ .ob-grow:hover{background:linear-gradient(90deg,rgba(79,91,255,.18),rgba(138,92,255,.19)) !important} [data-theme="dark"] .ob-grow:hover{background:linear-gradient(90deg,rgba(84,96,255,.38),rgba(124,84,255,.32)) !important} }
 
-/* ---------- #506 하위 업무 5단계 · #546 단순하게(보드 OB-Tree 다시) — 선 · 긴 번호 없이 들여쓰기만. 글자 왼쪽 68, 단계마다 28 · 화살표 가운데 = 글자 왼쪽 − 16 · 1단계 52 / 하위 42 · 구분선은 1단계 줄 위에만 ---------- */
+/* ---------- #506 하위 업무 5단계 · #546 단순하게(보드 OB-Tree 다시) — 선 · 긴 번호 없이 들여쓰기만. 글자 왼쪽 92(#559, 큰 업무 이름보다 24 안쪽), 단계마다 28 · 화살표 가운데 = 글자 왼쪽 − 16 · 1단계 52 / 하위 42 · 구분선은 1단계 줄 위에만 ---------- */
 .oa .oa-tb{position:relative}
-.ob-trow.sub.oa-l2.oa-t5{--b:68px;--st:28px;--tx:calc(var(--b) + var(--st) * (var(--L,1) - 1));padding-left:var(--tx) !important;min-height:42px;font-size:14px;color:var(--t2);box-shadow:none}
-.ob-trow.sub.oa-l2.oa-t5[style*="--L:1"]{min-height:52px;font-size:15px;color:var(--t1)}
+.ob-trow.sub.oa-l2.oa-t5{--b:92px;--st:28px;--tx:calc(var(--b) + var(--st) * (var(--L,1) - 1));padding-left:var(--tx) !important;min-height:42px;font-size:14px;color:var(--t2);box-shadow:none}
+.ob-trow.sub.oa-l2.oa-t5[style*="--L:1"]{min-height:52px;font-size:14.5px;color:var(--t1)}
 .ob-trow.sub.oa-t5 + .ob-trow.sub.oa-t5[style*="--L:1"]{box-shadow:inset 0 1px 0 var(--ln)}
 .ob-trow.sub.oa-t5::before,.ob-trow.sub.oa-t5::after{display:none !important}
 .ob-trow.hd.oa-l2 > :first-child{padding-left:48px}
@@ -658,7 +658,7 @@ body .oa .ob-trow .oa-sadd,body .oa .ob-trow .oa-sadd *{font-weight:400 !importa
 .oa-nin::placeholder{color:var(--t3)}
 .oa-nhk{display:inline-flex;align-items:center;gap:4px;margin-left:10px;font-size:12.5px;color:var(--t3);white-space:nowrap}
 .oa-nhk kbd{font:inherit;font-size:11.5px;height:20px;padding:0 6px;border-radius:5px;display:inline-flex;align-items:center;background:var(--s1);color:var(--t2);box-shadow:inset 0 0 0 1px var(--ln2);margin-left:8px}
-/* 휴대폰 — 글자 왼쪽 44 · 단계마다 14 · 이름 두 줄까지 · 손잡이는 둘째 줄 오른쪽 끝(길게 눌러 끌기) · [하위 업무 추가]는 줄을 길게 누르면 나오는 메뉴에 */
+/* 휴대폰 — 글자 왼쪽 60(#559) · 단계마다 14 · 이름 두 줄까지 · 손잡이는 둘째 줄 오른쪽 끝(길게 눌러 끌기) · [하위 업무 추가]는 줄을 길게 누르면 나오는 메뉴에 */
 .oa-lpm{position:fixed;z-index:60;min-width:200px;max-width:calc(100vw - 24px);padding:6px;border-radius:14px;background:var(--s1);box-shadow:0 0 0 1px var(--ln2),0 18px 40px -14px rgba(18,18,40,.45);display:flex;flex-direction:column}
 .oa-lpm b{padding:8px 12px 6px;font-size:12.5px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body .oa .oa-lpm b,body .oa .oa-lpm button{font-weight:400 !important}
@@ -666,7 +666,7 @@ body .oa .oa-lpm b,body .oa .oa-lpm button{font-weight:400 !important}
 .oa-lpm button:active{background:var(--s2)} .oa-lpm button:disabled{color:var(--t3)} .oa-lpm em{margin-left:auto;font-style:normal;font-size:12px;color:var(--t3)}
 .ob-trow.sub.oa-t5.lp{background:var(--s2)}
 @media (max-width:900px){
-  .ob-trow.sub.oa-l2.oa-t5{--b:44px;--st:14px;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  .ob-trow.sub.oa-l2.oa-t5{--b:60px;--st:14px;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
   .ob-trow.sub.oa-t5 .w{position:static;min-height:28px;align-items:flex-start;white-space:normal}
   .oa-t5:not(.oa-nwr) .w > .oa-nm{white-space:normal !important;display:-webkit-box !important;-webkit-line-clamp:2;-webkit-box-orient:vertical;padding-top:4px;line-height:1.4}
   .oa-tf{top:26px}
@@ -696,3 +696,26 @@ body .oa .oa-roc{font-weight:400 !important}
 /* #551 ⑦ 위 업무가 안 보이는 하위 업무 = 이름 앞 '위 업무 ›' */
 .oa-t5 .oa-pre{color:var(--t3);font-size:13px;margin-right:6px}
 body .oa .oa-t5 .oa-pre{font-weight:400 !important}
+
+/* ---------- #561(12-24) 큰 업무 줄 = div: 접기 버튼(줄 전체) + 업로드 전 칩 + [표지 편집] — 칸 나누기는 세부 업무 줄과 같음(로그 왼쪽 끝 ~ 스위치 오른쪽 끝) ---------- */
+.oa .ob-grow{grid-template-columns:minmax(0,1fr) 120px 64px 130px 62px 64px 36px !important;column-gap:24px;padding:0 16px 0 0 !important;cursor:default}
+.oa-gf{grid-column:1 / -1;grid-row:1;align-self:stretch;margin-right:-16px;min-width:0;display:grid;grid-template-columns:20px auto auto minmax(0,1fr);align-items:center;padding:0 330px 0 28px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ob-grow.ro .oa-gf{padding-right:20px}
+.oa-gf:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
+.ob-grow > .oa-st{grid-column:1 / 5;grid-row:1;justify-self:end;margin:0 -14px 0 0;pointer-events:none;position:relative}
+.oa-cvb{grid-column:5 / 7;grid-row:1;position:relative;margin-right:14px;height:32px;padding:0;border:0;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--s1);box-shadow:inset 0 0 0 1px rgba(104,92,255,.30);color:var(--act);font:inherit;font-size:13.5px;line-height:1;white-space:nowrap;cursor:pointer;transition:background-color .16s ease,color .16s ease}
+body .oa .oa-cvb,body .oa .oa-cvb *{font-weight:400 !important}
+.oa-cvb svg{display:block;flex:none}
+.oa-cvb .tx{position:relative;top:1px}
+[data-theme="dark"] .oa-cvb{background:rgba(160,166,255,.16);box-shadow:inset 0 0 0 1px rgba(176,182,255,.30);color:#E4E6FF}
+@media (hover:hover) and (pointer:fine){ .oa-cvb:hover,[data-theme="dark"] .oa-cvb:hover{background:var(--ac);color:#fff} }
+.oa-cvb:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+@media (min-width:1280px) and (max-width:1799px){ .oa .ob-grow{grid-template-columns:minmax(0,1fr) 104px 64px 130px 62px 64px 36px !important} }
+@media (max-width:900px){
+  .oa .ob-grow{grid-template-columns:minmax(0,1fr) auto 40px !important;column-gap:8px;padding-right:10px !important}
+  .oa-gf{margin-right:-10px;padding:0 60px 0 20px;grid-template-columns:20px minmax(0,max-content) minmax(0,1fr)}
+  .ob-grow:has(> .oa-st) .oa-gf{padding-right:148px}
+  .ob-grow > .oa-st{grid-column:2;margin:0}
+  .oa-cvb{grid-column:3;width:40px;height:40px;margin:0} .oa-cvb .tx{display:none} .oa-cvb svg{width:18px;height:18px}
+}
+@media (prefers-reduced-motion:reduce){ .oa-cvb{transition:none} }

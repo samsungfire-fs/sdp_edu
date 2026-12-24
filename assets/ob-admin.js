@@ -600,6 +600,9 @@
     if (l || mineDr || (isLive(x) && isDirty(x)) || !isLive(x)) return '<span class="oa-st"><i></i>업로드 전</span>';
     return "";
   }
+  function cvChip(gid) {   /* #561 ④ 표지를 고치고 업로드 안 했을 때만(빈 표지를 열어 보기만 한 것은 아님) */
+    var x = docOf("w-" + gid); if (!x) return liveOf("w-" + gid) || DR["w-" + gid] ? '<span class="oa-st"><i></i>업로드 전</span>' : ""; if (!isLive(x) && !isDirty(x) && !liveOf(x.id) && !DR[x.id]) return ""; return stChip(x);
+  }
   /* #514 로그 — 세부 업무마다 log = [[종류, 이름, 시각]] (add 등록 · edit 수정 · up 업로드 · on 공개로 · off 비공개로 · own 담당자) · 수정은 한 사람이 30분 안에 이어 고치면 한 줄 */
   function logAdd(x, t, by) {
     if (!x) return; by = by || me(); var at = now(), L = x.log = (x.log || []).slice(), last = L[L.length - 1];
@@ -1058,7 +1061,7 @@
   }
   function dragRow(e, x, now) {
     logClose(); var team = x.team, snap = posSnap();
-    treeDrag(e, { x: x, now: now, host: function () { return V.querySelector('.ob-team[data-team="' + team + '"] .oa-tb'); }, sel: ".ob-grow, .ob-trow.sub[data-doc]", attr: "data-doc", b: innerWidth <= 900 ? 44 : 68, st: innerWidth <= 900 ? 14 : 28, top: 110,
+    treeDrag(e, { x: x, now: now, host: function () { return V.querySelector('.ob-team[data-team="' + team + '"] .oa-tb'); }, sel: ".ob-grow, .ob-trow.sub[data-doc]", attr: "data-doc", b: innerWidth <= 900 ? 60 : 92, st: innerWidth <= 900 ? 14 : 28, top: 110,
       expand: function (k, z) { if (z && !kidsOf(z).filter(function (q) { return q !== x; }).length || !lShut(team, k)) return false; lSet(team, k, false); var sy = w.scrollY; draw(); if (Math.abs(w.scrollY - sy) > 1) w.scrollTo(0, sy); return true; },
       done: function (t, y1) { if (!place(x, t.gid, t.n, t.pid)) return draw(); touch([x]); lOpenTo(x); rowMoved(x, y1, snap); } });
   }
@@ -1112,7 +1115,7 @@
       /* #334 아이콘 · 숫자 없이 이름만, 줄 강조 · #345 줄 전체가 접기/펴기 버튼(검색 중에는 다 펼침) */
       var shut = !q && lShut(team, g.id), drop = ST.drop === team + "|" + g.id;
       /* #484 큰 업무 줄 = [접기 화살표(이름 왼쪽)] [큰 업무 이름] [N개 알약] — 접혀 있어도 같은 모양 */
-      rows += '<button type="button" class="ob-grow' + (shut ? ' shut' : '') + '" data-oa="fold" data-team="' + esc(team) + '" data-gid="' + esc(g.id) + '" aria-expanded="' + !shut + '" aria-label="' + esc(g.name) + ' · 세부 업무 ' + gd.length + '개 ' + (shut ? '펼치기' : '접기') + '"><span class="oa-gcv">' + svg(IC.cv, 20, 2.4) + '</span><span class="oa-gname">' + esc(g.name) + '</span>' + cntHtml(0, M.docs.filter(function (x) { return x.team === team && x.gid === g.id && mineOk(x); })) + '</button>';   /* #522 · #524 (세부 업무 N개 · 비공개 N개) — 검색어와 상관없음 */
+      rows += '<div class="ob-grow' + (shut ? ' shut' : '') + (view ? ' ro' : '') + '" data-team="' + esc(team) + '" data-gid="' + esc(g.id) + '"><button type="button" class="oa-gf" data-oa="fold" data-team="' + esc(team) + '" data-gid="' + esc(g.id) + '" aria-expanded="' + !shut + '" aria-label="' + esc(g.name) + ' · 세부 업무 ' + gd.length + '개 ' + (shut ? '펼치기' : '접기') + '"><span class="oa-gcv">' + svg(IC.cv, 20, 2.4) + '</span><span class="oa-gname">' + esc(g.name) + '</span>' + cntHtml(0, M.docs.filter(function (x) { return x.team === team && x.gid === g.id && mineOk(x); })) + '</button>' + (view ? '' : cvChip(g.id) + '<button type="button" class="oa-cvb" data-oa="cvedit" data-gid="' + esc(g.id) + '" aria-label="' + esc(g.name) + ' 표지 편집">' + svg('<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6"/>', 14, 2.4) + '<span class="tx">표지 편집</span></button>') + '</div>';   /* #561 줄 = div(접기 버튼 + 업로드 전 칩 + [표지 편집]) */   /* #522 · #524 (세부 업무 N개 · 비공개 N개) — 검색어와 상관없음 */
       if (shut) return;
       /* #506 · #546 나무: 접힌 줄 아래는 안 그림 · 찾는 중 · '담당 업무만'은 맞는 줄만 납작하게 · 번호는 1단계만 */
       var flat = !!q || !!ST.mineOnly, TR = flat ? flatRows(g.id, gd) : P0().treeRows(gd, M.docs, false), nw = !view && !flat && ST.nw && ST.nw.gid === g.id && ST.nw.team === team ? ST.nw : null, nwAt = -1;
@@ -1319,7 +1322,7 @@
   function edLoad() {
     if (w.OBEdit) return Promise.resolve();
     return EDL || (EDL = new Promise(function (ok, no) {
-      ["assets/onboard.css?v=20261223m", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
+      ["assets/onboard.css?v=20261224a", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
       var sc = d.createElement("script"); sc.src = "assets/ob-edit.js?v=" + SELF_V; sc.onload = ok; sc.onerror = function () { EDL = null; no(new Error("load")); }; d.head.appendChild(sc);
     }));
   }
@@ -1327,7 +1330,7 @@
     return { get M() { return M; }, covOf: covOf, nmOf: nmOf, logAdd: logAdd, H: H, save: save, remoteDoc: remoteDoc, body: body, touch: touch, status: status, isDirty: isDirty, unsent: unsent, latest: latest, takeLatest: takeLatest, keepMine: keepMine, synSet: synSet, othGet: function (id) { return OTH[id]; }, othSet: function (id, v) { if (v) OTH[id] = v; else delete OTH[id]; }, samePages: samePages, settle: settle, isLive: isLive, publishDoc: publishDoc, publishDocs: publishDocs, onTop: function () { return ONTOP; }, pushShape: pushShape, pushTitle: pushTitle, setOff: setOff, upOf: upOf, lvOf: lvOf, offOf: offOf, kidsOf: kidsOf, subOf: subOf, sibs: sibs, renum: renum, canPlace: canPlace, indent: indent, outdent: outdent, dropDocs: dropDocs, undrop: undrop, treeDrag: treeDrag, posSnap: posSnap, posBack: posBack, moveMsg: moveMsg, tip5: tip5, par: par, forget: forget, forgetGroup: function (id) { GONE["g:" + id] = 1; }, revert: revert, visBtn: visBtn, ro: function () { return !!ST.ro; }, teamOf: teamOf, groupOf: groupOf, docsIn: docsIn, place: place, sorted: sorted, groupsFor: groupsFor, groupTeam: groupTeam, master: master, when: when,
       ownerField: ownerField, ownerWire: ownerWire, telFix: telFix, myTeam: function () { return ensureMyTeam() && myTeam(); }, wide: wide, canTeam: canTeam, uid: uid, now: now, me: me, partOf: partOf,
       keepOrig: keepOrig, imgFetch: function (path) { return H.repoRead ? H.repoRead(path).then(function (f) { if (!f) throw new Error("noimg"); return JSON.parse(f.text); }) : Promise.reject(new Error("norepo")); }, people: people, peopleNow: function () { return PEOPLE; }, isMe: isMe, setMyTel: setMyTel, roster: roster, partHtml: partHtml, isShut: isShut, setShut: setShut, RANKS: RANKS,
-      back: function (flash) { ST.flash = flash || ""; if (flash && !docOf(flash)) flash = ST.flash = ""; if (flash && docOf(flash).cv) { lSet(docOf(flash).team, docOf(flash).gid, false); flash = ST.flash = ""; } if (flash) lOpenTo(docOf(flash)); draw(); var y9 = ST.backY || 0; w.scrollTo(0, y9); if (flash) { var fr = V.querySelector('.ob-trow[data-doc="' + flash + '"]'); if (fr) fr.scrollIntoView({ block: "nearest" }); } refresh().then(function () { if (canDraw()) draw(); }); if (VER.stale) setTimeout(function () { if (canDraw()) location.reload(); }, 300); },
+      back: function (flash) { ST.flash = flash || ""; if (flash && !docOf(flash)) flash = ST.flash = ""; if (flash && docOf(flash).cv) { if (!ST.cvShut) lSet(docOf(flash).team, docOf(flash).gid, false); ST.cvShut = 0; flash = ST.flash = ""; } if (flash) lOpenTo(docOf(flash)); draw(); var y9 = ST.backY || 0; w.scrollTo(0, y9); if (flash) { var fr = V.querySelector('.ob-trow[data-doc="' + flash + '"]'); if (fr) fr.scrollIntoView({ block: "nearest" }); } refresh().then(function () { if (canDraw()) draw(); }); if (VER.stale) setTimeout(function () { if (canDraw()) location.reload(); }, 300); },
       pvOver: function (o) { PVOVER = o || null; }, liveOf: liveOf, rtOn: function () { return RT.on && !RT.dead; }, pageRev: function () { return (R && R.pageRev) || ""; }, draftPull: draftPull, draftPut: draftPut, draftDel: draftDel, draftRetry: draftRetry, lockOp: lockOp, drMeta: function (id) { return DR[id] || null; }, drSt: function () { return DRS.st; }, drOn: drOk, tourReady: function () { return tourRemote(); },
       rankOf: function (nm, rk) { if (rk) return rk; var ps = (PEOPLE || []).filter(function (z) { return z.name === nm; }); return ps.length === 1 ? ps[0].rank : "프로"; } };   /* #387 ② 새 기록 = 저장할 때 남긴 직급(사번 · 소속으로 찾은 것) · 예전 기록 = 이름으로(동명이인은 '프로') */
   }
@@ -1337,7 +1340,7 @@
   function rowGrow(row) {
     if (!row || H.reduce || !row.animate) return null;
     var r0 = row.getBoundingClientRect(); if (r0.bottom < 0 || r0.top > innerHeight || !r0.width) return null;
-    var gh = d.createElement("div"), tx = ((row.querySelector(".oa-nm") || row.querySelector(".w") || row) || {}).textContent || ""; tx = String(tx).trim().slice(0, 60); gh.setAttribute("aria-hidden", "true"); gh.className = "oa-grow";
+    var gh = d.createElement("div"), tx = ((row.querySelector(".oa-nm, .oa-gname") || row.querySelector(".w") || row) || {}).textContent || ""; tx = String(tx).trim().slice(0, 60); gh.setAttribute("aria-hidden", "true"); gh.className = "oa-grow";
     gh.style.cssText = "left:" + r0.left + "px;top:" + r0.top + "px;width:" + r0.width + "px;height:" + r0.height + "px";
     gh.innerHTML = '<span>' + esc(tx) + '</span>'; d.body.appendChild(gh);
     gh.animate([{ transform: "none" }, { transform: "scale(1.015)" }], { duration: 160, easing: "cubic-bezier(.16,1,.3,1)", fill: "forwards" });   /* 누른 줄이 살짝 들림 */
@@ -1361,7 +1364,7 @@
     var id = x && x.id;
     if (x && x.team && drOk() && !isCeo()) lockOp(x, "hold");   /* #398 같은 파트에 '고치는 중'을 화면이 뜨기 전에 먼저 알림(남이 잡고 있으면 편집 화면이 다시 확인해 보기만으로) */
     /* 12-15 사용자 '편집이 바로 안 들어가짐' — 목록에 이미 있는 내용으로 바로 염(저장소 · 창구를 기다리지 않음). 작성 중 글은 편집 화면이 잠금 뒤 그 세부 업무만 받아 옴 · 남이 올린 것은 실시간으로 */
-    var go = function () { ST.edLoading = 0; if (id) x = M.docs.filter(function (z) { return z.id === id; })[0] || null; if (id && !x) { draw(); return H.toast("그사이 다른 관리자가 지운 세부 업무예요"); } var gr = gw; gw = null; w.OBEdit.open(x, edApi(), V, x ? null : { team: teamId }); rowGrowTo(gr); };
+    var go = function () { ST.edLoading = 0; if (id) x = x.cv ? covOf(x.gid) : M.docs.filter(function (z) { return z.id === id; })[0] || null; if (id && !x) { draw(); return H.toast("그사이 다른 관리자가 지운 세부 업무예요"); } var gr = gw; gw = null; w.OBEdit.open(x, edApi(), V, x ? null : { team: teamId }); rowGrowTo(gr); };
     var gw = rowGrow(row);   /* 편집 화면 파일을 받는 중이어도 누른 순간 시작 */
     if (w.OBEdit && M) return go();
     V.innerHTML = '<div class="oa-wait ed">편집 화면 불러오는 중…</div>'; ST.edLoading = Date.now();
@@ -1407,7 +1410,8 @@
     if (a === "fall" || a === "fmine") { ST.mineOnly = a === "fmine"; MC = {}; draw(); return; }   /* #526 ③ 필터 */
     if (a === "log") { var xl = M.docs.filter(function (z) { return z.id === b.dataset.id; })[0]; if (xl) logOpen(b, xl); return; }
     if (a === "peek") { var xp = M.docs.filter(function (z) { return z.id === b.dataset.id; })[0]; if (!xp) return; var rv = remoteDoc(xp.id); if (!rv) return H.toast("업로드 전"); PVOVER = clone(rv); edLoad().then(function () { w.OBEdit.peek(xp, edApi(), b); }); return; }   /* #545 ⑤ 마지막 업로드본만 */
-    if (a === "edit") { var x = M.docs.filter(function (z) { return z.id === b.dataset.id; })[0]; if (x) openEditor(x, null, b.closest(".ob-trow")); return; }
+    if (a === "edit") { ST.cvShut = 0; var x = M.docs.filter(function (z) { return z.id === b.dataset.id; })[0]; if (x) openEditor(x, null, b.closest(".ob-trow")); return; }
+    if (a === "cvedit") { var xc = covOf(b.dataset.gid); if (xc) { ST.cvShut = lShut(xc.team, xc.gid); openEditor(xc, null, b.closest(".ob-grow")); } return; }   /* #561 ② */
     if (a === "trename") return teamRename(b.dataset.team);
     if (a === "qclr") { ST.q = ""; draw(); var q = d.getElementById("oaQ"); if (q) q.focus(); return; }
   }
