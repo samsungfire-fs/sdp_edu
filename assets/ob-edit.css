@@ -1491,4 +1491,18 @@ body .ob-page .cvf .wtl.ms span{font-family:"SFN","RoundWind","Apple SD Gothic N
 /* 버전 보기 오른쪽(쪽이 가운데 놓임) — 양쪽에 같은 자리 */
 .oe-vwp{scrollbar-gutter:stable both-edges}
 /* 오른쪽 여백이 막대 자리로 바뀐 목록: 키보드로 고른 줄의 테두리가 오른쪽에서 잘리지 않게 줄 안쪽에(마우스 PC에서만) */
-@media (hover:hover) and (pointer:fine){ .oe-acl :focus-visible,.oe-q .oe-ql :focus-visible,.oe-lkl :focus-visible{outline-offset:-3px} }
+@media (hover:hover) and (pointer:fine){ .oe-acl :focus-visible,.oe-q .oe-ql :focus-visible,.oe-lkl :focus-visible{outline:2px solid var(--ac,#4F5BFF);outline-offset:-2px}   /* #580 B 확정: 줄 안쪽 2px */ }
+
+/* ===== #579 A 사진을 끌어 글 옆에 놓기 — 놓일 자리 상자(사진과 같은 크기 · 가로 선과 같은 색) ===== */
+.oe-spot{position:absolute;border-radius:6px;box-shadow:inset 0 0 0 2px var(--ac,#4F5BFF);background:rgba(79,91,255,.1);background:color-mix(in srgb,var(--ac,#4F5BFF) 10%,transparent);pointer-events:none;z-index:58}
+
+/* ===== #582 B ② 편집 화면의 빈 줄(<br>만 있는 문단)도 같은 규칙 — 사진 바로 아래 문단 맨 앞에서 Enter를 치면 빈 줄이 사진 아래에 생기고 아래 글이 내려감 ===== */
+.oe-flow > .ob-p:has(> br:only-child){display:flow-root;min-width:40px}
+
+/* ===== #584 끄는 동안 미리 보기 — 놓일 자리의 진짜 사진은 45%(놓일 자리 상자 안) · 끄는 사진은 떠 있는 사본 ===== */
+#oePgs .ob-img.oe-pvi,#oePgs .ob-cap.oe-pvi{opacity:.45}
+
+/* ===== #583 쪽이 달라도 글 이어서 고르기 — 다른 쪽에 걸친 부분은 고른 글과 같은 색(site.css ::selection · admin.css 다크) ===== */
+::highlight(oe-xsel){background-color:var(--sky);color:#0B0B10}
+#oePgs.oe-xs ::selection{background-color:transparent;color:currentColor}
+[data-theme="dark"] ::highlight(oe-xsel){background-color:#6670FF;color:#FFFFFF}

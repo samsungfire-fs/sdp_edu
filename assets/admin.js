@@ -701,7 +701,7 @@
   function askOpen(v, t, done){
     var prior = openPrior(v);
     if (!prior || SC.kstDate(prior) === SC.kstDate(t || Date.now())){ delete v._keep; done(); return; }
-    Modal.ask({ icon: IC_CAL24, title: t ? "업로드 날짜를 예약한 날짜로 바꿀까요?" : "업로드 날짜를 오늘로 바꿀까요?",
+    Modal.ask({ icon: IC_CAL24, title: t ? "업로드 날짜를 예약일로 바꿀까요?" /* #580 A ② 한 줄에 들어가게 */ : "업로드 날짜를 오늘로 바꿀까요?",
       body: "전에 공개했던 강의예요. 바꾸지 않으면 기존 날짜 " + SC.fmtDate(SC.kstDate(prior)) + "로 보여요.",
       cancel: "기존 날짜 유지", ok: t ? "예약 날짜로 변경" : "오늘 날짜로 변경",
       onOk: function(){ v._keep = false; done(); }, onCancel: function(){ v._keep = true; done(); } });
@@ -2286,13 +2286,17 @@
     var first = out.videos[0], before = JSON.parse(baseline || '{"v":{"site":{},"videos":[]},"r":{"months":[]}}');
     saving = true; updateSaveBar();
     var head, baseTree, remote = {}, newSha, newCommit = {}, pair0 = { enc: !!(DKEY && SC.box.ok) };
-    return Promise.all([
+    /* #580 D ② 온보딩북 업로드 등 다른 파일 저장이 같은 순간에 끼어들면 마지막 '가지 옮기기'만 422로 실패함(강의 파일은 그대로).
+       그때는 처음부터 다시 읽어 강의 파일이 그대로인지 보고(바뀌었으면 예전처럼 '먼저 저장됐어요') 기다렸다 다시 — 모두 8번 · 기다림은 온보딩북 업로드(#571)와 같은 값.
+       틀 · 썸네일 · 잠금은 한 번만 만들어 다시 씀 */
+    var tplP = fetch("index.html?tpl=" + Date.now(), { cache:"no-store" }).then(function(r){ if (!r.ok) throw new Error("tpl"); return r.text(); }),
+        thumbsP = Promise.all(out.videos.map(function(v){ return bestThumb(v.id, v.tv); })), pairP = lockPair(json, rjson);
+    var SVR = [400, 800, 1500, 2500, 4000, 6000, 8000], svTry = 0;
+    var gitOnce = function(){ remote = {}; return Promise.all([
       gh("/git/ref/heads/" + encodeURIComponent(branch)).then(function(ref){ head = ref.object.sha; return gh("/git/commits/" + head); })
         .then(function(c){ baseTree = c.tree.sha; return gh("/git/trees/" + baseTree + "?recursive=1"); })
         .then(function(t){ (t.tree || []).forEach(function(e){ if (e.type === "blob") remote[e.path] = e.sha; }); }),
-      fetch("index.html?tpl=" + Date.now(), { cache:"no-store" }).then(function(r){ if (!r.ok) throw new Error("tpl"); return r.text(); }),
-      Promise.all(out.videos.map(function(v){ return bestThumb(v.id, v.tv); })),
-      lockPair(json, rjson)
+      tplP, thumbsP, pairP
     ]).then(function(r){
       var tpl = r[1], thumbs = r[2], pair = r[3]; newSha = pair.vsha; newRsha = pair.rsha;
       if (sha && remote[VPATH] && remote[VPATH] !== sha){ throw Object.assign(new Error("conflict"), { status:409 }); }
@@ -2312,8 +2316,13 @@
       return gh("/git/commits", { method:"POST", body: JSON.stringify({ message: "자료실 업데이트" + (first ? " · " + first.title.slice(0, 40) : ""), tree: t.sha, parents:[head] }) });
     }).then(function(c){
       newCommit = c;
-      return gh("/git/refs/heads/" + encodeURIComponent(branch), { method:"PATCH", body: JSON.stringify({ sha: c.sha }) });
-    }).then(function(){
+      return gh("/git/refs/heads/" + encodeURIComponent(branch), { method:"PATCH", body: JSON.stringify({ sha: c.sha }) }).catch(function(e){ if (e && e.status === 422) e.refMoved = true; throw e; });
+    }); };
+    var gitTry = function(){ return gitOnce().catch(function(e){
+      if (e && e.refMoved && svTry < SVR.length){ var ms = SVR[svTry++] * (0.6 + Math.random() * 0.8); return new Promise(function(ok){ setTimeout(ok, ms); }).then(gitTry); }
+      throw e;
+    }); };
+    return gitTry().then(function(){
       sha = newSha; if (rout.months.length || rsha) rsha = newRsha; saving = false; dirty = false;
       if (pair0.enc){ VPATH = ENC_V; RPATH = ENC_R; needLock = false; }
       rdata.months.forEach(function(m){ delete m._new; delete m._copied; m.ages.forEach(function(a){ delete a._new; }); });
@@ -2348,7 +2357,8 @@
     }).catch(function(e){
       saving = false; updateSaveBar();
       if (opts.msg) revert(true);   /* 바로 저장이 안 되면 화면도 원래대로 */
-      if (e.status === 409 || e.status === 422) toast("다른 곳에서 먼저 저장됐어요. 새로고침한 뒤 다시 저장해 주세요");
+      if (e.refMoved) toast("다른 업로드와 겹침 · 잠시 뒤 다시 시도");   /* #580 D ② 8번 모두 다른 업로드와 겹침(강의 파일은 그대로) */
+      else if (e.status === 409 || e.status === 422) toast("다른 곳에서 먼저 저장됐어요. 새로고침한 뒤 다시 저장해 주세요");
       else if (e.status === 401) toast("토큰이 만료됐거나 맞지 않아요. 설정의 계정을 확인해 주세요");
       else if (e.status === 403 || e.status === 404) toast("토큰에 이 저장소 쓰기 권한이 없어요");
       else toast("저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요");
@@ -4422,11 +4432,11 @@
 
   /* ---------- #303 온보딩북: 화면 코드(onboard.js · ob-admin.js)는 [온보딩북]을 처음 열 때만 받음 ---------- */
   var OBAdm = (function(){
-    var P = null, V = "20261224d";
+    var P = null, V = "20261224j";
     function js(src){ return new Promise(function(ok, no){ var e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = function(){ no(new Error("load")); }; document.head.appendChild(e); }); }
     function css(href){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); return new Promise(function(ok){ l.onload = ok; l.onerror = ok; }); }
     function load(){
-      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261224d")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
+      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261224j")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
     }
     var hooks = {
       esc: esc, toast: toast, toastAct: toastAct, modal: Modal, reduce: REDUCE,

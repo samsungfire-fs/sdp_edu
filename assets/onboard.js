@@ -221,8 +221,72 @@
   }
   /* 글이 사진을 피해 흐름(사용자 12-11): 쪽 왼쪽 반 사진 → 글이 오른쪽으로, 오른쪽 반 → 왼쪽으로, 가운데(양옆 다 좁음) → 위 · 아래로만.
      사진 자리만큼 보이지 않는 상자(float)를 글 맨 앞에 쌓음: 높이 0~y 밀개 + 사진 높이 상자(clear로 세로로 쌓임). 'over'(글 위에)는 상자 없음 */
-  var GAP = 12, MIN_SIDE = 120;
-  function wrap(pageEl, pg) { wrap0(pageEl, pg); spread(pageEl, pg); }
+  /* #579 B(12-24) 글과 사진 간격: 위 · 아래 16 · 옆 20 · 옆 글 폭이 200 이상 남을 때만 글 옆(예전 위 6 · 아래 12 · 옆 12 · 120).
+     글이 피하는 자리는 사진 위 15(GAPZ)부터 — 사진은 위 글 아래 + 16에 놓는데 자리 값이 정수라 반올림으로 0.5까지 올라갈 수 있고, 그때 피하는 자리가 위 줄에 닿으면 그 줄이 사진 아래로 밀리기 때문(1 여유).
+     예전 사진(g 없음)은 자료를 읽을 때 한 번 gapNorm으로 표시(g = 1)하고, 글 사이 사진은 9 내림(그 아래 사진들도 글이 밀리는 만큼 같이) — 글이 피하는 자리의 위끝(y − 6 = (y + 9) − 15)은 그대로라
+     사진 위 글은 한 줄도 안 움직이고 사진만 내려와 위 간격이 16(예전 7 + 9)이 됨. 새 규칙으로 놓은 사진은 g = 2.
+     자료실 · 미리 보기 · 인쇄 · PDF(편집 화면이 아닌 곳)는 쪽 안이 잘리는 칸이라, 새 간격으로 그 쪽이 넘치면 그 쪽의 예전 사진만 예전 간격 · 자리로 그림(글이 잘려 안 보이는 일이 없게).
+     편집 화면은 늘 새 간격 — 넘친 글은 편집 화면이 다음 쪽으로 넘김 */
+  var GAPT = 16, GAPZ = GAPT - 1, GAPB = 16, GAPS = 20, MIN_SIDE = 200, GOLD = { t: 6, b: 12, s: 12, min: 120, dy: 9 };
+  function gapNorm(o) {
+    if (!o) return o;
+    function pages(P) { (P || []).forEach(function (pg) {
+      var old = (pg && pg.imgs || []).filter(function (m) { return m && !m.g; }); if (!old.length) return;
+      /* 위에서부터: 글 사이 사진(한 줄 = 세로 40 안)은 9 내리고, 그 아래 글이 9 + 4(아래 12 → 16) 밀리므로 그 아래 사진들도 그만큼 같이 내림 — 사진과 옆 글의 짝이 안 어긋나게.
+         내린 만큼은 gd에 적어 둠(넘쳐서 예전 간격으로 그릴 때 그만큼 올려 그림) */
+      var acc = 0, rowY = null, rowD = 0;
+      old.slice().sort(function (a, b) { return (+a.y || 0) - (+b.y || 0); }).forEach(function (m) {
+        var y0 = +m.y || 0, dy; m.g = 1;
+        if (m.wrap === "line") { if (rowY != null && Math.abs(y0 - rowY) <= 40) dy = rowD; else { dy = acc + GOLD.dy; acc += GOLD.dy + GAPB - GOLD.b; rowY = y0; rowD = dy; } }
+        else dy = acc;
+        var ny = Math.max(0, Math.min(PH - (+m.h || 0), y0 + dy)); if (ny !== y0) { m.y = ny; m.gd = ny - y0; }
+      });
+    }); }
+    (o.docs || (o.pages ? [o] : [])).forEach(function (x) { if (!x) return; pages(x.pages); (x.vers || []).forEach(function (v) { if (v) pages(v.pages); }); });
+    return o;
+  }
+  function flowOver(pageEl) {
+    var flow = pageEl.querySelector(".ob-flow"), pin = flow && flow.parentNode; if (!flow || !pin || !pin.clientHeight) return false;
+    var last = null; for (var c = flow.lastElementChild; c; c = c.previousElementSibling) if (!c.classList.contains("ob-shim") && !(c.tagName === "P" && !c.firstChild)) { last = c; break; }   /* 맨 끝 빈 줄은 넘쳐도 잘리는 글이 없음 */
+    return !!last && flow.offsetTop + last.offsetTop + last.offsetHeight > pin.clientHeight + 0.5;
+  }
+  function wrap(pageEl, pg, again) {
+    var old = false, was = pageEl.hasAttribute("data-gapold"), view = !pageEl.closest("#obEd");
+    if (was) pageEl.removeAttribute("data-gapold");   /* 표시가 있으면 빈 줄이 예전 규칙(CSS)으로 재지므로 먼저 뗌 */
+    wrap0(pageEl, pg, false); listFix(pageEl);
+    /* 자료실 · 미리 보기 · 인쇄 · PDF: 새 규칙(간격 #579 · 빈 줄은 사진 아래 #582)으로 넘치면 그 쪽만 예전 규칙으로 */
+    if (view && pg && (pg.imgs || []).length && flowOver(pageEl)) { old = true; pageEl.setAttribute("data-gapold", "1"); wrap0(pageEl, pg, true); listFix(pageEl); }
+    imgOldPut(pageEl, pg, old, was);
+    spread(pageEl, pg);
+    if (!again && view && pg && (pg.imgs || []).length) gapLater(pageEl, pg);
+  }
+  /* 글꼴이 다 오기 전에 잰 쪽(예전 사진이 있는 쪽만)은 글꼴이 온 뒤 한 번 다시 잼 — 줄 수가 달라져 넘침 판단이 바뀔 수 있어서 */
+  var GAPQ = [];
+  function gapLater(pageEl, pg) {
+    if (!d.fonts || !d.fonts.ready || d.fonts.status === "loaded") return;
+    if (!GAPQ.length) d.fonts.ready.then(function () { var q = GAPQ; GAPQ = []; q.forEach(function (a) { if (a[0].isConnected) wrap(a[0], a[1], true); }); });
+    GAPQ.push([pageEl, pg]);
+  }
+  /* 예전 간격으로 그리는 쪽: 예전 사진(g 1)을 내린 만큼(gd) 위 = 예전 자리에 그림 · 새 간격으로 돌아가면 제자리 */
+  function imgOldPut(pageEl, pg, old, was) {
+    if (!old && !was) return;
+    (pg && pg.imgs || []).forEach(function (m) {
+      if (m.g !== 1 || !m.gd) return;
+      var y = (+m.y || 0) - (old ? m.gd : 0), b = pageEl.querySelector('.ob-img[data-img="' + m.id + '"]'), c = pageEl.querySelector('.ob-cap[data-cap="' + m.id + '"]');
+      if (b) b.style.top = y + "px"; if (c) c.style.top = (y + (+m.h || 100) + CAPG) + "px";
+    });
+  }
+  /* #579 B ③ 왼쪽 사진 옆에서 시작하는 맨 위 목록: 점 · 번호가 사진 쪽 간격으로 들어오지 않게 목록 전체를 사진에서 띄운 칸으로(display:flow-root — onboard.css .ob-sf) */
+  function listFix(pageEl) {
+    var flow = pageEl.querySelector(".ob-flow"); if (!flow) return;
+    var ls = flow.querySelectorAll(":scope > .ob-ul, :scope > .ob-ol"); if (!ls.length) return;
+    var sh = Array.prototype.filter.call(flow.querySelectorAll(":scope > .ob-shim"), function (e) { return e.style.cssFloat === "left" && parseFloat(e.style.width) > 0 && parseFloat(e.style.height) > 0; });
+    Array.prototype.forEach.call(ls, function (l) { if (l.classList.contains("ob-sf")) l.classList.remove("ob-sf"); });
+    if (!sh.length) return;
+    var fw = flow.clientWidth, box = sh.map(function (e) { return { t: e.offsetTop, b: e.offsetTop + e.offsetHeight, w: e.offsetWidth }; }).filter(function (q) { return q.w < fw - 1; });
+    if (!box.length) return;
+    Array.prototype.forEach.call(ls, function (l) { var t = l.offsetTop; if (box.some(function (q) { return t >= q.t - 1 && t < q.b - 1; })) l.classList.add("ob-sf"); });
+  }
   /* #384 ① 남는 자리 = 그 쪽 소제목 앞 간격마다 똑같이 나눠 더함(한 곳 +64px까지) — 소제목이 하나뿐이면 그대로 · 마지막 쪽은 70% 넘게 찼을 때만 ·
      자료실 · 미리 보기 · 인쇄 · PDF만(편집 화면은 늘 24px) · 글 옆 사진이 있는 쪽은 사진 자리와 어긋나지 않게 그대로 */
   function spread(pageEl, pg) {
@@ -242,7 +306,7 @@
     }
     gs.forEach(function (h) { h.style.removeProperty("--obg"); });
   }
-  function wrap0(pageEl, pg) {
+  function wrap0(pageEl, pg, legacy) {
     var flow = pageEl.querySelector(".ob-flow"); if (!flow) return;
     Array.prototype.slice.call(flow.querySelectorAll(":scope > .ob-shim")).forEach(function (n) { n.remove(); });
     /* #475 ① 어느 배치에서도 글이 사진 뒤 · 아래로 깔리지 않음 — 자유 배치(예전 '겹치기')도 글이 사진 사각형을 피함.
@@ -253,12 +317,16 @@
     var lanes = { left: [], right: [] };
     imgs.forEach(function (m) {
       var x = +m.x || 0, y = +m.y || 0, wd = +m.w || 0, ht = (+m.h || 0) + capH(m);   /* #462 제목까지 · #543 빈 자리(hole)도 사진과 똑같이 자리를 차지 */
-      var top = y - GAP / 2 - fTop, bot = y + ht + GAP - fTop; if (bot <= 0) return;
+      /* #579 표시 없는 사진(읽을 때 표시를 못 한 길) · 넘쳐서 예전 간격으로 그리는 쪽의 예전 사진 = 예전 값 */
+      /* 예전 사진(g 1) 가운데 글 옆 · 자유 배치는 위쪽만 예전 값(6) — 사람이 손으로 맞춰 둔 자리라, 위를 넓히면 바로 위 문단의 마지막 줄만 사진 옆으로 좁아짐. 다시 끌어 놓으면(g 2) 위도 새 값 */
+      var o = !m.g || (legacy && m.g === 1), gt = o || (m.g === 1 && m.wrap !== "line") ? GOLD.t : GAPZ, gb = o ? GOLD.b : GAPB, gs = o ? GOLD.s : GAPS, mn = o ? GOLD.min : MIN_SIDE;
+      if (legacy && m.g === 1 && m.gd) y -= m.gd;
+      var top = y - gt - fTop, bot = y + ht + gb - fTop; if (bot <= 0) return;
       top = Math.max(0, top);
-      var leftRoom = x - GAP - L, rightRoom = R - (x + wd + GAP);
+      var leftRoom = x - gs - L, rightRoom = R - (x + wd + gs);
       if (m.wrap === "line") lanes.left.push({ top: top, bot: bot, w: CW, full: true });
-      else if (rightRoom >= MIN_SIDE && (x + wd / 2) < PW / 2) lanes.left.push({ top: top, bot: bot, w: Math.min(CW, Math.max(0, x + wd + GAP - L)) });
-      else if (leftRoom >= MIN_SIDE && (x + wd / 2) >= PW / 2) lanes.right.push({ top: top, bot: bot, w: Math.min(CW, Math.max(0, R - x + GAP)) });
+      else if (rightRoom >= mn && (x + wd / 2) < PW / 2) lanes.left.push({ top: top, bot: bot, w: Math.min(CW, Math.max(0, x + wd + gs - L)) });
+      else if (leftRoom >= mn && (x + wd / 2) >= PW / 2) lanes.right.push({ top: top, bot: bot, w: Math.min(CW, Math.max(0, R - x + gs)) });
       else lanes.left.push({ top: top, bot: bot, w: CW, full: true });
     });
     /* #475 ① 칸 순서 문제 고침: 예전엔 왼쪽 칸을 다 넣고 오른쪽 칸을 넣어, 줄 차지(전체 폭) 칸 뒤의 오른쪽 칸이 아래로 밀려 글이 사진 밑으로 들어갔음.
@@ -285,9 +353,12 @@
       mg.push(s);
     });
     mg.sort(function (a, b) { return a.top - b.top; });
+    /* #582 사진 자리는 글 칸 아래끝을 넘지 않게 — 넘는 만큼 글 칸(넘침 숨김)에 굴릴 자리가 생겨, 쪽 아래에서 글을 치면 브라우저가 글 칸을 그만큼 굴려 글만 위로 올라가 사진과 어긋났음 */
+    var maxB = pin && pin.clientHeight ? pin.clientHeight - flow.offsetTop : 1e9;
     var frag = d.createDocumentFragment(), bottom = { left: 0, right: 0 }, lastTop = 0, fullBot = 0;
     function fl(side, clr, wd, ht) { var e = d.createElement("i"); e.className = "ob-shim"; e.style.cssText = "float:" + side + ";clear:" + clr + ";width:" + wd + "px;height:" + Math.max(0, ht) + "px"; frag.appendChild(e); }
-    mg.forEach(function (s) {
+    mg.forEach(function (s0) {
+      var s = { side: s0.side, w: s0.w, top: Math.min(s0.top, maxB), bot: Math.min(s0.bot, maxB) }; if (s.bot <= s.top) return;
       var side = s.side === "full" ? "left" : s.side, both = s.side === "full" || fullBot > bottom[side];
       var from = Math.max(both ? Math.max(bottom.left, bottom.right, fullBot) : bottom[side], lastTop);
       fl(side, both ? "both" : side, 0, s.top - from);
@@ -740,7 +811,7 @@
     return dy;
   }
   function revealBusy() { return performance.now() < RVQ; }   /* 따라가는 동안 + 끝난 뒤 0.4초 — 이때는 '지금 줄 보이게 굴리기'를 하지 않음 */
-  w.OBP = { reveal: reveal, revealBusy: revealBusy, liBold: liBold, cropOf: cropOf, linkOf: linkOf, capOf: capOf, capH: capH, pubNo: pubNo, MAXLV: MAXLV, upOf: upOf, lvOf: lvOf, chainOf: chainOf, offOf: offOf, dfs: dfs, treeRows: treeRows, owners: owners, ownerHtml: ownerHtml, imgHtml: imgHtml, imgLock: imgLock, imgOpen: imgOpen, fillImgs: fillImgs, IMGURL: IMGURL, pageHtml: pageHtml, wrap: wrap, blockHtml: blockHtml, clean: clean, docNo: docNo, isWc: isWc, wcId: wcId, wcLay: wcLay, wcHtml: wcHtml, wcName: wcName, wcWrap: wcWrap, wcRows: wcRows, wcFont: wcFont, wcPics: wcPics, wcImg: wcImg, icon: gIcon, ICON: ICON, svg: svg, esc: esc, day: day, markers: markers, pdfPrep: pdfPrep, makePdf: makePdf, PW: PW, PH: PH, MG: MG };
+  w.OBP = { gapNorm: gapNorm, GAPT: GAPT, GAPB: GAPB, GAPS: GAPS, MIN_SIDE: MIN_SIDE, reveal: reveal, revealBusy: revealBusy, liBold: liBold, cropOf: cropOf, linkOf: linkOf, capOf: capOf, capH: capH, pubNo: pubNo, MAXLV: MAXLV, upOf: upOf, lvOf: lvOf, chainOf: chainOf, offOf: offOf, dfs: dfs, treeRows: treeRows, owners: owners, ownerHtml: ownerHtml, imgHtml: imgHtml, imgLock: imgLock, imgOpen: imgOpen, fillImgs: fillImgs, IMGURL: IMGURL, pageHtml: pageHtml, wrap: wrap, blockHtml: blockHtml, clean: clean, docNo: docNo, isWc: isWc, wcId: wcId, wcLay: wcLay, wcHtml: wcHtml, wcName: wcName, wcWrap: wcWrap, wcRows: wcRows, wcFont: wcFont, wcPics: wcPics, wcImg: wcImg, icon: gIcon, ICON: ICON, svg: svg, esc: esc, day: day, markers: markers, pdfPrep: pdfPrep, makePdf: makePdf, PW: PW, PH: PH, MG: MG };
 
   /* ---------- 자료실 보기 ---------- */
   var H = null;   /* index.html이 넘겨줌: root · isAdm · getJson · open(wrap) · toast · reduce · menuUrl */
@@ -758,7 +829,7 @@
     return LOADING || (LOADING = H.getJson("data/onboarding.enc.json").then(function (wr) {
       if (!wr) return { groups: [], teams: [], docs: [] };
       return H.open(wr).then(function (o) { return o || { groups: [], teams: [], docs: [] }; });
-    }).then(function (o) { DATA = permCut(o); LOADING = null; return DATA; }, function () { LOADING = null; return (DATA = { groups: [], teams: [], docs: [] }); }));
+    }).then(function (o) { DATA = permCut(gapNorm(o)); LOADING = null; return DATA; }, function () { LOADING = null; return (DATA = { groups: [], teams: [], docs: [] }); }));
   }
   /* #438 ⑦ 볼 수 있는 파트만 — 마스터 · '모든 파트' = 다, 아니면 자기 파트 + 마스터 설정 › 온보딩북에서 받은 파트(창구 obv). 메뉴 · 검색 · 이어 읽기 · 인쇄/PDF · 주소 모두 이 목록으로 */
   var FULL = null, PERM_LATER = false;

@@ -97,7 +97,7 @@
   /* ---------- 자료실(저장소) · 이 브라우저 보관 ---------- */
   var PATH = "data/onboarding.enc.json", R = null, SAVED = {}, GONE = {}, BASE = {}, BASEV = {}, ONTOP = null;   /* #474 BASEV = 그 BASE의 버전 번호 · ONTOP = 마지막 업로드가 다른 창에서 내가 올린 것 위에 이어 올렸으면 그 버전 */   /* BASE = 내가 고치기 시작한 저장본(#362 먼저 저장 알아채기) */
   function blank() { var o = { v: 2, groups: [], teams: [], docs: [] }; fillParts(o); return o; }
-  function norm(o) { o = o || blank(); o.v = 2; o.groups = o.groups || []; o.teams = o.teams || []; o.docs = (o.docs || []).filter(Boolean); delete o.removed; o.docs.forEach(function (x) { delete x.pub; delete x.pubSig; }); return o; }
+  function norm(o) { o = o || blank(); o.v = 2; o.groups = o.groups || []; o.teams = o.teams || []; o.docs = (o.docs || []).filter(Boolean); delete o.removed; o.docs.forEach(function (x) { delete x.pub; delete x.pubSig; }); if (w.OBP && w.OBP.gapNorm) w.OBP.gapNorm(o); return o; }   /* #579 B 예전 사진 표시(읽을 때 한 번 — 저장본과 견주기 전에) */
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function owns(x) { return w.OBP && w.OBP.owners ? w.OBP.owners(x) : (x.owner ? [{ name: x.owner, rank: x.rank || "", tel: x.tel || "" }] : []); }
   /* #557 업무 표지 = docs 안의 숨은 한 줄(cv: 1 · id "w-" + 업무 id · pages 없음 · cover {desc, size, pics}). 자동 저장 · 잠금 · 두 창 확인 · 버전이 세부 업무와 같은 길로 돎.
@@ -371,6 +371,7 @@
   }
   function applyDraft(z, o) {
     if (!o || o.id !== z.id || GONE[z.id]) return false;
+    if (w.OBP && w.OBP.gapNorm) w.OBP.gapNorm(o);   /* #579 B 작성 중 글도 같은 표시 */
     var live = z.id in SAVED;
     if ((live && (z.base || 0) !== remoteVer(z.id)) || (!live && z.base)) {   /* 그 뒤에 저장됐거나 지운 것 = 오래된 작성 중 → 버림 */
       H.gate("obDraftDel", { id: z.id, saved: 1 }).catch(function () {}); delete DR[z.id]; return false;
@@ -667,11 +668,11 @@
   function verOf(o) { var v = { ver: o.ver || 1, at: o.edited || o.updated || "", by: o.editedBy || "" }; if (o.eds && o.eds.length > 1) v.eds = o.eds.slice(); if (o.savedBy) v.sb = o.savedBy; if (o.savedSa) v.ss = o.savedSa; if (o.editedSa) v.sa = o.editedSa; if (o.editedRk) v.rk = o.editedRk; ["title", "desc", "owner", "rank", "tel", "owners", "pages", "cover"].forEach(function (k) { if (o[k] !== undefined) v[k] = clone(o[k]); }); if (o.revFrom) v.revFrom = o.revFrom; return v; }
   function remoteDoc(id) { return R ? R.docs.filter(function (z) { return z.id === id; })[0] || null : null; }
   /* 목록 바꿈(업무 이름 · 순서 · 세부 업무 옮기기 · 지우기 · 공개 스위치) — 그때그때 */
-  function pushShape(msg) { return push(null, "온보딩북: " + (msg || "목록 바꿈")).then(function () { return true; }, function (e) { H.toast(e && e.message === "notoken" ? "저장소에 연결되지 않아 자료실에 반영하지 못했어요" : "자료실에 반영하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요"); return false; }); }
+  function pushShape(msg) { return push(null, "온보딩북: " + (msg || "목록 바꿈")).then(function () { return true; }, function (e) { H.toast(e && e.message === "notoken" ? "저장소에 연결되지 않아 자료실에 반영하지 못했어요" : e && e.busy ? "다른 업로드와 겹침 · 잠시 뒤 다시 시도" : "자료실에 반영하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요"); return false; }); }   /* #580 D ① 8번 모두 겹쳐서 못 올린 것은 인터넷 글 대신 */
   /* #349 ② 한 번이라도 저장한 세부 업무는 목록에서 이름만 바꿔도 자료실 이름이 바로 바뀜 */
   function pushTitle(x) { return push(function (r) { var o = r.docs.filter(function (z) { return z.id === x.id; })[0]; if (o) { o.title = x.title; o.edited = x.edited; o.editedBy = x.editedBy; if (x.editedSa) o.editedSa = x.editedSa; if (x.editedRk) o.editedRk = x.editedRk; } }, "온보딩북: 이름 — " + (x.title || "")).then(function () { return true; }, function () { H.toast("자료실 이름을 바꾸지 못했어요. [업로드]를 눌러 주세요"); return false; }); }
   function setOff(x, off) { if (x.team && (!canTeam(x.team) || roTeam(x.team))) { H.toast("이 파트 업무는 보기만 할 수 있어요"); return Promise.resolve(false); } x.off = !!off; logAdd(x, off ? "off" : "on"); if (!isLive(x)) { stash(); return Promise.resolve(true); }
-    return push(function (r) { var o = r.docs.filter(function (z) { return z.id === x.id; })[0]; if (o) { o.log = logMerge(o.log, x.log); x.log = o.log; } }, "온보딩북: " + (off ? "비공개 — " : "공개 — ") + (x.title || "")).then(function () { return true; }, function (e) { H.toast(e && e.message === "notoken" ? "저장소에 연결되지 않아 자료실에 반영하지 못했어요" : "자료실에 반영하지 못했어요. 인터넷 연결을 확인해 주세요"); return false; }); }
+    return push(function (r) { var o = r.docs.filter(function (z) { return z.id === x.id; })[0]; if (o) { o.log = logMerge(o.log, x.log); x.log = o.log; } }, "온보딩북: " + (off ? "비공개 — " : "공개 — ") + (x.title || "")).then(function () { return true; }, function (e) { H.toast(e && e.message === "notoken" ? "저장소에 연결되지 않아 자료실에 반영하지 못했어요" : e && e.busy ? "다른 업로드와 겹침 · 잠시 뒤 다시 시도" : "자료실에 반영하지 못했어요. 인터넷 연결을 확인해 주세요"); return false; }); }
   function forget(x) { GONE[x.id] = 1; }
   function revert(x) {   /* [저장 안 함] — 마지막으로 저장한 내용으로(저장한 적 없으면 없앰) */
     var o = R && R.docs.filter(function (z) { return z.id === x.id; })[0];
@@ -736,7 +737,7 @@
     bk.m.forEach(function (x) { delete GONE[x.id]; if (!docOf(x.id)) M.docs.push(x); if (x.id in bk.base) BASE[x.id] = bk.base[x.id]; if (x.id in bk.basev) BASEV[x.id] = bk.basev[x.id]; });
     bk.nos.forEach(function (o) { var x = docOf(o[0]); if (x) { x.gid = o[1]; x.no = o[2]; par(x, o[3]); } });
     if (!bk.r.length) return stash().then(function () { return true; });
-    return push(function (r) { bk.r.forEach(function (o) { if (!r.docs.some(function (z) { return z.id === o.id; })) r.docs.push(clone(o)); }); }, "온보딩북: 지운 세부 업무 되돌리기 — " + (bk.m[0].title || "")).then(function () { return true; }, function () { H.toast("되돌리지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요"); return false; });
+    return push(function (r) { bk.r.forEach(function (o) { if (!r.docs.some(function (z) { return z.id === o.id; })) r.docs.push(clone(o)); }); }, "온보딩북: 지운 세부 업무 되돌리기 — " + (bk.m[0].title || "")).then(function () { return true; }, function (e) { H.toast(e && e.busy ? "다른 업로드와 겹침 · 잠시 뒤 다시 시도" : "되돌리지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요"); return false; });
   }
 
   /* ---------- #320 담당자 목록(사무실 배치도 · 창구에서 받아 이 창에서만 씀) ---------- */
@@ -1338,7 +1339,7 @@
   function edLoad() {
     if (w.OBEdit) return Promise.resolve();
     return EDL || (EDL = new Promise(function (ok, no) {
-      ["assets/onboard.css?v=20261224d", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
+      ["assets/onboard.css?v=20261224j", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
       var sc = d.createElement("script"); sc.src = "assets/ob-edit.js?v=" + SELF_V; sc.onload = ok; sc.onerror = function () { EDL = null; no(new Error("load")); }; d.head.appendChild(sc);
     }));
   }
@@ -1481,9 +1482,10 @@
     steps = steps.filter(function (s) { if (s.skip && s.skip()) return false; if (s.once && seen(s.once, opt.sabun)) return false; if (s.keep) return true; var e = s.el && s.el(); return !!(e && e.getClientRects().length && (e.offsetWidth || e.offsetHeight)); });   /* 안 보이는 대상(접힌 목록 등)은 건너뜀 */
     if (!steps.length) return;
     var root = d.createElement("div"); root.className = "obt" + (rm() ? " rm" : ""); root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "가이드");
-    root.innerHTML = '<div class="obt-block"></div><div class="obt-hole"><i class="obt-ring"></i></div><div class="obt-arr">' + ARROW + '</div><div class="obt-bub"><div class="obt-in"></div></div>';
+    var old = !(w.CSS && CSS.supports && CSS.supports("translate", "1px 1px") && CSS.supports("scale", "1 1")); if (old) root.classList.add("obt-old");   /* #575 */
+    root.innerHTML = '<div class="obt-block"></div><div class="obt-scr" aria-hidden="true"><i class="p t"></i><i class="p b"></i><i class="p l"></i><i class="p r"></i><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i></div><div class="obt-hole"><i class="obt-ring"></i></div><div class="obt-arr">' + ARROW + '</div><div class="obt-bub"><div class="obt-in"></div></div>';
     d.body.appendChild(root);
-    var T = { name: name, steps: steps, i: 0, root: root, opt: opt, onces: steps.filter(function (s) { return s.once; }).map(function (s) { return s.once; }) };
+    var T = { name: name, steps: steps, i: 0, root: root, opt: opt, old: old, onces: steps.filter(function (s) { return s.once; }).map(function (s) { return s.once; }) };
     CUR = T;
     root.addEventListener("click", function (e) {
       var b = e.target.closest("[data-obt]"); if (!b) return;
@@ -1541,14 +1543,16 @@
     if (!CUR) return;
     var T = CUR, s = T.steps[T.i], el = s.el && s.el(), root = T.root, hole = root.querySelector(".obt-hole"), bub = root.querySelector(".obt-bub"), arr = root.querySelector(".obt-arr");
     var r = el && el.getBoundingClientRect && el.getBoundingClientRect();
-    if (!r || (!r.width && !r.height)) { hole.style.cssText = "left:50%;top:50%;width:0;height:0"; arr.style.opacity = "0"; }
-    else {
-      var P = 8; hole.style.left = (r.left - P) + "px"; hole.style.top = (r.top - P) + "px"; hole.style.width = (r.width + P * 2) + "px"; hole.style.height = (r.height + P * 2) + "px"; arr.style.opacity = "1";
-    }
-    var H = { l: r ? r.left - 8 : innerWidth / 2, t: r ? r.top - 8 : innerHeight / 2, w: r ? r.width + 16 : 0, h: r ? r.height + 16 : 0 };
+    var none = !r || (!r.width && !r.height), t0 = gT0();
+    var H = { l: !none ? r.left - 8 : innerWidth / 2, t: !none ? r.top - 8 : innerHeight / 2, w: !none ? r.width + 16 : 0, h: !none ? r.height + 16 : 0 };
+    arr.style.opacity = none ? "0" : "1";
+    if (T.old) {
+      if (none) hole.style.cssText = "left:50%;top:50%;width:0;height:0";
+      else { hole.style.left = H.l + "px"; hole.style.top = H.t + "px"; hole.style.width = H.w + "px"; hole.style.height = H.h + "px"; }
+    } else holePut(T, hole, H, t0);
     var side = s.side || "bottom", BW = Math.min(340, innerWidth - 32), bh = bub.offsetHeight || 190, G = 72, x, y, ax, ay, rot;
     if (mob()) {   /* 휴대폰: 말풍선은 아래 시트 · 화살표는 구멍 위/아래 */
-      bub.style.width = ""; bub.style.left = ""; bub.style.top = "";
+      bub.style.width = ""; bub.style.left = ""; bub.style.top = ""; if (bub.__ga) { try { bub.__ga.cancel(); } catch (er) {} } bub.style.translate = ""; T.bk = null;
       var topSheet = H.t + H.h > innerHeight - bh - 40; bub.classList.toggle("top", topSheet);   /* 대상이 아래쪽이면 시트를 위로 */
       if (!topSheet) { ax = H.l + H.w / 2 - 30; ay = H.t + H.h + 4; rot = -90; } else { ax = H.l + H.w / 2 - 30; ay = H.t - 64; rot = 90; }
     } else {
@@ -1557,9 +1561,41 @@
       else if (side === "right") { x = H.l + H.w + G; y = H.t + H.h / 2 - bh / 2; ax = H.l + H.w + 4; ay = H.t + H.h / 2 - 30; rot = 180; }
       else { x = H.l + H.w / 2 - BW / 2; y = H.t + H.h + G; ax = H.l + H.w / 2 - 30; ay = H.t + H.h + 4; rot = -90; }
       x = Math.max(16, Math.min(innerWidth - BW - 16, x)); y = Math.max(16, Math.min(innerHeight - bh - 16, y));
-      bub.style.width = BW + "px"; bub.style.left = x + "px"; bub.style.top = y + "px";
+      bub.style.width = BW + "px";
+      if (T.old) { bub.style.left = x + "px"; bub.style.top = y + "px"; }
+      else { var bt = x + "px " + y + "px"; if (T.bk !== bt) { gMove(bub, { translate: bt }, t0, T.bk == null || rm()); T.bk = bt; } }   /* 처음 놓을 때는 (0, 0)에서 날아오지 않게 */
     }
-    arr.style.left = Math.max(4, Math.min(innerWidth - 64, ax)) + "px"; arr.style.top = Math.max(4, Math.min(innerHeight - 64, ay)) + "px"; arr.style.setProperty("--rot", rot + "deg");
+    var axx = Math.max(4, Math.min(innerWidth - 64, ax)), ayy = Math.max(4, Math.min(innerHeight - 64, ay));
+    if (T.old) { arr.style.left = axx + "px"; arr.style.top = ayy + "px"; }
+    else { var at = axx + "px " + ayy + "px"; if (T.ak !== at) { gMove(arr, { translate: at }, t0, T.ak == null || rm()); T.ak = at; } }
+    arr.style.setProperty("--rot", rot + "deg");
+  }
+  /* #575 가이드 움직임 — translate · scale만, 0.55초 cubic-bezier(.16,1,.3,1)(예전 left / top / 폭 / 높이와 같은 길이 · 곡선).
+     한 번에 움직이는 것들(판 네 장 · 모서리 넷 · 흰 테두리 · 말풍선 · 화살표)에 같은 시작 시각을 줘서 같은 프레임에 같은 자리.
+     움직이는 중에 다시 부르면 지금 보이는 값에서 이어감(끝 자리로 건너뛰지 않음) */
+  var GEZ = "cubic-bezier(.16,1,.3,1)", GMS = 550;
+  function gT0() { return d.timeline ? d.timeline.currentTime : null; }
+  function gMove(el, to, t0, instant, from) {   /* to · from = { translate, scale } */
+    var cs = instant ? null : getComputedStyle(el), f = from || (cs ? { translate: cs.translate, scale: to.scale ? cs.scale : undefined } : null);
+    if (el.__ga) { try { el.__ga.cancel(); } catch (er) {} el.__ga = null; }
+    el.style.translate = to.translate; if (to.scale) el.style.scale = to.scale;
+    if (instant || !el.animate || !f || f.translate === "none" && !from) return;
+    var k0 = { translate: f.translate }, k1 = { translate: to.translate }; if (to.scale) { k0.scale = f.scale === "none" || !f.scale ? "1 1" : f.scale; k1.scale = to.scale; }
+    var an = el.animate([k0, k1], { duration: GMS, easing: GEZ }); if (t0 != null) try { an.startTime = t0; } catch (er) {}
+    el.__ga = an; an.onfinish = an.oncancel = function () { if (el.__ga === an) el.__ga = null; };
+  }
+  /* 구멍 놓기: 어두운 판 · 모서리는 translate만, 흰 테두리는 크기를 한 번에 바꾸고 지금 보이는 모습에서 scale로 이어 옴 */
+  function holePut(T, hole, H, t0) {
+    var k = [H.l, H.t, H.w, H.h].map(function (n) { return Math.round(n * 100) / 100; }).join();
+    if (T.hk === k) return;   /* 같은 자리면 그대로(움직이는 중에 다시 시작하지 않음) */
+    var first = T.hk == null, scr = T.root.querySelector(".obt-scr"), q = function (c) { return scr.querySelector(c); };
+    var cur = hole.getBoundingClientRect(), instant = first || rm() || H.w < 1 || H.h < 1 || cur.width < 1 || cur.height < 1;
+    T.hk = k;
+    [[q(".p.t"), "0px calc(" + H.t + "px - 100%)"], [q(".p.b"), "0px " + (H.t + H.h) + "px"], [q(".p.l"), "calc(" + H.l + "px - 100%) 0px"], [q(".p.r"), (H.l + H.w) + "px 0px"],
+      [q(".c.tl"), (H.l - 2) + "px " + (H.t - 2) + "px"], [q(".c.tr"), (H.l + H.w - 12) + "px " + (H.t - 2) + "px"], [q(".c.bl"), (H.l - 2) + "px " + (H.t + H.h - 12) + "px"], [q(".c.br"), (H.l + H.w - 12) + "px " + (H.t + H.h - 12) + "px"]]
+      .forEach(function (x) { gMove(x[0], { translate: x[1] }, t0, instant); });
+    hole.style.width = H.w + "px"; hole.style.height = H.h + "px";
+    gMove(hole, { translate: H.l + "px " + H.t + "px", scale: "1 1" }, t0, instant, instant ? null : { translate: cur.left + "px " + cur.top + "px", scale: (cur.width / H.w) + " " + (cur.height / H.h) });
   }
   function end(done) {
     var T = CUR; if (!T) return; stop(false);
