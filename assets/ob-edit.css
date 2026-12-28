@@ -908,7 +908,7 @@ body .oe-q h3{font-weight:800 !important}
 
 /* #415 ⑥ 움직임 29 번호 굴림 */
 #oeDl .oe-no{display:inline-block}
-#oeMt.oe-mt{transition:left .12s ease,top .12s ease}
+#oeMt.oe-mt{transition:translate .12s ease,left .12s ease,top .12s ease}   /* #575 자리 = translate(left · top은 0 고정 — 예전 브라우저만 left · top) */
 @media (prefers-reduced-motion:reduce){#oeMt.oe-mt{transition:none}}
 
 /* 이전 버전 보기 — 보드 OB-Version(12-16 다시 맞춤): 머리 아이콘 · 왼쪽 300 · 회색 카드(칩 왼쪽) · 위 안내 · 아래 노랑 설명 · 아래 줄 76 */

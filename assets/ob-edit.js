@@ -1653,7 +1653,7 @@
         /* #475 ① 새 사진 기본 = 글 사이(줄 차지) — 커서 줄(또는 놓은 자리) 왼쪽부터, 연달아 넣으면 한 줄에 나란히(사이 14), 줄이 차면 다음 줄 */
         var at0 = at && at.x != null ? at.y - ht / 2 : (y0 != null ? y0 : 140), pl = { x: at && at.x != null ? at.x - wd / 2 : MG, y: at0 };   /* #585 C 같은 줄 나란히 규칙은 없앰 — 겹치면 가장 가까운 빈자리(imgsChanged) */
         var x = Math.max(0, Math.min(w.OBP.PW - wd, Math.round(pl.x))), y = Math.max(0, Math.min(PH - ht, Math.round(pl.y)));
-        var m = { id: A.uid("i"), src: r.src, x: x, y: y, w: wd, h: ht, z: list.reduce(function (a, z) { return Math.max(a, z.z || 0); }, 0) + 1, wrap: "line", g: 2 };   /* #579 g 2 = 새 간격 규칙으로 놓은 사진 */
+        var m = { id: A.uid("i"), src: r.src, x: x, y: y, w: wd, h: ht, z: list.reduce(function (a, z) { return Math.max(a, z.z || 0); }, 0) + 1, wrap: "line", g: 3 };   /* #579 g 2 = 새 간격 규칙으로 놓은 사진 */
         list.push(m); fTouch(m); E.selId = m.id; E.selPi = pi; if (A.keepOrig) A.keepOrig(m.id, f);
       }).catch(function () { A.H.toast("'" + f.name + "' 사진을 열지 못했어요"); });
     }, Promise.resolve()).then(function () { imgsChanged(pi, true); var b = imgBox(); if (b) b.scrollIntoView({ block: "nearest", behavior: A.H.reduce ? "auto" : "smooth" }); });
@@ -1689,12 +1689,14 @@
   var ANC = new WeakMap(), KNOWN = new WeakSet(), ANCY = new WeakMap(), ANCF = new WeakSet();   /* ANCF = 사진을 손댄 직후에 붙을 블록을 새로 정한 사진(쪽 넘김이 끝나면 한 번 더 정함) · ANCY = 붙은 자리를 정했을 때(또는 글을 따라 옮겼을 때)의 사진 y — 그 뒤 사람이 직접 옮긴 사진인지 알아봄 */
   function ancIs(m) { return !!m && m.wrap !== "over" && !(E && E.dragL && E.dragL.indexOf(m) > -1); }   /* #585 끄는 사진은 그동안 글에 안 붙음 */
   function ancBlocks(fl) { return Array.prototype.filter.call(fl.children, function (c) { return !c.classList.contains("ob-shim"); }); }
-  function ancTop(fl) { return fl.parentNode.offsetTop + fl.offsetTop; }   /* 글 칸 위(쪽 좌표 · OBP.wrap의 fTop과 같은 값) */
+  function ancTop(fl) { return fl.parentNode.offsetTop + fl.offsetTop; }
+  /* #586 ⑦ 블록 아래끝(쪽 좌표) — 화면에 그려진 값을 올림. offsetTop + offsetHeight는 따로 반올림돼 1px까지 작게 나오는데, 그 값 + 16에 사진을 놓으면 줄 통째 칸(사진 위 16)이 위 문단 마지막 줄에 닿음 */
+  function blkBot(b, fl, pr) { if (!pr) pr = fl.closest(".ob-page").getBoundingClientRect(); var k = pr.width / w.OBP.PW || 1; return Math.ceil((b.getBoundingClientRect().bottom - pr.top) / k - 0.02); }   /* 배율은 그 쪽의 지금 폭으로(확대가 움직이는 중엔 E.k와 화면이 다름) */   /* 글 칸 위(쪽 좌표 · OBP.wrap의 fTop과 같은 값) */
   /* keep = 손대지 않은 사진(자리 · 배치가 그대로)은 붙은 블록을 그대로 둠(#584) — 위 사진의 크기를 바꾸거나 다른 사진을 끌어 옮기면 글이 먼저 움직이는데,
      그때 아래 사진을 예전 자리로 다시 재면 엉뚱한 블록에 붙어 혼자 남거나 글과 차례가 바뀜. 그대로 두면 다음 ancPass가 붙은 블록을 따라 옮김 */
   function ancDerive(pi, keep, only) {
     var fl = flows()[pi]; if (!fl || isC() || !E.doc.pages[pi]) return;
-    var bs = ancBlocks(fl), ft = ancTop(fl), geo = bs.map(function (b) { return { b: b, bot: ft + b.offsetTop + b.offsetHeight, lt: null }; });
+    var bs = ancBlocks(fl), ft = ancTop(fl), pt5 = bs.length ? fl.closest(".ob-page").getBoundingClientRect() : null, geo = bs.map(function (b) { return { b: b, bot: blkBot(b, fl, pt5), lt: null }; });
     pgImgs(pi).forEach(function (m) {
       if (only && only.indexOf(m) < 0) return;
       if (!ancIs(m)) { ANC.delete(m); return; }
@@ -1720,7 +1722,7 @@
     }
   }
   var GT582 = 16;
-  function ancY(an, fl) { var ft = ancTop(fl); return !an.a ? ft + an.g : !an.a.nodeType ? ancBot(an.a) + an.g : (an.side ? ft + lineTop(an.a, fl) : ft + an.a.offsetTop + an.a.offsetHeight) + an.g; }   /* 붙은 것이 사진(밀고 들어온 사진 다음)이면 그 사진 아래끝 */
+  function ancY(an, fl) { var ft = ancTop(fl); return !an.a ? ft + an.g : !an.a.nodeType ? ancBot(an.a) + an.g : (an.side ? ft + lineTop(an.a, fl) : blkBot(an.a, fl)) + an.g; }   /* 붙은 것이 사진(밀고 들어온 사진 다음)이면 그 사진 아래끝 */
   function ancPut(pi, m) {   /* 사진 · 제목 · 빈 자리의 화면 자리만 옮김(다시 그리지 않음 — 깜빡임 없음) */
     ANCY.set(m, m.y); var pg = pageOf(pi); if (!pg) return;
     var b = pg.querySelector(':scope > .ob-img[data-img="' + m.id + '"]'), c = pg.querySelector(':scope > .ob-cap[data-cap="' + m.id + '"]'), h = pg.querySelector(':scope > .oe-hole[data-hole="' + m.id + '"]');
@@ -1800,11 +1802,11 @@
   function ancReturn(pi) {
     var list = pgImgs(pi + 1).filter(function (m) { var an = ANC.get(m); return ancIs(m) && an && an.from && !an.a; }).sort(function (a, b) { return a.y - b.y; });
     if (!list.length) return false;
-    var fl = flows()[pi], bs = ancBlocks(fl), last = bs[bs.length - 1] || null, ft = ancTop(fl), base = last ? ft + last.offsetTop + last.offsetHeight : ft, lim = ancLimY(pi), y0 = list[0].y;
+    var fl = flows()[pi], bs = ancBlocks(fl), last = bs[bs.length - 1] || null, ft = ancTop(fl), lb5 = last ? blkBot(last, fl) : ft, base = lb5, lim = ancLimY(pi), y0 = list[0].y;
     ancHere(pi).forEach(function (m) { var an = ANC.get(m); if (!an.side && an.a === last) base = Math.max(base, ancBot(m)); });   /* 마지막 블록 아래에 이미 있는 글 사이 사진 다음 */
-    var an0 = ANC.get(list[0]), gap = last && an0.from === last && an0.g0 != null && base === ft + last.offsetTop + last.offsetHeight ? an0.g0 : last || base > ft ? GT582 : 1;   /* 원래 붙어 있던 블록 다음으로 돌아가면 원래 간격 그대로 */
+    var an0 = ANC.get(list[0]), gap = last && an0.from === last && an0.g0 != null && base === lb5 ? an0.g0 : last || base > ft ? GT582 : 1;   /* 원래 붙어 있던 블록 다음으로 돌아가면 원래 간격 그대로 */
     if (list.some(function (m) { return base + gap + (m.y - y0) + m.h + w.OBP.capH(m) > lim + 0.5; })) return true;
-    list.forEach(function (m) { var y = Math.round(base + gap + (m.y - y0)); ancMove(m, pi + 1, pi); m.y = y; ancPut(pi, m); ANC.set(m, { a: last, g: last ? y - (ft + last.offsetTop + last.offsetHeight) : y - ft, ix: last ? bs.length - 1 : -1, side: false, from: null }); });
+    list.forEach(function (m) { var y = Math.round(base + gap + (m.y - y0)); ancMove(m, pi + 1, pi); m.y = y; ancPut(pi, m); ANC.set(m, { a: last, g: last ? y - lb5 : y - ft, ix: last ? bs.length - 1 : -1, side: false, from: null }); });
     w.OBP.wrap(pageOf(pi), E.doc.pages[pi]); w.OBP.wrap(pageOf(pi + 1), E.doc.pages[pi + 1]);
     return false;
   }
@@ -1822,11 +1824,12 @@
     if (any && E.selId) imgPaint();
     return any;
   }
-  /* #579 B 예전 사진(g 1)을 편집 화면에서 옮기거나 크기 · 배치를 바꾸면 새 규칙 사진(g 2)으로 — 예전 자리 기억(gd)은 버림 */
+  /* #579 B 예전 사진(g 1)을 편집 화면에서 옮기거나 크기 · 배치를 바꾸면 새 규칙 사진(#586 ⑦ g 3 = 글 사이 사진 위도 16)으로 — 예전 자리 기억(gd)은 버림.
+     세로 자리는 그대로인 글 사이 사진(크기 · 정렬만 바꿈)은 1px 내림 — 글이 피하는 위끝(예전 사진 위 15 = 내린 사진 위 16)이 그대로라 위 글이 안 밀림 */
   var GSIG = w.WeakMap ? new WeakMap() : null;
   function gapSeen(pi) {
     if (!GSIG) return;
-    pgImgs(pi).forEach(function (m) { if (m.g !== 1) return; var sg = [m.x, m.y, m.w, m.h, m.wrap || "", m.al || ""].join(), b = GSIG.get(m); if (b == null) GSIG.set(m, sg); else if (b !== sg) { m.g = 2; delete m.gd; } });
+    pgImgs(pi).forEach(function (m) { if (m.g !== 1) return; var sg = [m.x, m.y, m.w, m.h, m.wrap || "", m.al || ""].join(), b = GSIG.get(m); if (b == null) GSIG.set(m, sg); else if (b !== sg) { if (m.wrap === "line" && +b.split(",")[1] === m.y && m.y + m.h + w.OBP.capH(m) + 1 <= PH - MG) m.y += 1; m.g = 3; delete m.gd; } });
   }
   function imgsLayer(pi) {
     var pg = pageOf(pi); if (!pg) return false; gapSeen(pi);
@@ -1904,7 +1907,7 @@
     if (a === "del") { imgDrop(pi, m); E.selId = null; imgsChanged(pi, true); toastUndo("사진 삭제", function () { if (E) undo(); }); return; }   /* #543 자리는 비워 둠 */
     if (a === "front") { m.z = list.reduce(function (x, z) { return Math.max(x, z.z || 0); }, 0) + 1; }
     if (a === "back") { var mn = list.reduce(function (x, z) { return Math.min(x, z.z || 0); }, 0); m.z = mn - 1; }
-    if (a === "side" || a === "over" || a === "line") { m.wrap = a; if (m.g !== 2) { m.g = 2; delete m.gd; } fTouch(m); }   /* #585 G 버튼을 눌러도 사진 자리는 그대로(겹치게 되면 imgsChanged가 떼어 놓음) */
+    if (a === "side" || a === "over" || a === "line") { m.wrap = a; if (m.g !== 3) { m.g = 3; delete m.gd; } fTouch(m); }   /* #585 G 버튼을 눌러도 사진 자리는 그대로(겹치게 되면 imgsChanged가 떼어 놓음) */
     if (a === "lock") { m.free = !m.free; if (!m.free) delete m.free; imgPaint(); return; }
     imgsChanged(pi, true);
   }
@@ -2083,7 +2086,8 @@
     var hh = fHH(m), cx = [[B.l, B.l], [B.r - m.w, B.r], [(B.l + B.r - m.w) / 2, (B.l + B.r) / 2]], cy = [[B.t, null]];
     L.forEach(function (o) { var oh = fHH(o); cx.push([o.x, o.x], [o.x + o.w - m.w, o.x + o.w], [o.x + o.w + FG, null], [o.x - FG - m.w, null]); cy.push([o.y, o.y], [o.y + oh - hh, o.y + oh], [o.y + oh + FG, null], [o.y - FG - hh, null]); });
     var fl = flows()[pi], ft = ancTop(fl);
-    ancBlocks(fl).forEach(function (b) { var bot = ft + b.offsetTop + b.offsetHeight; cy.push([bot + FG, bot + FG]); if (m.wrap !== "line") { var lt = ft + lineTop(b, fl) + w.OBP.GAPSD; cy.push([lt, lt]); } });
+    var pt5 = fl.closest(".ob-page").getBoundingClientRect();
+    ancBlocks(fl).forEach(function (b) { var bot = blkBot(b, fl, pt5); cy.push([bot + FG, bot + FG]); if (m.wrap !== "line") { var lt = ft + lineTop(b, fl) + w.OBP.GAPSD; cy.push([lt, lt]); } });
     var pick = function (v, c) { var best = null, bd = FMAG + 0.001; c.forEach(function (q) { var dd = Math.abs(q[0] - v); if (dd < bd) { bd = dd; best = q; } }); return best; };
     var sx = pick(x, cx), sy = pick(y, cy);
     return { x: sx ? sx[0] : x, y: sy ? sy[0] : y, gx: sx ? sx[1] : null, gy: sy ? sy[1] : null };
@@ -2103,7 +2107,8 @@
   function fFitTouched(pi) {
     if (!FT.length) return; var here = pgImgs(pi), L = FT.filter(function (m) { return here.indexOf(m) > -1; }); FT = FT.filter(function (m) { return L.indexOf(m) < 0 && FT.length < 200; });
     if (!L.length || isC()) return;
-    if (imgsLayer(pi)) fSettle();
+    /* 글을 흘리는 동안 손댄 사진은 그 자리에 둠(글에 안 붙임 — 끌어 놓을 때와 같게). 안 그러면 글이 밀릴 때 방금 놓은 사진이 따라 내려가 서로 자리가 달라짐 */
+    E.dragL = L; try { if (imgsLayer(pi)) fSettle(); } finally { E.dragL = null; }
     var other = [];
     L.sort(function (a, b) { return a.y - b.y || a.x - b.x; }).forEach(function (m) { var at = fPageOf(m); if (at < 0) return; if (fFit(at, m) && at !== pi && other.indexOf(at) < 0) other.push(at); });
     other.forEach(function (at) { imgsLayer(at); });
@@ -2118,10 +2123,10 @@
   function fBox(L) { var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; L.forEach(function (m) { x0 = Math.min(x0, m.x); y0 = Math.min(y0, m.y); x1 = Math.max(x1, m.x + m.w); y1 = Math.max(y1, m.y + (m.wrap === "over" ? m.h : fHH(m))); }); return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; }
   /* grp = 함께 끌기(고른 사진 묶음을 한 덩어리로 보고 글 칸 · 다른 사진과 16) */
   function imgFlowDrag(e, pi, id, m, grp) {
-    var L = grp && grp.length > 1 ? grp.slice() : [m], many = L.length > 1, k = E.k || 1, x0 = e.clientX, y0 = e.clientY; if (!pageOf(pi)) return;
+    var L = grp && grp.length > 1 ? grp.slice() : [m], many = L.length > 1, x0 = e.clientX, y0 = e.clientY; if (!pageOf(pi)) return;
     var bb0 = fBox(L), R = { id: "\u0000grp", x: bb0.x, y: bb0.y, w: bb0.w, h: bb0.h, wrap: L.every(function (q) { return q.wrap === "line"; }) ? "line" : "side" };
     var off = L.map(function (q) { return { m: q, dx: q.x - bb0.x, dy: q.y - bb0.y }; });
-    var pr0 = pageOf(pi).getBoundingClientRect(), gx = (x0 - pr0.left) / k - R.x, gy = (y0 - pr0.top) / k - R.y;
+    var pr0 = pageOf(pi).getBoundingClientRect(), k = pr0.width / w.OBP.PW || E.k || 1, gx = (x0 - pr0.left) / k - R.x, gy = (y0 - pr0.top) / k - R.y;   /* 배율 = 그 쪽의 지금 폭 */
     var ancCopy = function (a) { if (!a) return null; var c = {}; for (var q in a) c[q] = a[q]; return c; };
     var home = L.map(function (q) { return { m: q, x: q.x, y: q.y, ix: pgImgs(pi).indexOf(q), an: ancCopy(ANC.get(q)), al: q.al, g: q.g, gd: q.gd }; });
     var cur = pi, moved = false, cancel = false, dg = null, hitT = -1, snap0 = null, wasDirty = SV.st === "dirty", tch0 = null, TCH = ["edited", "updated", "editedBy", "editedSa", "editedRk"];
@@ -2162,7 +2167,7 @@
       if (hitT > -1) { drawGuides(pageOf(cur), null); return; }   /* 쪽 목록 위: 사진은 마지막 자리 그대로 */
       var p = pageAt(y); if (p > -1 && p !== cur && E.doc.pages[p]) { moveTo(p); good = null; }
       var B = fCol(cur), pgE = pageOf(cur); if (!B || !pgE) return;
-      var pr = pgE.getBoundingClientRect(), nx = (x - pr.left) / k - gx, ny = (y - pr.top) / k - gy;
+      var pr = pgE.getBoundingClientRect(), k2 = pr.width / w.OBP.PW || k, nx = (x - pr.left) / k2 - gx, ny = (y - pr.top) / k2 - gy;
       var O = fOthers(cur, L), c = fClamp(B, R, nx, ny), sn = alt ? { x: c[0], y: c[1], gx: null, gy: null } : fSnap(cur, B, O, R, c[0], c[1]), c2 = fClamp(B, R, sn.x, sn.y);
       var put = function (q) { var rx = fR(q[0]), ry = fR(q[1]); if (rx !== R.x || ry !== R.y) { setXY(rx, ry); need = true; posEl(); } };
       /* ① 가고 싶은 자리에 둔 채 글을 흘려 봄 — 아래 사진은 붙은 글을 따라 비켜남. ② 그래도 다른 사진과 16보다 가까우면 끄는 사진이 가장 가까운 빈자리로(없으면 마지막 자리) */
@@ -2221,13 +2226,13 @@
       if (cancel) { back(); return; }
       if (dropT > -1 && E.doc.pages[dropT]) {   /* 쪽 목록 작은 그림에 놓음 = 그 쪽 글 끝 아래 */
         if (dropT !== cur) moveTo(dropT);
-        var B = fCol(cur), bs = ancBlocks(flows()[cur]), lb = bs[bs.length - 1], ft = ancTop(flows()[cur]), ty = lb ? ft + lb.offsetTop + lb.offsetHeight + FG : B.t;
+        var B = fCol(cur), bs = ancBlocks(flows()[cur]), lb = bs[bs.length - 1], ty = lb ? blkBot(lb, flows()[cur]) + FG : B.t;
         var r = fResolve(B, fOthers(cur, L), R, R.x, ty) || fClamp(B, R, R.x, ty); setXY(Math.round(r[0]), Math.round(r[1])); undress();
       }
       if (Math.round(R.x) !== R.x || Math.round(R.y) !== R.y) setXY(Math.round(R.x), Math.round(R.y));   /* 자료는 1px 단위(끄는 동안만 0.1 단위로 포인터를 따라감) */
       E.dragL = null;
       if (cur === pi && R.x === bb0.x && R.y === bb0.y) { back(); return; }   /* 제자리 = 아무것도 안 바뀜 */
-      L.forEach(function (q) { if (q.wrap !== "over") { q.g = 2; delete q.gd; delete q.al; } });
+      L.forEach(function (q) { if (q.wrap !== "over") { q.g = 3; delete q.gd; delete q.al; } });
       if (many) { E.ms = { pi: cur, ids: L.map(function (q) { return q.id; }) }; E.selId = null; imgsChanged(cur, true); msPaint(); if (cur !== E.cur) ctSet(cur, "click"); toastUndo("사진 " + L.length + "개를 옮겼어요", function () { if (E) undo(); }); return; }
       E.selId = id; E.selPi = cur; imgsChanged(cur, true);
       var nb = imgBox(); if (nb && E.selPi !== E.cur) ctSet(E.selPi, "click"); if (nb && dropT > -1) nb.scrollIntoView({ block: "nearest", behavior: A.H.reduce ? "auto" : "smooth" });
@@ -2599,7 +2604,7 @@
     var pg = pageOf(pi), dur = A.H.reduce ? 0 : 300;
     L.forEach(function (m) { var t = to[m.id], b = pg && pg.querySelector('.ob-img[data-img="' + m.id + '"]'), c = pg && pg.querySelector('.ob-cap[data-cap="' + m.id + '"]');
       if (b && dur && b.animate) { b.animate([{ transform: "translate(" + (m.x - t.x) + "px," + (m.y - t.y) + "px)" }, { transform: "none" }], { duration: dur, easing: MS_EZ }); if (c) c.animate([{ transform: "translate(" + (m.x - t.x) + "px," + (m.y - t.y) + "px)" }, { transform: "none" }], { duration: dur, easing: MS_EZ }); }
-      m.x = t.x; m.y = t.y; if (isF(m)) { fTouch(m); if (m.g !== 2) { m.g = 2; delete m.gd; } delete m.al; } if (b) { b.style.left = m.x + "px"; b.style.top = m.y + "px"; } if (c) { c.style.left = m.x + "px"; c.style.top = (m.y + m.h + 10) + "px"; } });
+      m.x = t.x; m.y = t.y; if (isF(m)) { fTouch(m); if (m.g !== 3) { m.g = 3; delete m.gd; } delete m.al; } if (b) { b.style.left = m.x + "px"; b.style.top = m.y + "px"; } if (c) { c.style.left = m.x + "px"; c.style.top = (m.y + m.h + 10) + "px"; } });
     var gb = pg && pg.querySelector(".oe-msbox"); if (gb) gb.style.opacity = "0";
     setTimeout(function () { if (!E) return; imgsChanged(pi, true); if (one) imgPaint(); else msPaint(); }, dur + 20);
     toastUndo(k === "dh" || k === "dv" ? "간격을 맞췄어요" : "정렬했어요", function () { if (E) undo(); });
@@ -2609,21 +2614,62 @@
     ids.forEach(function (id) { var m = imgOf(pi, id); if (m) { imgDrop(pi, m); n++; } });
     E.ms = null; msPaint(); E.selId = null; imgsChanged(pi, true); toastUndo("사진 " + n + "개를 지웠어요", function () { if (E) undo(); });
   }
-  /* 복사 · 잘라내기 · 붙여넣기(묶음째 — 이 편집 화면 안 · 자리 그대로, 같은 쪽이면 12px씩 비껴) */
-  var MSCLIP = null;
+  /* 복사 · 잘라내기 · 붙여넣기(묶음째 — 이 편집 화면 안). #586 ⑥ Ctrl+V 연결:
+     붙는 곳 = 커서가 있는 쪽(없으면 화면 가운데에 가장 가까운 쪽) · 자리 = 서로 자리 그대로, 복사는 원래 자리에서 오른쪽 16 · 아래 16(잘라내기는 원래 자리) →
+     글 사이 · 글 옆 사진이 있으면 묶음을 한 덩어리로 글 칸 안 · 다른 사진과 16(먼저 글을 흘려 보고, 그래도 닿으면 가장 가까운 빈자리). 붙인 사진이 고른 상태.
+     시스템 클립보드에는 표시 글(MSMARK)을 넣어 둠 — 그 뒤 다른 것을 복사했으면 붙여넣기는 그쪽(글 · 그림) 것 */
+  var MSCLIP = null, MSMARK = "[온보딩북 사진]";
   function msCopy(cut) {
     if (!E) return false; var pi = E.ms ? E.ms.pi : E.selPi, L = E.ms ? msList() : (E.selId ? [imgOf(E.selPi, E.selId)] : []); if (!L.length || !L[0]) return false;
-    MSCLIP = { pi: pi, items: JSON.parse(JSON.stringify(L)), at: Date.now(), n: 0 };
+    var c5 = MSCLIP = { pi: pi, items: JSON.parse(JSON.stringify(L)), at: Date.now(), n: 0, cut: !!cut, sys: null };
+    try { navigator.clipboard.writeText(MSMARK).then(function () { c5.sys = true; }, function () { c5.sys = false; }); } catch (e) { c5.sys = false; }
     if (cut) { L.forEach(function (m) { imgDrop(pi, m); }); E.ms = null; E.selId = null; msPaint(); imgsChanged(pi, true); toastUndo("사진 " + L.length + "개를 잘라냈어요", function () { if (E) undo(); }); }
     else A.H.toast("사진 " + L.length + "개를 복사했어요");
     return true;
   }
+  function msPastePage() {
+    var r = sel(), n = r && r.startContainer, f = n && flowOf(n.nodeType === 1 ? n : n.parentNode), i = f ? flows().indexOf(f) : -1; if (i > -1) return i;
+    var pws = d.querySelectorAll("#oePgs .oe-pw"), sc = d.getElementById("oePgs"), vr = sc ? sc.getBoundingClientRect() : null, cy = vr ? (Math.max(0, vr.top) + Math.min(w.innerHeight, vr.bottom)) / 2 : w.innerHeight / 2, best = E.cur || 0, bd = 1e9;
+    for (var q = 0; q < pws.length; q++) { var pr = pws[q].getBoundingClientRect(), dd = cy < pr.top ? pr.top - cy : cy > pr.bottom ? cy - pr.bottom : 0; if (dd < bd) { bd = dd; best = q; } }
+    return best;
+  }
+  /* 붙여넣기 이벤트가 우리 사진 묶음을 뜻하는지: 시스템 클립보드에 표시 글이 그대로 있으면 예. 표시 글을 못 넣은 브라우저는 글 커서가 없을 때만 */
+  function msClipOk(e) {
+    if (!E || !MSCLIP || Date.now() - MSCLIP.at > 30 * 60000 || isC() || (E.ro && !E.ro.free)) return false;
+    var t = e.target, cp = e.clipboardData; if (!t || /^(INPUT|TEXTAREA)$/.test(t.tagName || "") || !(t === d.body || t === d.documentElement || (t.closest && t.closest("#obEd"))) || d.querySelector("#modalBox .oa-mw")) return false;
+    if (cp && Array.prototype.some.call(cp.files || [], function (x) { return /^image\//.test(x.type); })) return false;
+    var tx = cp ? cp.getData("text/plain") : "";
+    if (tx === MSMARK) return true;
+    return MSCLIP.sys !== true && !tx && !(t && t.isContentEditable);
+  }
   function msPaste() {
-    if (!E || !MSCLIP || Date.now() - MSCLIP.at > 30 * 60000) return false;
-    var pi = E.ms ? E.ms.pi : (E.selId ? E.selPi : (E.cur || 0)); if (!E.doc.pages[pi]) return false;
-    MSCLIP.n++; var off = pi === MSCLIP.pi ? 12 * MSCLIP.n : 0, list = pgImgs(pi), zmax = list.reduce(function (a, z) { return Math.max(a, z.z || 0); }, 0), ids = [];
-    MSCLIP.items.forEach(function (o, i) { var m = JSON.parse(JSON.stringify(o)); m.id = A.uid("i"); m.x = Math.max(0, Math.min(w.OBP.PW - m.w, m.x + off)); m.y = Math.max(0, Math.min(PH - m.h, m.y + off)); m.z = zmax + 1 + i; if (A.keepOrig && o.id) { /* 원본 파일은 같은 것 */ } list.push(m); fTouch(m); ids.push(m.id); });
-    imgsChanged(pi, true); msSet(pi, ids); toastUndo("사진 " + ids.length + "개를 붙여 넣었어요", function () { if (E) undo(); });
+    if (!E || !MSCLIP || Date.now() - MSCLIP.at > 30 * 60000 || isC() || (E.ro && !E.ro.free)) return false;
+    var pi = msPastePage(); if (!E.doc.pages[pi]) return false;
+    flush(); clearTimeout(cmT); commit();
+    MSCLIP.n++; var off = MSCLIP.cut ? 0 : FG * MSCLIP.n, list = pgImgs(pi), zmax = list.reduce(function (a, z) { return Math.max(a, z.z || 0); }, 0), news = [];
+    MSCLIP.items.forEach(function (o, i) { var m = JSON.parse(JSON.stringify(o)); m.id = A.uid("i"); m.x = Math.round((+o.x || 0) + off); m.y = Math.round((+o.y || 0) + off); m.z = zmax + 1 + i; if (m.wrap !== "over") { m.g = 3; delete m.gd; delete m.al; } news.push(m); });
+    var anyF = news.some(function (m) { return m.wrap !== "over"; }), shift = function (dx, dy) { if (dx || dy) news.forEach(function (m) { m.x = Math.round(m.x + dx); m.y = Math.round(m.y + dy); }); };
+    var box = function () { var b = fBox(news); return { id: "\u0000grp", x: b.x, y: b.y, w: b.w, h: b.h, wrap: "side" }; };
+    if (anyF) { var B = fCol(pi), R = box(), c = fClamp(B, R, R.x, R.y); shift(c[0] - R.x, c[1] - R.y); }
+    else { var b0 = msBounds(news); shift(Math.max(-b0.x, Math.min(w.OBP.PW - b0.x - b0.w, 0)), Math.max(-b0.y, Math.min(PH - b0.y - b0.h, 0))); }
+    news.forEach(function (m) { list.push(m); });
+    if (MSCLIP.cut) news.forEach(function (m) { for (var q = list.length - 1; q >= 0; q--) { var z = list[q]; if (z.hole && z.x === m.x && z.y === m.y && z.w === m.w) list.splice(q, 1); } });   /* 잘라낸 자리에 그대로 붙이면 그 빈 자리는 없앰 */
+    if (anyF) {   /* 먼저 글을 흘려 봄(붙인 사진은 그 자리에 둔 채 · 아래 사진은 붙은 글을 따라 내려감) → 그래도 닿으면 묶음이 가장 가까운 빈자리로 */
+      E.dragL = news;
+      try {
+        if (imgsLayer(pi)) {
+          fSettle();
+          var R2 = box(), O = fOthers(pi, news);
+          if (fHit(O, R2, R2.x, R2.y, FG)) { var r = fResolve(fCol(pi), O, R2, R2.x, R2.y); if (r) { shift(r[0] - R2.x, r[1] - R2.y); if (imgsLayer(pi)) fSettle(); } }
+        }
+      } finally { E.dragL = null; }
+    }
+    var at = fPageOf(news[0]); if (at < 0) at = pi;
+    E.ms = null; E.selId = null; imgsChanged(at, true); if (at !== pi) imgsLayer(pi);
+    var ids = news.filter(function (m) { return pgImgs(at).indexOf(m) > -1; }).map(function (m) { return m.id; });
+    if (ids.length > 1) msSet(at, ids); else if (ids.length) imgSel(at, ids[0]);
+    if (at !== E.cur) ctSet(at, "click");
+    toastUndo("사진 " + news.length + "개를 붙여 넣었어요", function () { if (E) undo(); });
     return true;
   }
   /* 끌어서 고르기 — 글자가 없는 곳에서 시작(Alt = 어디서나) · 사각형에 닿으면 바로 고름 · Ctrl = 더하기 · 화면 끝이면 따라 스크롤 */
@@ -2710,7 +2756,7 @@
       if (L.some(function (m) { return m.wrap !== "over"; })) {   /* #585 H 묶음을 한 덩어리로 — 글 칸 안 · 다른 사진 16 앞에서 멈춤 */
         var b5 = fBox(L), R5 = { id: "\u0000grp", x: b5.x, y: b5.y, w: b5.w, h: b5.h, wrap: "side" }, c5 = fClamp(fCol(E.ms.pi), R5, b5.x + mvk[0], b5.y + mvk[1]);
         if (fHit(fOthers(E.ms.pi, L), R5, c5[0], c5[1], FG)) return true; dx = c5[0] - b5.x; dy = c5[1] - b5.y; if (!dx && !dy) return true;
-        L.forEach(function (m) { m.x = Math.round(m.x + dx); m.y = Math.round(m.y + dy); if (m.wrap !== "over") { if (m.g !== 2) { m.g = 2; delete m.gd; } delete m.al; } });
+        L.forEach(function (m) { m.x = Math.round(m.x + dx); m.y = Math.round(m.y + dy); if (m.wrap !== "over") { if (m.g !== 3) { m.g = 3; delete m.gd; } delete m.al; } });
       } else { var bb = msBounds(L); dx = Math.max(-bb.x, Math.min(w.OBP.PW - bb.x - bb.w, mvk[0])); dy = Math.max(-bb.y, Math.min(PH - bb.y - bb.h, mvk[1])); L.forEach(function (m) { m.x += dx; m.y += dy; }); }
       imgsChanged(E.ms.pi, true); msPaint(); return true;
     }
@@ -2727,7 +2773,7 @@
     var st = e.shiftKey ? 10 : 1, mvk = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
     if (mvk) {
       e.preventDefault();
-      if (m.wrap !== "over") { var B5 = fCol(E.selPi), c5 = fClamp(B5, m, m.x + mvk[0], m.y + mvk[1]); if (fHit(fOthers(E.selPi, m), m, c5[0], c5[1], FG) || (c5[0] === m.x && c5[1] === m.y)) return true; m.x = c5[0]; m.y = c5[1]; if (m.g !== 2) { m.g = 2; delete m.gd; } delete m.al; }
+      if (m.wrap !== "over") { var B5 = fCol(E.selPi), c5 = fClamp(B5, m, m.x + mvk[0], m.y + mvk[1]); if (fHit(fOthers(E.selPi, m), m, c5[0], c5[1], FG) || (c5[0] === m.x && c5[1] === m.y)) return true; m.x = c5[0]; m.y = c5[1]; if (m.g !== 3) { m.g = 3; delete m.gd; } delete m.al; }
       else { m.x = Math.max(0, Math.min(w.OBP.PW - m.w, m.x + mvk[0])); m.y = Math.max(0, Math.min(PH - m.h, m.y + mvk[1])); }
       imgsChanged(E.selPi, true); return true;
     }
@@ -3095,6 +3141,7 @@
     m._out.onfinish = function () { m._out = null; m.hidden = true; };
   }
   function mtSoon() { clearTimeout(mtT); mtT = setTimeout(mtShow, 120); }
+  var MT_TR = !!(w.CSS && CSS.supports && CSS.supports("translate", "1px 1px"));
   function mtShow() {
     var m = d.getElementById("oeMt"), c = cur(), xq = E && E.xs ? xsRanges().filter(function (q) { return !q.r.collapsed; }) : null; if (!m || !c || (c.r.collapsed && !(xq && xq.length)) || !E || !E.doc) { mtHide(); return; }
     var el = c.r.commonAncestorContainer; el = el.nodeType === 1 ? el : el.parentNode;
@@ -3106,11 +3153,13 @@
       xq.some(function (q) { var cr = q.r.getClientRects(); for (var i9 = 0; i9 < cr.length; i9++) { var z9 = cr[i9]; if (z9.width < 1 || z9.height < 1) continue; if (!first9) first9 = z9; if (z9.top - 60 >= lim9 && z9.bottom <= innerHeight) { vis9 = z9; return true; } } return false; });
       r = vis9 || first9 || r; all = r;
     }
-    if (m._out) { m._out.cancel(); m._out = null; }
+    if (m._out) { var o9 = +getComputedStyle(m).opacity; m._out.cancel(); m._out = null; if (o9 < 0.98 && m.animate && !A.H.reduce) m.animate([{ opacity: o9 }, { opacity: 1 }], { duration: 120, easing: "ease" }); }   /* #575 ② 사라지던 중에 다시 뜨면 지금 보이는 진하기에서 이어감 */
     var wasHidden = m.hidden; m.hidden = false; tbState(); if (wasHidden) m.style.transition = "none";   /* 처음 뜰 땐 그 자리에서 · 떠 있는 동안 고른 범위를 따라 0.12초(#415 ⑥ 31) */
     var mw = m.offsetWidth, mh = m.offsetHeight, x = Math.max(8, Math.min(innerWidth - mw - 8, all.left + all.width / 2 - mw / 2)), top = r.top - mh - 12, below = top < 8 + (parseFloat(getComputedStyle(d.getElementById("obEd")).getPropertyValue("--oeTop")) || 0);
     if (below) top = all.bottom + 12;
-    m.classList.toggle("below", below); m.style.left = x + "px"; m.style.top = top + "px";
+    m.classList.toggle("below", below);
+    if (MT_TR) { m.style.left = "0px"; m.style.top = "0px"; m.style.translate = Math.round(x) + "px " + Math.round(top) + "px"; }   /* #575 자리는 translate로(left · top을 움직이지 않음) */
+    else { m.style.left = x + "px"; m.style.top = top + "px"; }
     m.style.setProperty("--ax", Math.max(14, Math.min(mw - 14, all.left + all.width / 2 - x)) + "px");
     if (wasHidden) { void m.offsetWidth; m.style.transition = ""; }
     if (wasHidden && !A.H.reduce) { m.classList.remove("up"); void m.offsetWidth; m.classList.add("up"); }
@@ -4282,6 +4331,7 @@
     ed.addEventListener("dragleave", function (e) { if (isC() && (!e.relatedTarget || !ed.contains(e.relatedTarget))) off(); });
     ed.addEventListener("drop", function (e) { if (!isC()) return; var fs = Array.prototype.slice.call((e.dataTransfer && e.dataTransfer.files) || []); if (!fs.length) return; e.preventDefault(); e.stopPropagation(); off(); var p = e.target.closest && e.target.closest("#oePgs .cvf .cvp"); if (p) covAdd(fs.slice(0, 1), p.dataset.img); else if (e.target.closest && e.target.closest("#oePgs")) covAdd(fs); }, true);
   }
+  d.addEventListener("paste", function (e) { if (msClipOk(e)) { e.preventDefault(); e.stopImmediatePropagation(); msPaste(); } }, true);   /* #586 ⑥ 복사 · 잘라낸 사진 묶음 붙여넣기(글 커서가 없어 body가 받는 붙여넣기도) */
   d.addEventListener("paste", function (e) { if (!E || !isC() || E.ro || d.querySelector("#modalBox .oa-mw") || !(e.target && e.target.closest && (e.target === d.body || e.target.closest("#obEd")))) return; var fs = Array.prototype.filter.call((e.clipboardData && e.clipboardData.files) || [], function (f) { return /^image\//.test(f.type); }); if (!fs.length) return; e.preventDefault(); e.stopPropagation(); covAdd(fs); }, true);
   w.addEventListener("ob-wcfont", function () { if (E && isC() && !WC.ti && !(d.activeElement && d.activeElement.classList.contains("wcd"))) covDraw(); });
 

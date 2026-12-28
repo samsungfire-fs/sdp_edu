@@ -98,7 +98,7 @@ body.ob-on .bar{transition:box-shadow .24s ease}
 body.ob-on.ob-sh .bar{box-shadow:0 8px 16px -10px rgba(18,18,26,.45) !important}
 #obView{position:fixed;inset:0;z-index:15;background:var(--desk);color:var(--t1)}
 .ob-side{position:absolute;left:0;top:0;bottom:0;width:320px;background:var(--s1);box-shadow:1px 0 0 var(--ln);display:flex;flex-direction:column;z-index:5}
-.ob-sideT{padding:86px 16px 0;display:flex;flex-direction:column;gap:12px;transition:padding-top 320ms var(--ease)}
+.ob-sideT{padding:86px 16px 0;display:flex;flex-direction:column;gap:12px}   /* #575 위 여백 움직임 없앰(값은 창 크기에서만 바뀜) */
 .ob-ttl{display:flex;align-items:center;gap:8px;padding:0 4px}
 .ob-ttl b{font-family:"Jua","RoundWind",sans-serif;font-size:26px;color:var(--t1);font-weight:400}
 .ob-srch{display:flex;align-items:center;gap:8px;height:46px;padding:0 14px;border-radius:12px;background:var(--s2);color:var(--t3)}
@@ -109,7 +109,7 @@ body.ob-on.ob-sh .bar{box-shadow:0 8px 16px -10px rgba(18,18,26,.45) !important}
 .ob-scroll{flex:1;overflow:auto;padding:6px 10px 16px;overscroll-behavior:contain}
 .ob-tree{display:flex;flex-direction:column;gap:2px;position:relative}
 /* 고른 업무 표시 = 판 하나가 미끄러져 옮겨 감(#316 ③) */
-.ob-ind{position:absolute;left:0;top:0;width:0;height:0;border-radius:10px;background:var(--acs);box-shadow:inset 3px 0 0 var(--ac);pointer-events:none;opacity:0;z-index:0;transition:transform .46s var(--ez),height .46s var(--ez),opacity .2s ease}
+.ob-ind{position:absolute;left:0;top:0;width:0;height:0;border-radius:10px;background:var(--acs);box-shadow:inset 3px 0 0 var(--ac);pointer-events:none;opacity:0;z-index:0;transition:opacity .2s ease}   /* #575 자리 · 높이는 onboard.js placeInd가 transform으로 이음 */
 .ob-sub li{position:relative;z-index:1}
 .ob-gh{width:100%;display:flex;align-items:center;gap:10px;min-height:46px;padding:0 10px 0 12px;border:0;border-radius:12px;background:transparent;color:var(--t1);font:inherit;font-size:16.5px;text-align:left;cursor:pointer;transition:background .16s ease}
 body .ob-gh, body .ob-gh *{font-weight:800}
@@ -138,7 +138,7 @@ body .ob-si[aria-current="true"], body .ob-si[aria-current="true"] *{font-weight
 .ob-slot.away .ob-sw{transform:scale(.965);opacity:.38;filter:saturate(.6)}
 .ob-vp.still .ob-sw,.ob-big .ob-slot .ob-sw{transition:none}
 .ob-vp.moving .ob-sw{will-change:transform,opacity}
-.ob-info{position:absolute;width:272px;z-index:4;background:var(--s1);border-radius:18px;box-shadow:0 0 0 1px var(--ln2);padding:18px 18px 16px;display:flex;flex-direction:column;gap:14px;transition:top 320ms var(--ease)}
+.ob-info{position:absolute;width:272px;z-index:4;background:var(--s1);border-radius:18px;box-shadow:0 0 0 1px var(--ln2);padding:18px 18px 16px;display:flex;flex-direction:column;gap:14px}
 .ob-info .k1{font-size:13px;color:var(--act);display:flex;align-items:center;gap:6px}
 body .ob-info .k1, body .ob-info .tt, body .ob-kv dd{font-weight:800}
 .ob-info .tt{font-size:18px;line-height:1.4;color:var(--t1);margin-top:-6px}
@@ -178,7 +178,7 @@ body .ob-rail .n{font-weight:800}
 body .ob-rail .n span{color:var(--t3);font-weight:400 !important}
 .ob-rail .ar{width:36px;height:36px;border-radius:999px;border:0;background:var(--s1);color:var(--t2);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--ln2)}
 .ob-rail .ar:disabled{opacity:.4;cursor:default}
-.ob-dot{width:10px;height:10px;border-radius:999px;border:0;padding:0;background:var(--t3);opacity:.45;cursor:pointer;transition:height .34s var(--ez),background .2s ease,opacity .2s ease}
+.ob-dot{width:10px;height:10px;border-radius:999px;border:0;padding:0;background:var(--t3);opacity:.45;cursor:pointer;transition:background .2s ease,opacity .2s ease}   /* #575 높이는 drawRail이 transform으로 이음 */
 .ob-dot[aria-current="true"]{background:var(--ac);opacity:1;height:24px}   /* 지금 쪽만 세로 캡슐(#316 ②) */
 .ob-in{animation:obIn 320ms var(--ease)}
 @keyframes obIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -540,7 +540,7 @@ body .ob-end b{font-weight:800 !important}
 .ob-vp.ob-big{left:0}
 .ob-big .ob-slot{padding:10px 0}
 .ob-info.cpt{width:236px}
-#obView .ob-info{transition:top 320ms var(--ez),opacity .2s ease}
+#obView .ob-info{transition:opacity .2s ease}
 #obView.ob-zhi .ob-info{opacity:0;pointer-events:none}
 .ob-vp.zout .ob-sw{animation:obOut .2s ease both}
 .ob-vp.zin{animation:obZin .72s var(--ez) both}
@@ -697,9 +697,9 @@ body.ob-wait .foot,body.ob-navout .foot{display:none}
 body.ob-on .bar .tm{position:absolute;right:24px;top:50%;margin-top:-20px;z-index:2}
 /* ===== #414 · #416 확대 막대 · 이어 보기에서 메뉴 · 카드가 작아져서 같이 ===== */
 @media (min-width:901px){
-#obView .ob-side{transition:width .32s var(--ez)}
-#obView #obInfo{transition:top 320ms var(--ez),left .32s var(--ez),width .32s var(--ez),opacity .2s ease}
-#obView .ob-rail{transition:left .32s var(--ez)}
+#obView .ob-side{transition:none}   /* #575 폭 · left · top은 움직이지 않음 — onboard.js sideEdge · flipRun이 transform으로 이음 */
+#obView #obInfo{transition:opacity .2s ease}
+#obView .ob-rail{transition:none}
 #obView.ob-bigm .ob-side{transform:none}
 #obView.sd-m .ob-side{width:260px}
 #obView.sd-m .ob-sideT{padding-left:12px;padding-right:12px}
@@ -722,7 +722,7 @@ body.ob-on .bar .tm{position:absolute;right:24px;top:50%;margin-top:-20px;z-inde
 #obView.if-c #obInfo .ob-kv{font-size:13px}   /* #420 ③ 작은 카드에서도 담당자 · 마지막 수정은 보임 */
 #obView.if-c #obInfo .ob-btns .ob-btn{height:38px;font-size:13px}
 /* 확대 막대(#416): 쪽 점 세로줄과 같은 가운데 선 · 화면 아래 20px · 세로 56 */
-.ob-zc{position:absolute;bottom:20px;left:0;z-index:6;display:flex;flex-direction:column;align-items:center;gap:2px;width:56px;padding:6px 0;border-radius:16px;background:var(--s1);box-shadow:0 0 0 1px var(--ln2),0 16px 36px -18px rgba(18,18,26,.45);color:var(--t2);transition:left .32s var(--ez)}
+.ob-zc{position:absolute;bottom:20px;left:0;z-index:6;display:flex;flex-direction:column;align-items:center;gap:2px;width:56px;padding:6px 0;border-radius:16px;background:var(--s1);box-shadow:0 0 0 1px var(--ln2),0 16px 36px -18px rgba(18,18,26,.45);color:var(--t2)}
 .ob-zc .zb3{position:relative;width:44px;height:38px;border:0;border-radius:11px;background:transparent;color:var(--t1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;font:inherit;transition:background .15s ease,color .15s ease,transform .12s ease}
 .ob-zc .zb3:active:not(:disabled){transform:scale(.92)}
 .ob-zc .zb3 em{font-style:normal;font-size:10.5px;line-height:1;color:var(--t2)}
@@ -742,9 +742,9 @@ body .ob-zc .zn input{width:28px;border:0;outline:0;padding:0;background:transpa
 @media (prefers-reduced-motion:reduce){#obView .ob-side,#obView #obInfo,#obView .ob-rail,.ob-zc{transition:none}}
 
 /* #424 ② 쪽 점 = 본문 옆(쪽 오른쪽 + 24) · 세로는 화면 가운데(translateY 안 씀 — 들어올 때 움직임이 덮어써서 튀던 것) */
-#obView .ob-rail{bottom:0;margin:auto 0;height:fit-content;transform:none;transition:left .32s var(--ez)}
+#obView .ob-rail{bottom:0;margin:auto 0;height:fit-content;transform:none}
 /* #424 ① 확대 막대 = 오른쪽 카드 바로 밑 12px · 가로 · 카드와 같은 폭 · [−] [%] [+] | [가로] [한 쪽] */
-.ob-zc{top:0;left:0;bottom:auto;right:auto;width:272px;height:52px;flex-direction:row;align-items:center;gap:4px;padding:0 6px;box-sizing:border-box;box-shadow:0 0 0 1px var(--ln2);transition:top .32s var(--ez),left .32s var(--ez),width .32s var(--ez)}
+.ob-zc{top:0;left:0;bottom:auto;right:auto;width:272px;height:52px;flex-direction:row;align-items:center;gap:4px;padding:0 6px;box-sizing:border-box;box-shadow:0 0 0 1px var(--ln2)}
 .ob-zc .zb3{flex:none;width:36px;height:38px;flex-direction:row;gap:5px;border-radius:10px}
 .ob-zc .zw,.ob-zc .zp{flex:1;width:auto;min-width:0;height:38px;padding:0 6px}
 .ob-zc .zb3 em{font-size:13px;white-space:nowrap}
@@ -753,7 +753,7 @@ body .ob-zc .zn input{width:28px;border:0;outline:0;padding:0;background:transpa
 .ob-zc .zn{flex:none;width:54px}
 body .ob-zc .zn input{width:30px}
 .ob-zc .zn span{font-size:11px}
-#obView #obInfo{transition:top 320ms var(--ez),left .32s var(--ez),width .32s var(--ez),opacity .2s ease}
+#obView #obInfo{transition:opacity .2s ease}
 .ob-big .ob-slot:first-child{padding-top:20px}   /* #421 ② 첫 쪽 위끝도 메뉴 줄 아래 20px */
 
 /* #426 B 자료실 왼쪽 메뉴 [모두 접기] [모두 펴기] — 업무 검색 칸 바로 아래 · 편집 화면 업무 목록과 같은 모양 */
@@ -1154,3 +1154,8 @@ body #obView .ob-gh,body #obView .ob-gh .gn{font-weight:700}
    자기만의 흐름 상자(flow-root)는 float와 겹칠 수 없어 사진 아래(글 옆 사진이면 옆)로 감. 새 규칙으로 넘치는 쪽(data-gapold)은 예전대로 ===== */
 .ob-flow > .ob-p:empty{display:flow-root;min-width:40px}   /* 최소 폭이 있어야 폭 0으로 사진 옆에 끼지 않음 */
 .ob-page[data-gapold] .ob-flow > .ob-p:empty{display:block;min-width:0}
+
+/* ===== #575 메뉴 폭이 바뀔 때의 끝 선 — 좁아짐: 메뉴 색 띠(.o)가 메뉴 밑으로 · 넓어짐: 바탕색 띠(.c)가 줄어듦. transform만 ===== */
+#obView .ob-sdx{position:absolute;top:0;bottom:0;pointer-events:none;will-change:transform}
+#obView .ob-sdx.o{z-index:4;background:var(--s1);box-shadow:1px 0 0 var(--ln)}
+#obView .ob-sdx.c{right:0;z-index:9;background:var(--desk);box-shadow:inset 1px 0 0 var(--ln);transform-origin:100% 0}

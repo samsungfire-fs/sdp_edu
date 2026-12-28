@@ -458,7 +458,7 @@ body.watch-page .foot .wrap{justify-content:flex-end}
 /* M6 메뉴 밑줄: 하늘색 3px 하나가 미끄러짐 */
 .menu a[aria-current="page"]{box-shadow:none}
 .menu-ul{position:absolute; left:0; bottom:0; width:0; height:3px; background:var(--sky); pointer-events:none}
-.menu-ul.go{transition:transform 360ms var(--ease), width 360ms var(--ease)}
+.menu-ul.go{transition:transform 360ms var(--ease)}   /* #575 폭은 움직이지 않음(지금 메뉴 알약은 #468에서 이미 꺼 둠) */
 @keyframes ul-grow{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0)}}
 .menu-ul.grow{animation:ul-grow 360ms var(--ease)}
 /* M7 썸네일 확대 (PC 마우스 올릴 때만) */
@@ -1376,7 +1376,7 @@ body nav.menu a[aria-current=page]{font-weight:800 !important}
 @media (max-width:560px){ .menu a{font-size:17px} }
 /* #110 고른 메뉴 밑줄 = 메뉴 색('전체'는 #4F5BFF / 다크 하늘색) */
 .menu .menu-ul{background:var(--mcu, var(--mc-all)); transition:background-color 200ms ease}
-.menu .menu-ul.go{transition:transform 360ms var(--ease), width 360ms var(--ease), background-color 360ms ease}
+.menu .menu-ul.go{transition:transform 360ms var(--ease), background-color 360ms ease}
 
 /* #109 메뉴 줄 가운데 — PC · 태블릿(넘치면 왼쪽부터 넘기기), 휴대폰은 왼쪽 그대로 */
 @media (min-width:561px){ .menu-box{justify-content:center} .menu-box > .menu{flex:0 1 auto; margin:0 auto; max-width:100%} }
@@ -2212,7 +2212,7 @@ html.th-fade,html.th-fade *,html.th-fade *::before,html.th-fade *::after{transit
   @media (hover:hover) and (pointer:fine){ .menu a:not([aria-current="page"]):hover{color:#12121A} [data-theme="dark"] .menu a:not([aria-current="page"]):hover{color:#EEEEF4} }
   .menu .menu-ul{z-index:0; top:5px; bottom:5px; height:auto; border-radius:999px !important; overflow:hidden; background:linear-gradient(135deg,#4F5BFF,#8A5CFF) !important; box-shadow:0 10px 24px -12px rgba(79,91,255,.8)}
   [data-theme="dark"] .menu .menu-ul{background:linear-gradient(135deg,#5A66FF,#9466FF) !important}
-  .menu .menu-ul.go{transition:transform 360ms var(--ease), width 360ms var(--ease)}
+  .menu .menu-ul.go{transition:transform 360ms var(--ease)}   /* #575 폭은 움직이지 않음(지금 메뉴 알약은 #468에서 이미 꺼 둠) */
   .menu .menu-shine, .menu .menu-rip{display:none !important}
   .menu a[aria-current="page"] .ob-chip{background:rgba(255,255,255,.2) !important; color:#FFFFFF !important; border-color:rgba(255,255,255,.45) !important; box-shadow:none !important}
   /* 메뉴 바 안 라이트/다크(온보딩북 · 배너 없는 화면) = 아이콘만 알약 두 칸 */
