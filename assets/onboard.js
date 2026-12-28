@@ -227,10 +227,32 @@
      사진 위 글은 한 줄도 안 움직이고 사진만 내려와 위 간격이 16(예전 7 + 9)이 됨. 새 규칙으로 놓은 사진은 g = 2.
      자료실 · 미리 보기 · 인쇄 · PDF(편집 화면이 아닌 곳)는 쪽 안이 잘리는 칸이라, 새 간격으로 그 쪽이 넘치면 그 쪽의 예전 사진만 예전 간격 · 자리로 그림(글이 잘려 안 보이는 일이 없게).
      편집 화면은 늘 새 간격 — 넘친 글은 편집 화면이 다음 쪽으로 넘김 */
-  var GAPT = 16, GAPZ = GAPT - 1, GAPB = 16, GAPS = 20, MIN_SIDE = 200, GOLD = { t: 6, b: 12, s: 12, min: 120, dy: 9 };
-  function gapNorm(o) {
+  var GAPT = 16, GAPZ = GAPT - 1, GAPB = 16, GAPS = 20, MIN_SIDE = 200, GAPSD = 5 /* #585 글 옆 사진의 위쪽: 사진 위끝 − 5부터 글이 비켜남(첫 줄 글자 위끝에 맞춘 사진) */, GOLD = { t: 6, b: 12, s: 12, min: 120, dy: 9 };
+  /* #585 C 글 사이 · 글 옆 사진끼리는 안 겹침. 여기는 '이미 겹쳐 저장된 사진'용 — 읽을 때 실제로 겹친 것만 아래 사진을 16 떼어 내림(쪽 아래를 넘게 되면 그대로 둠).
+     hg · vg = 이 값보다 가까우면 겹친 것으로 봄(읽을 때 0 · 0 = 실제로 겹친 것만. 예전 '같은 줄 나란히'는 사이가 14라 건드리지 않음) */
+  function sep(pg, hg, vg) {
+    var L = (pg && pg.imgs || []).filter(function (m) { return m && m.wrap !== "over" && !m.hole; }), hit = false; if (L.length < 2) return false;
+    hg = hg || 0; vg = vg || 0;
+    L.slice().sort(function (a, b) { return (+a.y || 0) - (+b.y || 0) || (+a.x || 0) - (+b.x || 0); }).forEach(function (m, i, S) {
+      for (var n = 0; n < 12; n++) {
+        var o = null;
+        for (var q = 0; q < i; q++) { var z = S[q], zb = (+z.y || 0) + (+z.h || 0) + capH(z), mb = (+m.y || 0) + (+m.h || 0) + capH(m);
+          if ((+m.x || 0) < (+z.x || 0) + (+z.w || 0) + hg - 0.01 && (+m.x || 0) + (+m.w || 0) > (+z.x || 0) - hg + 0.01 && (+m.y || 0) < zb + vg - 0.01 && mb > (+z.y || 0) - vg + 0.01) { if (!o || zb > o) o = zb; } }
+        if (o == null) break;
+        var ny = Math.round(o + GAPT); if (ny + (+m.h || 0) + capH(m) > PH - MG) break;
+        m.y = ny; if (m.g === 1) delete m.gd; hit = true;
+      }
+    });
+    return hit;
+  }
+  /* ed = 편집 화면에서 읽을 때(#585 C 겹쳐 저장된 사진을 떼어 놓음 — 쪽 넘김은 편집 화면이 다시 함).
+     자료실 · 인쇄는 저장된 자리 그대로(떼어 놓으면 글이 밀려 쪽 아래에서 잘릴 수 있음 — 편집 화면에서 열어 다시 올리면 반영) */
+  function gapNorm(o, ed) {
     if (!o) return o;
-    function pages(P) { (P || []).forEach(function (pg) {
+    function pages(P, now) { (P || []).forEach(function (pg) {
+      old1(pg); if (ed && now) sep(pg, 0, 0);
+    }); }
+    function old1(pg) {
       var old = (pg && pg.imgs || []).filter(function (m) { return m && !m.g; }); if (!old.length) return;
       /* 위에서부터: 글 사이 사진(한 줄 = 세로 40 안)은 9 내리고, 그 아래 글이 9 + 4(아래 12 → 16) 밀리므로 그 아래 사진들도 그만큼 같이 내림 — 사진과 옆 글의 짝이 안 어긋나게.
          내린 만큼은 gd에 적어 둠(넘쳐서 예전 간격으로 그릴 때 그만큼 올려 그림) */
@@ -241,8 +263,8 @@
         else dy = acc;
         var ny = Math.max(0, Math.min(PH - (+m.h || 0), y0 + dy)); if (ny !== y0) { m.y = ny; m.gd = ny - y0; }
       });
-    }); }
-    (o.docs || (o.pages ? [o] : [])).forEach(function (x) { if (!x) return; pages(x.pages); (x.vers || []).forEach(function (v) { if (v) pages(v.pages); }); });
+    }
+    (o.docs || (o.pages ? [o] : [])).forEach(function (x) { if (!x) return; pages(x.pages, true); (x.vers || []).forEach(function (v) { if (v) pages(v.pages); }); });   /* 이전 버전은 그때 모습 그대로 */
     return o;
   }
   function flowOver(pageEl) {
@@ -308,26 +330,30 @@
   }
   function wrap0(pageEl, pg, legacy) {
     var flow = pageEl.querySelector(".ob-flow"); if (!flow) return;
+    /* #585 글 칸 자리 · 높이는 띄움 칸(shim)을 떼기 전에 잼 — 뗀 뒤에 재면 사진 자리 없이 글을 한 번 통째로 다시 흘려야 해서(값은 같음) 긴 쪽에서 느림 */
+    var pin = flow.parentNode, had = (pg && pg.imgs || []).length > 0, fTop = had ? (pin ? pin.offsetTop : MG) + flow.offsetTop : 0, maxB = had && pin && pin.clientHeight ? pin.clientHeight - flow.offsetTop : 1e9;
     Array.prototype.slice.call(flow.querySelectorAll(":scope > .ob-shim")).forEach(function (n) { n.remove(); });
     /* #475 ① 어느 배치에서도 글이 사진 뒤 · 아래로 깔리지 않음 — 자유 배치(예전 '겹치기')도 글이 사진 사각형을 피함.
        글 사이(line) = 사진이 줄을 차지(옆으로 글 안 감) · 글 옆(side) · 자유 배치(over) = 왼쪽/오른쪽 자리가 있으면 감싸고, 없으면 줄 차지 */
     var imgs = (pg && pg.imgs || []).slice();
     if (!imgs.length) return;
-    var pin = flow.parentNode, fTop = (pin ? pin.offsetTop : MG) + flow.offsetTop, L = MG, R = PW - MG, CW = R - L;
-    var lanes = { left: [], right: [] };
+    var L = MG, R = PW - MG, CW = R - L;
+    var lanes = { left: [], right: [] }, modern = !legacy;   /* modern = 이 쪽 사진이 모두 새 규칙(g 2) → #585 칸 나누기 */
     imgs.forEach(function (m) {
       var x = +m.x || 0, y = +m.y || 0, wd = +m.w || 0, ht = (+m.h || 0) + capH(m);   /* #462 제목까지 · #543 빈 자리(hole)도 사진과 똑같이 자리를 차지 */
       /* #579 표시 없는 사진(읽을 때 표시를 못 한 길) · 넘쳐서 예전 간격으로 그리는 쪽의 예전 사진 = 예전 값 */
       /* 예전 사진(g 1) 가운데 글 옆 · 자유 배치는 위쪽만 예전 값(6) — 사람이 손으로 맞춰 둔 자리라, 위를 넓히면 바로 위 문단의 마지막 줄만 사진 옆으로 좁아짐. 다시 끌어 놓으면(g 2) 위도 새 값 */
-      var o = !m.g || (legacy && m.g === 1), gt = o || (m.g === 1 && m.wrap !== "line") ? GOLD.t : GAPZ, gb = o ? GOLD.b : GAPB, gs = o ? GOLD.s : GAPS, mn = o ? GOLD.min : MIN_SIDE;
+      var o = !m.g || (legacy && m.g === 1), gb = o ? GOLD.b : GAPB, gs = o ? GOLD.s : GAPS, mn = o ? GOLD.min : MIN_SIDE;
       if (legacy && m.g === 1 && m.gd) y -= m.gd;
-      var top = y - gt - fTop, bot = y + ht + gb - fTop; if (bot <= 0) return;
-      top = Math.max(0, top);
       var leftRoom = x - gs - L, rightRoom = R - (x + wd + gs);
-      if (m.wrap === "line") lanes.left.push({ top: top, bot: bot, w: CW, full: true });
-      else if (rightRoom >= mn && (x + wd / 2) < PW / 2) lanes.left.push({ top: top, bot: bot, w: Math.min(CW, Math.max(0, x + wd + gs - L)) });
-      else if (leftRoom >= mn && (x + wd / 2) >= PW / 2) lanes.right.push({ top: top, bot: bot, w: Math.min(CW, Math.max(0, R - x + gs)) });
-      else lanes.left.push({ top: top, bot: bot, w: CW, full: true });
+      var lane = m.wrap === "line" ? "full" : rightRoom >= mn && (x + wd / 2) < PW / 2 ? "left" : leftRoom >= mn && (x + wd / 2) >= PW / 2 ? "right" : "full";
+      /* 위쪽: 예전 사진 = 예전 값 · 새 사진(g 2) = 줄 통째면 15(16에서 반올림 1 뺌) · 옆으로 글이 흐르면 5(#585) */
+      var gt = o || (m.g === 1 && m.wrap !== "line") ? GOLD.t : lane === "full" ? GAPZ : GAPSD;
+      var top = y - gt - fTop, bot = y + ht + gb - fTop; if (bot <= 0) return;
+      top = Math.max(0, top); if (!(m.g === 2)) modern = false;
+      if (lane === "full") lanes.left.push({ top: top, bot: bot, w: CW, full: true });
+      else if (lane === "left") lanes.left.push({ top: top, bot: bot, w: Math.min(CW, Math.max(0, x + wd + gs - L)) });
+      else lanes.right.push({ top: top, bot: bot, w: Math.min(CW, Math.max(0, R - x + gs)) });
     });
     /* #475 ① 칸 순서 문제 고침: 예전엔 왼쪽 칸을 다 넣고 오른쪽 칸을 넣어, 줄 차지(전체 폭) 칸 뒤의 오른쪽 칸이 아래로 밀려 글이 사진 밑으로 들어갔음.
        → 모든 칸을 위끝 순서로 한 줄에 세우고, 칸마다 '바로 앞 칸 위끝 · 같은 쪽 아래끝 · 전체 폭 칸 아래끝' 중 가장 낮은 곳부터 띄움.
@@ -337,6 +363,22 @@
     lanes.right.forEach(function (s) { segs.push({ side: "right", top: s.top, bot: s.bot, w: s.w }); });
     segs.sort(function (a, b) { return a.top - b.top; });
     var mg = [];
+    /* #585 D 사진 여러 장의 높이가 겹칠 때(새 사진만 있는 쪽): 높이를 사진 위 · 아래끝마다 잘라 칸마다 정함 — 줄 통째인 사진이 하나라도 걸치면 통째,
+       아니면 왼쪽 폭 = 왼쪽에 붙은 사진 중 가장 넓은 것 · 오른쪽도 같게 · 가운데 남는 폭이 200보다 좁으면 통째(보드 OB-Image-Side layout과 같은 식).
+       예전 사진이 섞인 쪽은 아래 예전 식(겹치는 칸을 한 덩어리로 합침) 그대로 — 손으로 맞춰 둔 모습이 안 바뀌게 */
+    if (modern && segs.length) {
+      var ys = []; segs.forEach(function (e) { ys.push(e.top, e.bot); }); ys.sort(function (a, b) { return a - b; });
+      for (var yi = 0; yi < ys.length - 1; yi++) {
+        var ya = ys[yi], yb = ys[yi + 1]; if (yb - ya < 0.01) continue;
+        var mid = (ya + yb) / 2, band = false, lw = 0, rw = 0;
+        segs.forEach(function (e) { if (e.top <= mid && mid < e.bot) { if (e.side === "full") band = true; else if (e.side === "left") lw = Math.max(lw, e.w); else rw = Math.max(rw, e.w); } });
+        if (!band && lw && rw && CW - lw - rw < MIN_SIDE) band = true;
+        if (!band && !lw && !rw) continue;
+        var put1 = function (side, wd1) { var last = null; for (var q1 = mg.length - 1; q1 >= 0; q1--) if (mg[q1].side === side) { last = mg[q1]; break; } if (last && Math.abs(last.bot - ya) < 0.01 && Math.abs(last.w - wd1) < 0.01 && !mg.some(function (z) { return z.side === "full" && z.top >= last.bot - 0.01 && z.top < ya + 0.01 && side !== "full"; })) last.bot = yb; else mg.push({ side: side, top: ya, bot: yb, w: wd1 }); };
+        if (band) put1("full", CW); else { if (lw) put1("left", lw); if (rw) put1("right", rw); }
+      }
+      segs = [];
+    }
     segs.forEach(function (s) {
       var hit = true;
       while (hit) {
@@ -354,17 +396,20 @@
     });
     mg.sort(function (a, b) { return a.top - b.top; });
     /* #582 사진 자리는 글 칸 아래끝을 넘지 않게 — 넘는 만큼 글 칸(넘침 숨김)에 굴릴 자리가 생겨, 쪽 아래에서 글을 치면 브라우저가 글 칸을 그만큼 굴려 글만 위로 올라가 사진과 어긋났음 */
-    var maxB = pin && pin.clientHeight ? pin.clientHeight - flow.offsetTop : 1e9;
     var frag = d.createDocumentFragment(), bottom = { left: 0, right: 0 }, lastTop = 0, fullBot = 0;
     function fl(side, clr, wd, ht) { var e = d.createElement("i"); e.className = "ob-shim"; e.style.cssText = "float:" + side + ";clear:" + clr + ";width:" + wd + "px;height:" + Math.max(0, ht) + "px"; frag.appendChild(e); }
     mg.forEach(function (s0) {
       var s = { side: s0.side, w: s0.w, top: Math.min(s0.top, maxB), bot: Math.min(s0.bot, maxB) }; if (s.bot <= s.top) return;
-      var side = s.side === "full" ? "left" : s.side, both = s.side === "full" || fullBot > bottom[side];
-      var from = Math.max(both ? Math.max(bottom.left, bottom.right, fullBot) : bottom[side], lastTop);
+      /* #585 줄 통째 칸(왼쪽으로 띄운 전체 폭) 바로 다음의 오른쪽 칸: 예전엔 clear:right라 폭 0인 띄움 칸이 전체 폭 칸 '옆'(그 칸 위끝)에 놓여, 오른쪽 칸이 둘 사이 간격만큼 위로 올라갔음(글이 사진 옆이 아닌 줄에서 좁아지고 사진 옆 줄은 사진 밑으로).
+         → 전체 폭 칸 다음 첫 칸은 clear:both(전체 폭 칸 아래끝부터 띄움). bottom = 실제로 그 쪽에 놓인 띄움 칸의 아래끝 */
+      var side = s.side === "full" ? "left" : s.side, both, from;
+      if (legacy) {   /* 자료실 · 인쇄에서 새 식으로 넘치는 쪽만: 지금까지 보이던 그대로(예전 식) — 글이 잘리는 것보다 나음 */
+        both = s.side === "full" || fullBot > bottom[side]; from = Math.max(both ? Math.max(bottom.left, bottom.right, fullBot) : bottom[side], lastTop);
+      } else { both = s.side === "full" || lastTop < fullBot; from = Math.max(both ? Math.max(bottom.left, bottom.right) : bottom[side], lastTop); }
       fl(side, both ? "both" : side, 0, s.top - from);
       fl(side, both ? "both" : side, s.w, s.bot - s.top);
       bottom[side] = s.bot; lastTop = s.top;
-      if (s.side === "full") { fullBot = s.bot; bottom.left = bottom.right = s.bot; }
+      if (s.side === "full") { fullBot = s.bot; if (legacy) bottom.left = bottom.right = s.bot; }
     });
     flow.insertBefore(frag, flow.firstChild);
   }
@@ -811,7 +856,7 @@
     return dy;
   }
   function revealBusy() { return performance.now() < RVQ; }   /* 따라가는 동안 + 끝난 뒤 0.4초 — 이때는 '지금 줄 보이게 굴리기'를 하지 않음 */
-  w.OBP = { gapNorm: gapNorm, GAPT: GAPT, GAPB: GAPB, GAPS: GAPS, MIN_SIDE: MIN_SIDE, reveal: reveal, revealBusy: revealBusy, liBold: liBold, cropOf: cropOf, linkOf: linkOf, capOf: capOf, capH: capH, pubNo: pubNo, MAXLV: MAXLV, upOf: upOf, lvOf: lvOf, chainOf: chainOf, offOf: offOf, dfs: dfs, treeRows: treeRows, owners: owners, ownerHtml: ownerHtml, imgHtml: imgHtml, imgLock: imgLock, imgOpen: imgOpen, fillImgs: fillImgs, IMGURL: IMGURL, pageHtml: pageHtml, wrap: wrap, blockHtml: blockHtml, clean: clean, docNo: docNo, isWc: isWc, wcId: wcId, wcLay: wcLay, wcHtml: wcHtml, wcName: wcName, wcWrap: wcWrap, wcRows: wcRows, wcFont: wcFont, wcPics: wcPics, wcImg: wcImg, icon: gIcon, ICON: ICON, svg: svg, esc: esc, day: day, markers: markers, pdfPrep: pdfPrep, makePdf: makePdf, PW: PW, PH: PH, MG: MG };
+  w.OBP = { gapNorm: gapNorm, sep: sep, GAPSD: GAPSD, GAPT: GAPT, GAPB: GAPB, GAPS: GAPS, MIN_SIDE: MIN_SIDE, reveal: reveal, revealBusy: revealBusy, liBold: liBold, cropOf: cropOf, linkOf: linkOf, capOf: capOf, capH: capH, pubNo: pubNo, MAXLV: MAXLV, upOf: upOf, lvOf: lvOf, chainOf: chainOf, offOf: offOf, dfs: dfs, treeRows: treeRows, owners: owners, ownerHtml: ownerHtml, imgHtml: imgHtml, imgLock: imgLock, imgOpen: imgOpen, fillImgs: fillImgs, IMGURL: IMGURL, pageHtml: pageHtml, wrap: wrap, blockHtml: blockHtml, clean: clean, docNo: docNo, isWc: isWc, wcId: wcId, wcLay: wcLay, wcHtml: wcHtml, wcName: wcName, wcWrap: wcWrap, wcRows: wcRows, wcFont: wcFont, wcPics: wcPics, wcImg: wcImg, icon: gIcon, ICON: ICON, svg: svg, esc: esc, day: day, markers: markers, pdfPrep: pdfPrep, makePdf: makePdf, PW: PW, PH: PH, MG: MG };
 
   /* ---------- 자료실 보기 ---------- */
   var H = null;   /* index.html이 넘겨줌: root · isAdm · getJson · open(wrap) · toast · reduce · menuUrl */

@@ -611,7 +611,11 @@
     flows().forEach(function (f, j) { var pg = E.doc.pages[j], ft = f.parentNode.offsetTop + f.offsetTop; if (f._ft === undefined) f._ft = ft; else if (f._ft !== ft) { f._ft = ft; if (pg && (pg.imgs || []).length) w.OBP.wrap(f.closest(".ob-page"), pg); } });   /* 처음은 그린 값 그대로(두 번 재지 않음) */
     if (!E.ancLive) ancDeriveAll(true);   /* #582 글을 고친 것이 아닌 다시 재기(글꼴이 늦게 옴 · 처음 그림)에서는 사진을 옮기지 않고 붙은 자리만 지금 모습으로 다시 정함 */
     var sig0 = flows().map(function (f) { return Array.prototype.slice.call(f.children); });   /* 12-22 다시 당김 — 실제로 바뀐 게 있을 때만 작은 그림 · 커서 다시 */
-    for (var i = 0; i < flows().length; i++) {
+    /* #585 사진을 끄는 동안(E.rf): 그 사진이 있는 쪽부터, 이어지는 쪽이 끝나는 곳(다음 쪽이 [쪽 추가]로 시작한 쪽이거나 없음)까지만 다시 잼 —
+       그 앞 쪽과 다른 묶음의 쪽은 이 사진 때문에 바뀔 일이 없음(프레임마다 문서 전체를 재면 긴 문서가 버벅임) */
+    var rf5 = E.rf || null;
+    for (var i = rf5 ? Math.max(0, Math.min(rf5.lo, flows().length - 1)) : 0; i < flows().length; i++) {
+      if (rf5 && i > rf5.hi && brkAt(flows()[i])) break;
       var fl = flows()[i], pin = fl.parentNode, lim = pin.clientHeight, pw = fl.closest(".oe-pw");
       var blks = function () { return Array.prototype.filter.call(fl.children, function (c) { return !c.classList.contains("ob-shim"); }); };
       if (ancInto(i)) moved = true; if (ancPass(i)) moved = true;   /* #582 C 이 쪽으로 넘어온 글에 붙은 사진을 데려오고, 이 쪽 사진을 글에 맞춤 */
@@ -630,13 +634,20 @@
         if (nbs.length) {
           /* #581 A · D 필요한 높이 = 첫 줄 위 ~ 아래끝(사진 자리는 빼고). 그 쪽 사진 아래로 밀려 있는 글은 이 쪽에서 넘어간 것(data-spill)만 당김 —
              원래 사진 뒤에 있던 글을 앞 쪽으로 당기면 글이 사진 앞으로 가서 읽는 순서가 바뀜 */
-          var bsP = blks(), lP = bsP[bsP.length - 1], room = lim - (lP ? fl.offsetTop + lP.offsetTop + lP.offsetHeight : fl.offsetTop), shN = hasShim(nxp), top0 = shN ? lineTop(nbs[0], nxp) : nbs[0].offsetTop, take = 0, k0 = 0, ends = [];
+          var bsP = blks(), lP = bsP[bsP.length - 1], room = lim - (lP ? fl.offsetTop + lP.offsetTop + lP.offsetHeight : fl.offsetTop), shN = hasShim(nxp), top0 = shN ? lineTop(nbs[0], nxp) : nbs[0].offsetTop, take = 0, k0 = 0, ends = [], sg5 = [];
           while (k0 < nbs.length) {
             var e0 = k0; while (e0 + 1 < nbs.length && glued(nbs[e0], nbs[e0 + 1])) e0++;
             if (shN) { var stop = false; for (var k9 = k0; k9 <= e0; k9++) if (!nbs[k9].hasAttribute("data-spill") && pushedBy(nbs[k9], nxp)) { stop = true; break; } if (stop) break; }
             var nd = 0, hgt = nbs[e0].offsetTop + nbs[e0].offsetHeight - top0;
             if (pgImgs(i + 1).length) { for (var k7 = k0; k7 <= e0; k7++) { var an7 = ancNeed(i + 1, nbs[k7], nxp); if (an7.side) hgt = Math.max(hgt, (shN ? lineTop(nbs[k7], nxp) : nbs[k7].offsetTop) - top0 + an7.side); if (k7 === e0) nd = an7.line; } }   /* 붙은 사진까지 들어가야 당김 */
-            if (hgt + nd > room + 1) break; take = e0 + 1; k0 = e0 + 1; ends.push(take);
+            if (hgt + nd > room + 1) break; take = e0 + 1; k0 = e0 + 1; ends.push(take); sg5.push(hgt + ":" + nd);
+          }
+          /* #585 당겨 봤다가 안 들어가 되돌린 묶음은, 같은 조건(이 쪽 빈자리 · 사진 자리 · 그 묶음의 높이)이면 다시 당겨 보지 않음 —
+             이 쪽 글 아래에 사진이 있으면 빈자리 어림이 늘 '들어감'이라, 쪽을 다시 잴 때마다 당겼다 되돌리며 화면을 두 번씩 다시 계산했음(긴 문서에서 사진을 끌 때 프레임마다 0.1초) */
+          var memo5 = null;
+          if (take) {
+            memo5 = { s: [room, top0, lim, fl.offsetTop, sg5.join(), Array.prototype.map.call(fl.querySelectorAll(":scope > .ob-shim"), function (z) { return z.style.cssText; }).join("/"), pgImgs(i).length, pgImgs(i + 1).length].join("|"), e: nbs.slice(0, take) };
+            var was5 = fl._noPull; if (was5 && was5.s === memo5.s && was5.e.length === memo5.e.length && was5.e.every(function (z, q5) { return z === memo5.e[q5]; })) { take = 0; ends = []; memo5 = null; }
           }
           if (take) {
             var back = nbs[take] || null; for (var k1 = 0; k1 < take; k1++) fl.appendChild(nbs[k1]);
@@ -648,6 +659,7 @@
               ends.pop(); if (imgN) { ancInto(i + 1); ancPass(i); }   /* 돌려보낸 글에 붙은 사진도 같이 돌아감 */
             }
             take = ends.length ? ends[ends.length - 1] : 0;
+            fl._noPull = take ? null : memo5;
             if (take) { tried = true; pulled = true; }
           }
           if (take && emptyFlow(nxp) && !realN(E.doc.pages[i + 1])) { var npw2 = nxp.closest(".oe-pw"); Array.prototype.slice.call(nxp.children).forEach(function (c) { c.remove(); }); npw2.remove(); E.doc.pages.splice(i + 1, 1); sizePages(); numPages(); refreshHeadsQuick(); if ((E.cur || 0) >= flows().length) E.cur = flows().length - 1; i--; continue; }
@@ -724,7 +736,7 @@
     flows().forEach(function (f9, i9) { var fr9 = pgImgs(i9).filter(function (m9) { return ANCF.has(m9); }); if (fr9.length) { fr9.forEach(function (m9) { ANCF.delete(m9); }); ancDerive(i9, false, fr9); } });
     E.ancLive = false;
     if (net) flush();   /* ⛔ 12-23 글 유실 막기: 쪽을 없애고 글을 앞 쪽으로 당기면 화면에는 다 있는데 E.doc.pages에는 없앤 쪽의 글이 빠져 있었음(다음 flush까지). 그 사이 자동 저장 다시 보내기(draftPut 재시도 · again)나 보관이 그걸 그대로 보낼 수 있음 → 나눈 즉시 맞춤 */
-    if (pgsEl) pgsEl.classList.remove("oe-meas");
+    if (pgsEl && !E.measHold) pgsEl.classList.remove("oe-meas");   /* #585 사진을 끄는 동안은 재는 모양(oe-meas)을 그대로 둠 — 프레임마다 붙였다 떼면 편집 화면 전체의 모양을 두 번씩 다시 계산해 긴 문서가 버벅임 */
     if ((moved || pulled || tried) && keep) { try { var nr = d.createRange(); nr.setStart(keep.sc, keep.so); nr.setEnd(keep.ec, keep.eo); var f = flowOf(keep.sc); if (f) { f.focus({ preventScroll: true }); var s = w.getSelection(); s.removeAllRanges(); s.addRange(nr); var be = blockOf(keep.sc); if (be && be.scrollIntoView) be.scrollIntoView({ block: "nearest" }); } } catch (e) {} }
     if (moved && !E.pvDrag) drawThumbs(true);
     if (E.mvMoved) { var mm = E.mvMoved; E.mvMoved = null; if (!E.pvDrag) mm.forEach(function (el) { if (el.isConnected) mv(el, [{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], 300); }); }   /* 35 쪽 넘치면 다음 쪽: 나타남 0.3 */
@@ -1368,7 +1380,7 @@
   function imgLinkOpen(m) { var h = w.OBP.linkOf(m), k = /^#ob:(.+)$/.exec(h); if (!h) return; if (k) { var x = docById(k[1]); if (!x) return A.H.toast("없어진 업무예요"); if (x !== E.doc) switchTo(x); return; } w.open(h, "_blank", "noopener"); }
   function lkName(h) { var k = /^#ob:(.+)$/.exec(h || ""); return k ? (docById(k[1]) || {}).title || "없어진 업무" : lkShort(h, 60); }
   /* #548 정렬 — 기준 = 글 너비(MG ~ PW − MG), 가로만. 글 사이 사진은 같은 줄 전체를 한 묶음으로. al(l · c · r)을 기억 → 크기를 바꿔도 유지, 손으로 옮기면 풀림(imgsChanged에서 자리와 맞춰 봄) */
-  function imRow(pi, m) { return m.wrap !== "line" ? [m] : pgImgs(pi).filter(function (o) { return !o.hole && o.wrap === "line" && Math.abs((o.y || 0) - (m.y || 0)) <= 40; }); }
+  function imRow(pi, m) { return [m]; }   /* #585 C 같은 줄 묶음 규칙은 없앰 — 사진은 서로 따로 */
   function imBox(L) { var a = Math.min.apply(null, L.map(function (o) { return +o.x || 0; })), b = Math.max.apply(null, L.map(function (o) { return (+o.x || 0) + (+o.w || 0); })); return { x: a, w: b - a }; }
   function imAt(b, k) { var P = w.OBP.PW; return k === "l" ? MG : k === "r" ? P - MG - b.w : (P - b.w) / 2; }
   function imAl(pi, m) { var b = imBox(imRow(pi, m)); if (b.w >= w.OBP.PW - MG * 2 - 1) return "full"; if (m.al && Math.abs(b.x - imAt(b, m.al)) <= 1) return m.al; return ["l", "c", "r"].filter(function (k) { return Math.abs(b.x - imAt(b, k)) <= 1; })[0] || ""; }
@@ -1377,10 +1389,7 @@
   function imgAlign(k) {
     var pi = E.selPi, m = imgOf(pi, E.selId); if (!m) return; var now = imAl(pi, m); if (now === "full") return;
     flush(); commit(); var list = pgImgs(pi), from = {}; list.forEach(function (o) { from[o.id] = { x: o.x, y: o.y }; });
-    if (k === "c" && m.wrap !== "line" && m.wrap !== "over") {   /* 글 옆 + 가운데 = 양옆 글이 너무 좁아져서 글 사이로 */
-      m.wrap = "line"; if (imRow(pi, m).length > 1) { var sp = lineSpot(list.filter(function (o) { return o !== m; }), m.w, m.h, m.y); m.x = Math.round(sp.x); m.y = Math.round(Math.max(0, Math.min(PH - m.h, sp.y))); }
-    }
-    var L = imRow(pi, m), b = imBox(L), dx = imAt(b, k) - b.x; L.forEach(function (o) { o.x = Math.round(Math.max(0, Math.min(w.OBP.PW - o.w, (+o.x || 0) + dx))); o.al = k; });
+    var L = imRow(pi, m), b = imBox(L), dx = imAt(b, k) - b.x; L.forEach(function (o) { o.x = Math.round(Math.max(0, Math.min(w.OBP.PW - o.w, (+o.x || 0) + dx))); o.al = k; fTouch(o); });
     if (!L.some(function (o) { return o.x !== from[o.id].x || o.y !== from[o.id].y; })) { imgsChanged(pi, true); return; }
     imgsChanged(pi, true); var pg = pageOf(pi);
     if (pg && mvOk()) L.forEach(function (o) { var f = from[o.id], kf = [{ transform: "translate(" + (f.x - o.x) + "px," + (f.y - o.y) + "px)" }, { transform: "none" }]; [pg.querySelector('.ob-img[data-img="' + o.id + '"]'), pg.querySelector('.ob-cap[data-cap="' + o.id + '"]')].forEach(function (n) { if (n && n.animate) n.animate(kf, { duration: 300, easing: MS_EZ }); }); });
@@ -1642,10 +1651,10 @@
         var list = pgImgs(pi), CW = w.OBP.PW - MG * 2, wd = Math.min(at && at.side ? 300 : 320, CW, r.w), ht = Math.round(wd * r.h / r.w);
         if (ht > 520) { ht = 520; wd = Math.round(ht * r.w / r.h); }
         /* #475 ① 새 사진 기본 = 글 사이(줄 차지) — 커서 줄(또는 놓은 자리) 왼쪽부터, 연달아 넣으면 한 줄에 나란히(사이 14), 줄이 차면 다음 줄 */
-        var at0 = at && at.x != null ? at.y - ht / 2 : (y0 != null ? y0 : 140), pl = lineSpot(list, wd, ht, at0);
+        var at0 = at && at.x != null ? at.y - ht / 2 : (y0 != null ? y0 : 140), pl = { x: at && at.x != null ? at.x - wd / 2 : MG, y: at0 };   /* #585 C 같은 줄 나란히 규칙은 없앰 — 겹치면 가장 가까운 빈자리(imgsChanged) */
         var x = Math.max(0, Math.min(w.OBP.PW - wd, Math.round(pl.x))), y = Math.max(0, Math.min(PH - ht, Math.round(pl.y)));
         var m = { id: A.uid("i"), src: r.src, x: x, y: y, w: wd, h: ht, z: list.reduce(function (a, z) { return Math.max(a, z.z || 0); }, 0) + 1, wrap: "line", g: 2 };   /* #579 g 2 = 새 간격 규칙으로 놓은 사진 */
-        list.push(m); E.selId = m.id; E.selPi = pi; if (A.keepOrig) A.keepOrig(m.id, f);
+        list.push(m); fTouch(m); E.selId = m.id; E.selPi = pi; if (A.keepOrig) A.keepOrig(m.id, f);
       }).catch(function () { A.H.toast("'" + f.name + "' 사진을 열지 못했어요"); });
     }, Promise.resolve()).then(function () { imgsChanged(pi, true); var b = imgBox(); if (b) b.scrollIntoView({ block: "nearest", behavior: A.H.reduce ? "auto" : "smooth" }); });
   }
@@ -1665,18 +1674,11 @@
     return Math.round((top - pt) / k + G);
   }
   /* #475 글 사이 사진 자리: 같은 줄(위끝 ±40)에 이미 글 사이 사진이 있으면 그 오른쪽(14), 넘치면 그 줄 아래(제목 포함) 왼쪽 */
-  function lineSpot(list, wd, ht, y) {
-    var L = MG, R = w.OBP.PW - MG, row = list.filter(function (o) { return o.wrap === "line" && Math.abs((o.y || 0) - y) <= 40; });
-    if (!row.length) return { x: L, y: y };
-    var ry = Math.min.apply(null, row.map(function (o) { return o.y; })), rx = Math.max.apply(null, row.map(function (o) { return o.x + o.w; })) + 14;
-    if (rx + wd <= R) return { x: rx, y: ry };
-    var bot = Math.max.apply(null, row.map(function (o) { return o.y + o.h + w.OBP.capH(o); }));
-    return lineSpot(list, wd, ht, bot + w.OBP.GAPB);   /* #579 아래 줄 = 16 */
-  }
   function pageOf(pi) { var pw = d.querySelectorAll("#oePgs .oe-pw")[pi]; return pw && pw.querySelector(".ob-page"); }
   /* 그 쪽 사진 층만 다시 그리고 글이 사진을 피하게(wrap) → 넘친 글은 다음 쪽으로 */
   function imgsChanged(pi, structural) {
-    alSync(pi); if (!imgsLayer(pi)) return;
+    alSync(pi); fFitTouched(pi); fSepPage(pi);   /* #585 B · C 손댄 사진은 글 칸 안 · 다른 사진과 16 */
+    if (!imgsLayer(pi)) return;
     imgPaint(); if (E.ms) msPaint(); changed(!!structural); if (!structural) { clearTimeout(rfT); reflow(); }
   }
   /* ---------- #582 글 사이 · 글 옆 사진을 글에 붙임 — 줄이 늘거나 줄면 사진도 같이 ----------
@@ -1685,7 +1687,7 @@
      글이 바뀔 때마다 그 블록의 지금 자리 + 간격으로 사진 y를 다시 맞춤(ancPass). 글 사이 = 바로 위 블록 아래끝 + 간격 · 글 옆 = 붙은 문단 첫 줄 위 + 간격 · 자유 배치 = 안 붙음.
      붙은 정보는 저장하지 않음(열 때마다 지금 자리로 다시 정함 — 열었을 때 보이는 자리는 그대로) */
   var ANC = new WeakMap(), KNOWN = new WeakSet(), ANCY = new WeakMap(), ANCF = new WeakSet();   /* ANCF = 사진을 손댄 직후에 붙을 블록을 새로 정한 사진(쪽 넘김이 끝나면 한 번 더 정함) · ANCY = 붙은 자리를 정했을 때(또는 글을 따라 옮겼을 때)의 사진 y — 그 뒤 사람이 직접 옮긴 사진인지 알아봄 */
-  function ancIs(m) { return !!m && m.wrap !== "over"; }
+  function ancIs(m) { return !!m && m.wrap !== "over" && !(E && E.dragL && E.dragL.indexOf(m) > -1); }   /* #585 끄는 사진은 그동안 글에 안 붙음 */
   function ancBlocks(fl) { return Array.prototype.filter.call(fl.children, function (c) { return !c.classList.contains("ob-shim"); }); }
   function ancTop(fl) { return fl.parentNode.offsetTop + fl.offsetTop; }   /* 글 칸 위(쪽 좌표 · OBP.wrap의 fTop과 같은 값) */
   /* keep = 손대지 않은 사진(자리 · 배치가 그대로)은 붙은 블록을 그대로 둠(#584) — 위 사진의 크기를 바꾸거나 다른 사진을 끌어 옮기면 글이 먼저 움직이는데,
@@ -1737,10 +1739,17 @@
     var here = list.filter(function (m) { var an = ANC.get(m); return !an.a || (an.a.nodeType ? an.a.parentNode === fl : P.imgs.indexOf(an.a) > -1); });   /* 붙은 블록이 다른 쪽에 있는 사진 = 쪽 넘김이 옮김(ancInto) */
     var tgt = function (m) { var y = Math.round(ancY(ANC.get(m), fl)); return Math.max(0, Math.min(PH - m.h, y)); };
     if (here.some(function (m) { return tgt(m) !== m.y; })) {
-      var rest = P.imgs.filter(function (m) { return here.indexOf(m) < 0; }), done = [];
+      var rest = P.imgs.filter(function (m) { return here.indexOf(m) < 0; }), done = [], fixed = rest.filter(function (z) { return z.wrap !== "over"; }), y5 = new Map(); P.imgs.forEach(function (z) { y5.set(z, z.y); });
       here.forEach(function (m) {
         w.OBP.wrap(pg, { imgs: rest.concat(done) });
-        var y = tgt(m); if (y !== m.y) { m.y = y; ancPut(pi, m); any = true; }
+        var y = tgt(m);
+        /* #585 C 글을 따라 내려가다 다른 사진(끄는 사진 · 이미 놓인 위 사진)과 만나면 그 아래로 16 떼고(가로로 14 넘게 떨어져 있으면 안 만난 것) */
+        for (var n5 = 0; n5 < 8; n5++) {
+          var all5 = fixed.concat(done), o5 = null, g5 = FG;
+          for (var q5 = 0; q5 < all5.length && !o5; q5++) { var z5 = all5[q5], was = y5.get(m) - (y5.get(z5) + fHH(z5)), nd = was >= 0 && was < FG ? was : FG; if (fHit([z5], m, m.x, y, 14, nd)) { o5 = z5; g5 = nd; } }   /* 예전부터 16보다 가까이 놓여 있던 사이는 그대로 */
+          if (!o5) break; y = Math.round(o5.y + fHH(o5) + g5);
+        }
+        if (y !== m.y) { m.y = y; ancPut(pi, m); any = true; }
         done.push(m);
       });
       w.OBP.wrap(pg, P);
@@ -1852,7 +1861,7 @@
       row("크기", '<div class="oe-wh"><input class="k-in" id="oeIw" inputmode="numeric" value="' + Math.round(m.w) + '" aria-label="너비"><span>×</span><input class="k-in" id="oeIh" inputmode="numeric" value="' + Math.round(m.h) + '" aria-label="높이">' +
       '<button type="button" class="oe-lockb" data-im="lock" aria-pressed="' + (m.free ? 'false' : 'true') + '" title="' + (m.free ? '비율 따로' : '비율 고정') + '">' + svg(m.free ? '<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 6.8-1.2"/>' : IC.lock, 16, 2.3) + '</button></div>') +
       row("정렬", '<div class="oe-seg2 oe-seg3' + (ak === "full" ? ' off" title="글 너비에 꽉 찬 사진이에요' : '') + '">' + [["l", "왼쪽", "l"], ["c", "가운데", "hc"], ["r", "오른쪽", "r"]].map(function (a) { return '<button type="button" data-ial="' + a[0] + '" aria-pressed="' + (ak === a[0]) + '" title="' + a[1] + '" aria-label="사진 ' + a[1] + ' 맞춤"' + (ak === "full" ? ' disabled' : '') + '>' + svg(AL_IC[a[2]], 18, 2) + '</button>'; }).join("") + '</div>') +
-      row("배치", '<div class="oe-seg2 oe-seg3"><button type="button" data-im="line" aria-pressed="' + (m.wrap === "line") + '" title="글과 함께 움직임 — 글은 위 · 아래로만">글 사이</button><button type="button" data-im="side" aria-pressed="' + (m.wrap !== "line" && m.wrap !== "over") + '" title="글과 함께 움직임 — 글이 옆으로 흐름">글 옆</button><button type="button" data-im="over" aria-pressed="' + (m.wrap === "over") + '" title="쪽에 고정 — 글이 바뀌어도 그 자리">자유 배치</button></div>') +   /* #475 ① 배치 3가지 */
+      row("배치", '<div class="oe-seg2 oe-seg3"><button type="button" data-im="line" aria-pressed="' + (m.wrap === "line") + '" title="글과 함께 움직임 — 옆에 글 없음">글 사이</button><button type="button" data-im="side" aria-pressed="' + (m.wrap !== "line" && m.wrap !== "over") + '" title="글과 함께 움직임 — 옆으로 글이 흐름">글 옆</button><button type="button" data-im="over" aria-pressed="' + (m.wrap === "over") + '" title="쪽에 고정 — 글이 바뀌어도 그 자리">자유 배치</button></div>') +   /* #475 ① 배치 3가지 */
       (m.wrap === "over" ? row("세로", '<div class="oe-seg2 oe-seg3" title="세로 맞춤">' + ["t", "vc", "b"].map(function (k) { return '<button type="button" data-al1="' + k + '" title="쪽 ' + AL_T[k] + '" aria-label="쪽 ' + AL_T[k] + '">' + svg(AL_IC[k], 18, 2) + '</button>'; }).join("") + '</div>', "oe-al1") : '') +   /* #473 ④ 쪽 기준은 1개도 */
       row("링크", '<div class="oe-ilk' + (lk ? ' has' : '') + '"><button type="button" class="u" data-im="link" title="' + esc(lk ? "눌러서 고치기 — " + (/^#ob:/.test(lk) ? lkName(lk) : lk) : "눌러서 주소 넣기") + '">' + esc(lk ? lkName(lk) : "주소 넣기") + '</button>' + (lk ? '<button type="button" class="b" data-im="lkopen" title="열기" aria-label="링크 열기">' + svg('<path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/>', 15, 2.3) + '</button><button type="button" class="b" data-im="lkx" title="빼기" aria-label="링크 빼기">' + svg(IC.x, 15, 2.3) + '</button>' : '') + '</div>') +
       row("순서", '<div class="oe-two"><button type="button" class="oe-pt" data-im="front">맨 앞</button><button type="button" class="oe-pt" data-im="back">맨 뒤</button></div>') +
@@ -1895,7 +1904,7 @@
     if (a === "del") { imgDrop(pi, m); E.selId = null; imgsChanged(pi, true); toastUndo("사진 삭제", function () { if (E) undo(); }); return; }   /* #543 자리는 비워 둠 */
     if (a === "front") { m.z = list.reduce(function (x, z) { return Math.max(x, z.z || 0); }, 0) + 1; }
     if (a === "back") { var mn = list.reduce(function (x, z) { return Math.min(x, z.z || 0); }, 0); m.z = mn - 1; }
-    if (a === "side" || a === "over" || a === "line") { if (a === "line" && m.wrap !== "line") { var sp = lineSpot(list.filter(function (o) { return o !== m; }), m.w, m.h, m.y); m.x = sp.x; m.y = Math.max(0, Math.min(PH - m.h, sp.y)); } m.wrap = a; alFix(pi, m); }
+    if (a === "side" || a === "over" || a === "line") { m.wrap = a; if (m.g !== 2) { m.g = 2; delete m.gd; } fTouch(m); }   /* #585 G 버튼을 눌러도 사진 자리는 그대로(겹치게 되면 imgsChanged가 떼어 놓음) */
     if (a === "lock") { m.free = !m.free; if (!m.free) delete m.free; imgPaint(); return; }
     imgsChanged(pi, true);
   }
@@ -2037,27 +2046,6 @@
     var nx = blocks.filter(function (c) { return c.getBoundingClientRect().bottom > y; })[0] || last;
     caretIn(nx, nx === last && last.getBoundingClientRect().bottom < y); return true;
   }
-  /* #475 ④ 글 사이 사진 놓을 자리 — 다른 사진 줄 위 = 그 줄 안(세로 선 · 옆 사진이 비켜 줌), 아니면 문단 사이(가로 선) */
-  function lineTarget(hit, cx, cy, m) {
-    var pw = hit && hit.closest && hit.closest("#oePgs .oe-pw"); if (!pw) return null;
-    var pi = +pw.dataset.i, pg = pw.querySelector(".ob-page"), f = pw.querySelector(".oe-flow"), pr = pg.getBoundingClientRect(), k = E.k || 1, px = (cx - pr.left) / k, py = (cy - pr.top) / k, CW = w.OBP.PW - MG * 2;
-    var ls = pgImgs(pi).filter(function (o) { return o !== m && !o.hole && o.wrap === "line"; }), base = ls.filter(function (o) { return py >= o.y - 4 && py <= o.y + o.h + 4; })[0];
-    if (base) {
-      var row = ls.filter(function (o) { return Math.abs(o.y - base.y) <= 40; }).sort(function (a, b) { return a.x - b.x; }), sum = row.reduce(function (n, o) { return n + o.w + 14; }, m.w);
-      if (sum <= CW + 1) { var n0 = row.filter(function (o) { return px > o.x + o.w / 2; }).length, rt = Math.min.apply(null, row.map(function (o) { return o.y; })), rh = Math.max.apply(null, row.map(function (o) { return o.y + o.h; })) - rt, lx = n0 ? row[n0 - 1].x + row[n0 - 1].w + 7 : row[0].x - 7; return { pi: pi, row: row, n: n0, vx: pr.left + lx * k, vy: pr.top + rt * k, vh: rh * k }; }
-    }
-    var kids = blocksIn(f), at = null; for (var i = 0; i < kids.length; i++) { var q = kids[i].getBoundingClientRect(); if (cy < q.top + q.height / 2) { at = kids[i]; break; } }
-    var pv = at ? prevB(at) : kids[kids.length - 1], fr = f.getBoundingClientRect(), t0 = pv ? pv.getBoundingClientRect().bottom : fr.top - 5, t1 = at ? at.getBoundingClientRect().top : null, ly = t1 == null ? t0 + 5 : pv ? (t0 + t1) / 2 : t1 - 5, ov = [];
-    ls.forEach(function (o) { var oy = pr.top + o.y * k, ob = oy + (o.h + w.OBP.capH(o)) * k; if (oy >= t0 - 8 && (t1 == null || ob <= t1 + 20)) { if (cy > oy + o.h * k / 2) { ov.push(o); ly = Math.max(ob + 5, ov.length > 1 ? ly : 0); } else if (!ov.length) ly = Math.min(ly, oy - 5); } });
-    return { pi: pi, at: at, pv: pv, ov: ov, hx: fr.left, hy: ly, hw: fr.width };
-  }
-  /* #579 A 끌어서 글 옆에 놓기 — 마우스의 가로 자리(글 칸 폭 기준): 왼쪽 25% = 왼쪽 글 옆 · 오른쪽 25% = 오른쪽 글 옆 · 가운데 50% = 글 사이.
-     옆 글 폭이 200 이상 남는 사진만(사진 폭 + 20 + 200 ≤ 글 칸 폭). 놓일 자리 = 그쪽 끝 · 마우스가 있는 문단(문단 사이면 아래 문단)의 첫 줄 글자 위끝 */
-  function sideZone(pw, cx, m) {
-    if (!pw) return ""; var pg = pw.querySelector(".ob-page"), pr = pg.getBoundingClientRect(), k = E.k || 1, CW = w.OBP.PW - MG * 2, px = (cx - pr.left) / k - MG;
-    if (m.w + w.OBP.GAPS + w.OBP.MIN_SIDE > CW) return "";
-    return px < CW * 0.25 ? "l" : px > CW * 0.75 ? "r" : "";
-  }
   function leadOf(b) {   /* 첫 줄 글자 위끝까지 = (줄 높이 − 글자 크기) ÷ 2 · 표 · 상자 · 선은 0 */
     if (!b || !/^(P|H3|UL|OL)$/.test(b.tagName) || b.classList.contains("ob-call") || b.classList.contains("ob-path")) return 0;
     var cs = getComputedStyle(b), lh = parseFloat(cs.lineHeight), fs = parseFloat(cs.fontSize); return isNaN(lh) || isNaN(fs) ? 0 : Math.max(0, (lh - fs) / 2);
@@ -2068,223 +2056,185 @@
     var kids = blocksIn(f), last = kids[kids.length - 1];
     return last ? (last.getBoundingClientRect().bottom - pt) / k + G : (f.getBoundingClientRect().top - pt) / k;
   }
-  function sideTarget(hit, cx, cy, m) {
-    var pw = hit && hit.closest && hit.closest("#oePgs .oe-pw"), z = sideZone(pw, cx, m); if (!z) return null;
-    var pg = pw.querySelector(".ob-page"), f = pw.querySelector(".oe-flow"), kids = blocksIn(f), at = null;
-    for (var i = 0; i < kids.length; i++) { if (cy < kids[i].getBoundingClientRect().bottom) { at = kids[i]; break; } }
-    var hh = m.h + w.OBP.capH(m), y = Math.max(0, Math.min(PH - hh, sideY(pg, f, at)));
-    return { side: z, pi: +pw.dataset.i, at: at, x: z === "l" ? MG : w.OBP.PW - MG - m.w, y: y, w: m.w, h: hh };
-  }
-  function spotShow(t) {
-    var pg = pageOf(t.pi), sp = d.getElementById("oeSpot"); if (!pg) return;
-    if (!sp) { sp = d.createElement("div"); sp.id = "oeSpot"; sp.className = "oe-spot"; }
-    if (sp.parentNode !== pg) pg.appendChild(sp);
-    var css = "left:" + t.x.toFixed(1) + "px;top:" + t.y.toFixed(1) + "px;width:" + t.w + "px;height:" + t.h + "px";
-    if (sp.__css !== css) { sp.__css = css; sp.style.cssText = css; }   /* 자리가 바뀔 때만 */
-  }
-  function spotHide() { var sp = d.getElementById("oeSpot"); if (sp) sp.remove(); }
-  function sideDrop(pi, m, t) { sidePut(pi, m, t); E.selId = m.id; E.selPi = t.pi; if (t.pi !== pi) imgsLayer(pi); imgsChanged(t.pi, true); }
-  function sidePut(pi, m, t) {   /* 자료만(그리기 · 고친 것 표시는 부르는 쪽) — #584 미리 보기가 같이 씀 */
-    var L = MG, R = w.OBP.PW - MG, sr = pgImgs(pi), ds = pgImgs(t.pi), G = w.OBP.GAPT; sr.splice(sr.indexOf(m), 1);
-    if (m.w0 !== "side") sr.forEach(function (z) { if (!z.hole && z.wrap === "line" && Math.abs(z.y - m.y0) <= 40 && z.x > m.x0) z.x = Math.max(MG, Math.round(z.x - m.w - 14)); });   /* 글 사이 줄에서 빠진 자리는 옆 사진이 메움 */
-    delete m.x0; delete m.y0; delete m.w0;
-    w.OBP.wrap(pageOf(pi), E.doc.pages[pi]); if (t.pi !== pi) w.OBP.wrap(pageOf(t.pi), E.doc.pages[t.pi]);   /* 이 사진을 뺀 배치에서 글 자리를 다시 잼 */
-    m.wrap = "side"; m.al = t.side; m.g = 2; delete m.gd; m.x = Math.round(t.side === "l" ? L : R - m.w); m.y = Math.round(sideY(pageOf(t.pi), flows()[t.pi], t.at));
-    var hh = m.h + w.OBP.capH(m), S = w.OBP.GAPS, again = 8;
-    while (again--) { var o2 = ds.filter(function (z) { return z.x < m.x + m.w + S && z.x + z.w + S > m.x && z.y < m.y + hh && z.y + z.h + w.OBP.capH(z) > m.y; })[0]; if (!o2) break; m.y = Math.round(o2.y + o2.h + w.OBP.capH(o2) + G); }   /* 다른 사진과 겹치면 그 아래로 */
-    m.y = Math.max(0, Math.min(PH - m.h, m.y)); ds.push(m);
-  }
-  function rowShift(t, m) {   /* 옆 사진들이 0.2초에 비켜 줌 */
-    var key = t && t.row ? t.pi + ":" + t.n : ""; if (rowShift.k === key) return; rowShift.k = key;
-    Array.prototype.forEach.call(d.querySelectorAll("#oePgs .oe-imsh"), function (b) { b.style.translate = ""; });
-    if (!key) return;
-    t.row.forEach(function (o, i) { ["ob-img", "ob-cap"].forEach(function (c) { var b = pageOf(t.pi).querySelector("." + c + "[data-" + (c === "ob-img" ? "img" : "cap") + '="' + o.id + '"]'); if (b) { b.classList.add("oe-imsh"); b.style.translate = i >= t.n ? (m.w + 14) + "px 0" : ""; } }); });
-  }
-  function rowShiftEnd() { rowShift.k = null; Array.prototype.forEach.call(d.querySelectorAll("#oePgs .oe-imsh"), function (b) { b.classList.remove("oe-imsh"); b.style.translate = ""; }); }
-  function lineDrop(pi, m, t) { linePut(pi, m, t); E.selId = m.id; E.selPi = t.pi; if (t.pi !== pi) imgsLayer(pi); imgsChanged(t.pi, true); }
-  function linePut(pi, m, t) {   /* 자료만 — #584 미리 보기가 같이 씀. 쪽 아래에 안 들어가면 t.pi가 다음 쪽으로 바뀜 */
-    var L = MG, R = w.OBP.PW - MG, sr = pgImgs(pi), ds = pgImgs(t.pi); sr.splice(sr.indexOf(m), 1);
-    if (m.w0 !== "side") sr.forEach(function (z) { if (!z.hole && z.wrap === "line" && Math.abs(z.y - m.y0) <= 40 && z.x > m.x0) z.x = Math.max(MG, Math.round(z.x - m.w - 14)); }); delete m.x0; delete m.y0; delete m.w0;   /* 빠진 자리는 옆 사진이 메움(글 사이 사진이었을 때만) */
-    if (m.wrap !== "line") { m.wrap = "line"; delete m.al; }   /* #579 A ⑤ 글 옆 사진을 가운데로 끌면 글 사이로 */
-    if (t.row) {
-      var o = t.row.slice(); o.splice(t.n, 0, m); var y = Math.min.apply(null, t.row.map(function (z) { return z.y; })), sum = o.reduce(function (n, z) { return n + z.w; }, 14 * (o.length - 1)), x = Math.max(L, Math.min(R - sum, Math.min.apply(null, t.row.map(function (z) { return z.x; }))));
-      o.forEach(function (z) { z.x = Math.round(x); z.y = Math.round(y); x += z.w + 14; });
-    } else {
-      w.OBP.wrap(pageOf(pi), E.doc.pages[pi]); if (t.pi !== pi) w.OBP.wrap(pageOf(t.pi), E.doc.pages[t.pi]);   /* 이 사진을 뺀 배치에서 글 자리를 다시 잼 */
-      /* #579 B: 앞 문단(또는 위 사진) 아래 + 16 — 글이 피하는 자리의 위끝이 앞 문단 아래끝과 같아 앞 문단은 안 움직임. 쪽 맨 위면 글 칸 위 */
-      var GT = w.OBP.GAPT, f = flows()[t.pi], k = E.k || 1, pt = pageOf(t.pi).getBoundingClientRect().top, b = t.pv && t.pv.isConnected ? (t.pv.getBoundingClientRect().bottom - pt) / k : (f.getBoundingClientRect().top - pt) / k - GT + 1;
-      (t.ov || []).forEach(function (z) { b = Math.max(b, z.y + z.h + w.OBP.capH(z)); });
-      m.x = Math.round(L); m.y = Math.round(b + GT); m.g = 2; delete m.gd;
-      var hh = m.h + w.OBP.capH(m), again = 6; while (again--) { var o2 = ds.filter(function (z) { return z.wrap !== "line" && (!t.live || z.wrap === "over") && z.x < m.x + m.w && z.x + z.w > m.x && z.y < m.y + hh && z.y + z.h + w.OBP.capH(z) > m.y; })[0]; if (!o2) break; m.y = Math.round(o2.y + o2.h + w.OBP.capH(o2) + GT); }   /* 글 옆 · 자유 배치 사진과 겹치지 않게 그 아래로(#584 미리 보기 t.live: 글 옆 사진은 붙은 문단을 따라 내려가므로 자유 배치만 피함) */
-      if (m.y + m.h + w.OBP.capH(m) > PH - MG && (t.pv || (t.ov || []).length)) {   /* 쪽 아래에 안 들어가면 사진째 다음 쪽 맨 위로 */
-        if (!E.doc.pages[t.pi + 1] || brkAt(flows()[t.pi + 1])) addPage(t.pi + 1, true).setAttribute("data-auto", "1");
-        t.pi++; ds = pgImgs(t.pi); var f2 = flows()[t.pi]; m.y = Math.round((f2.getBoundingClientRect().top - pageOf(t.pi).getBoundingClientRect().top) / k + 1);
-      }
+  /* ---------- #585 사진 옮기기 — 글 사이 · 글 옆 사진은 끌어서 놓은 자리(x · y)에 그대로 ----------
+     갈 수 있는 곳 = 그 쪽의 글 칸(fCol). 사진끼리는 16보다 가까워지지 않음(fResolve — 가장 가까운 빈자리로 밀려남 · 없으면 마지막 자리).
+     자석 8px(fSnap · Alt = 끔). 끄는 동안 프레임마다 글을 다시 흘림(OBP.wrap) → 다른 사진은 붙은 글을 따라감(ancPass) → 쪽 넘김(reflow).
+     틈으로만 가던 규칙(#579 A · #584 — lineTarget · 24px 선 · 25% 구역 · 놓일 자리 상자 · 사본)은 쓰지 않음 */
+  var FG = 16, FMAG = 8;
+  function fHH(m) { return (+m.h || 0) + w.OBP.capH(m); }
+  function fCol(pi) { var fl = flows()[pi]; if (!fl) return null; var pin = fl.parentNode; return { l: MG, r: w.OBP.PW - MG, t: pin.offsetTop + fl.offsetTop, b: pin.offsetTop + pin.clientHeight }; }
+  function fClamp(B, m, x, y) { var hh = fHH(m), x1 = Math.floor(B.r - m.w), y1 = Math.floor(B.b - hh), x0 = Math.ceil(B.l), y0 = Math.ceil(B.t); return [Math.max(x0, Math.min(x1, x)), Math.max(y0, Math.min(Math.max(y0, y1), y))]; }
+  function fOthers(pi, skip) { return pgImgs(pi).filter(function (z) { return z !== skip && (!skip || !skip.length || skip.indexOf(z) < 0) && z.wrap !== "over" && !z.hole; }); }   /* 지운 사진의 빈 자리(hole)는 사진이 아님 — 그 위에 놓을 수 있음 */
+  function fHit(L, m, x, y, g, vg) { var hh = fHH(m); if (vg == null) vg = g; for (var i = 0; i < L.length; i++) { var o = L[i]; if (x < o.x + o.w + g - 0.01 && x + m.w > o.x - g + 0.01 && y < o.y + fHH(o) + vg - 0.01 && y + hh > o.y - vg + 0.01) return o; } return null; }
+  /* 사진끼리 안 겹침: 겹치려 하면 가장 가까운 빈자리(왼 · 오른 · 위 · 아래 중 덜 움직이는 쪽 · 글 칸 안 · 사이 16)로. 갈 곳이 없으면 null */
+  function fResolve(B, L, m, x, y) {
+    var c = fClamp(B, m, x, y), hh = fHH(m); x = c[0]; y = c[1];
+    for (var it = 0; it < 8; it++) {
+      var o = fHit(L, m, x, y, FG); if (!o) return [x, y];
+      var op = [[o.x - FG - m.w, y], [o.x + o.w + FG, y], [x, o.y - FG - hh], [x, o.y + fHH(o) + FG]].map(function (q) { var c2 = fClamp(B, m, q[0], q[1]); return { x: c2[0], y: c2[1], d: Math.abs(c2[0] - x) + Math.abs(c2[1] - y), ok: Math.abs(c2[0] - q[0]) < 0.01 && Math.abs(c2[1] - q[1]) < 0.01 }; })
+        .filter(function (q) { return q.ok; }).sort(function (a, b) { return a.d - b.d; });
+      if (!op.length) return null; x = op[0].x; y = op[0].y;
     }
-    m.y = Math.max(0, Math.min(PH - m.h, m.y)); ds.push(m);
-    var mine = t.row ? t.row.concat(m) : [m], bot = Math.max.apply(null, mine.map(function (z) { return z.y + z.h + w.OBP.capH(z); }));   /* 아래 글 사이 사진과 겹치면 그만큼 아래로 */
-    ds.filter(function (z) { return mine.indexOf(z) < 0 && !z.hole && z.wrap === "line" && z.y + z.h > m.y; }).sort(function (a, b2) { return a.y - b2.y; }).forEach(function (z, i, a) { if (z._ry != null) return; var row = a.filter(function (q) { return Math.abs(q.y - z.y) <= 40; }), dy = bot + w.OBP.GAPB - z.y; if (dy > 0) row.forEach(function (q) { q.y = Math.min(PH - q.h, q.y + dy); }); row.forEach(function (q) { q._ry = 1; bot = Math.max(bot, q.y + q.h + w.OBP.capH(q)); }); });
-    ds.forEach(function (z) { delete z._ry; });
+    return fHit(L, m, x, y, FG) ? null : [x, y];
   }
-  /* ---------- #584 사진을 끄는 동안 미리 보기 — 가로 선 대신 놓일 자리가 실제로 열리고 글이 비켜남 ----------
-     끄는 사진 = 포인터를 따라오는 떠 있는 사본(transform만) · 진짜 사진은 놓일 자리에 45%로(놓일 자리 상자 안).
-     놓을 곳이 바뀔 때만 자리를 다시 잡음(자료를 그 자리로 바꾸고 → 사진 자리 · 쪽 넘김 다시 → 보이는 것은 지금 보이는 자리 → 새 자리 transform 0.1초).
-     끄는 동안은 임시 — 고친 것 표시 · 자동 저장 · 되돌리기 기록 · 쪽 목록 작은 그림은 놓았을 때 한 번만. 제자리(있던 칸 · 그 위아래 틈)는 한 자리 = 아무것도 안 바뀜 */
-  function imgFlowDrag(e, pi, id, m) {
-    var k = E.k || 1, x0 = e.clientX, y0 = e.clientY, box = imgBox(); if (!box) return;
-    var r0 = box.getBoundingClientRect(), gx = x0 - r0.left, gy = y0 - r0.top, HH = m.h + w.OBP.capH(m), G = w.OBP.GAPT;
-    var home = { pi: pi, x: m.x, y: m.y, wrap: m.wrap, al: m.al, g: m.g, gd: m.gd, ix: pgImgs(pi).indexOf(m) };
-    var ancCopy = function (a) { if (!a) return null; var c = {}; for (var q in a) c[q] = a[q]; return c; }, ancEl = function (z) { var a = ANC.get(z); return a && a.a && a.a.nodeType ? a.a : null; };
-    var an0 = ancCopy(ANC.get(m)), hA = an0 && an0.a && an0.a.nodeType ? an0.a : null;   /* 끌기 전에 붙어 있던 블록(없으면 쪽 맨 위) */
-    var UID = new WeakMap(), uidN = 0, uid = function (el) { var v = UID.get(el); if (!v) { v = ++uidN; UID.set(el, v); } return v; };
-    var lineAt = function (p, a) { return pgImgs(p).filter(function (z) { return z !== m && !z.hole && z.wrap === "line" && ANC.get(z) && ancEl(z) === a; }); };
-    var mates = m.wrap === "line" ? pgImgs(pi).filter(function (z) { return z !== m && !z.hole && z.wrap === "line" && Math.abs(z.y - m.y) <= 40; }) : [];
-    /* 놓을 곳 이름 = 블록 그 자체로(쪽 안 몇 번째인지로 하면 미리 보기에서 글이 다음 쪽으로 넘어갈 때 어긋남) */
-    var kL = function (p, pv, n) { return "L:" + (pv ? uid(pv) : "top" + p) + ":" + n; }, kS = function (p, side, at) { return "S:" + side + ":" + (at ? uid(at) : "end" + p); }, kR = function (row, n) { return "R:" + row.map(function (z) { return z.id; }).sort().join() + ":" + n; };
-    var homeKey = m.wrap === "line" ? kL(pi, hA, lineAt(pi, hA).filter(function (z) { return mates.indexOf(z) < 0 && z.y < m.y; }).length) : kS(pi, m.al === "r" ? "r" : "l", hA);
-    var homeKey2 = mates.length ? kR(mates, mates.filter(function (z) { return z.x < m.x; }).length) : "";
-    var HOME = function () { return { key: "H", kind: "H", pi: home.pi }; };
-    var st = HOME(), moved = false, cancel = false, ghost = null, dg = null, hitT = -1, snap0 = null, wasDirty = SV.st === "dirty", cost = 0, lastT = 0, pend = null, pendT = 0, rest = null, tch0 = null, TCH = ["edited", "updated", "editedBy", "editedSa", "editedRk"];
-    function pageHas() { var P = E.doc.pages; for (var i = 0; i < P.length; i++) if ((P[i].imgs || []).indexOf(m) > -1) return i; return -1; }
+  /* 자석(8px): 가로 = 글 칸 왼쪽 끝 · 가운데 · 오른쪽 끝, 다른 사진의 왼쪽 · 오른쪽 끝, 다른 사진 옆 16.
+     세로 = 글 칸 맨 위, 블록 아래끝 + 16, 글 옆 사진이면 문단 첫 줄 위 + 5, 다른 사진의 위 · 아래끝, 다른 사진 위 · 아래 16. gx · gy = 점선을 그릴 자리 */
+  function fSnap(pi, B, L, m, x, y) {
+    var hh = fHH(m), cx = [[B.l, B.l], [B.r - m.w, B.r], [(B.l + B.r - m.w) / 2, (B.l + B.r) / 2]], cy = [[B.t, null]];
+    L.forEach(function (o) { var oh = fHH(o); cx.push([o.x, o.x], [o.x + o.w - m.w, o.x + o.w], [o.x + o.w + FG, null], [o.x - FG - m.w, null]); cy.push([o.y, o.y], [o.y + oh - hh, o.y + oh], [o.y + oh + FG, null], [o.y - FG - hh, null]); });
+    var fl = flows()[pi], ft = ancTop(fl);
+    ancBlocks(fl).forEach(function (b) { var bot = ft + b.offsetTop + b.offsetHeight; cy.push([bot + FG, bot + FG]); if (m.wrap !== "line") { var lt = ft + lineTop(b, fl) + w.OBP.GAPSD; cy.push([lt, lt]); } });
+    var pick = function (v, c) { var best = null, bd = FMAG + 0.001; c.forEach(function (q) { var dd = Math.abs(q[0] - v); if (dd < bd) { bd = dd; best = q; } }); return best; };
+    var sx = pick(x, cx), sy = pick(y, cy);
+    return { x: sx ? sx[0] : x, y: sy ? sy[0] : y, gx: sx ? sx[1] : null, gy: sy ? sy[1] : null };
+  }
+  function fR(v) { return Math.round(v * 10) / 10; }
+  /* 손댄 사진(새로 넣음 · 붙여넣음 · 배치 · 정렬) — 다음 imgsChanged에서 글 칸 안 · 다른 사진과 16으로 맞춤 */
+  var FT = [];
+  function fTouch(m) { if (m && m.wrap !== "over" && FT.indexOf(m) < 0) FT.push(m); }
+  /* 글 → 붙은 사진 → 쪽 넘김을 바로 한 번에(넘어가고 돌아오는 것이 멎을 때까지 · 많아야 3번). 작은 그림 · 나타남 움직임은 없음 */
+  function fSettle(lo, hi) {   /* lo ~ hi = 사진을 끄는 동안 꼭 다시 잴 쪽(없으면 문서 전체) */
+    var sg = function () { return flows().map(function (f) { return f.children.length; }).join(); }, s1 = sg(), s2, was = E.pvDrag;
+    E.pvDrag = true; E.rf = lo != null ? { lo: lo, hi: hi } : null;
+    try { for (var n8 = 0; n8 < 3; n8++) { E.ancLive = true; reflow(); s2 = sg(); if (s2 === s1) break; s1 = s2; } } finally { E.pvDrag = was; E.rf = null; }
+  }
+  function fPageOf(m) { var at = -1; E.doc.pages.forEach(function (P, i) { if ((P.imgs || []).indexOf(m) > -1) at = i; }); return at; }
+  /* 손댄 사진: 먼저 그 자리에 둔 채 글을 흘려 보고(아래 사진은 붙은 글을 따라 내려감) 그래도 다른 사진과 16보다 가까우면 그 사진이 가장 가까운 빈자리로 */
+  function fFitTouched(pi) {
+    if (!FT.length) return; var here = pgImgs(pi), L = FT.filter(function (m) { return here.indexOf(m) > -1; }); FT = FT.filter(function (m) { return L.indexOf(m) < 0 && FT.length < 200; });
+    if (!L.length || isC()) return;
+    if (imgsLayer(pi)) fSettle();
+    var other = [];
+    L.sort(function (a, b) { return a.y - b.y || a.x - b.x; }).forEach(function (m) { var at = fPageOf(m); if (at < 0) return; if (fFit(at, m) && at !== pi && other.indexOf(at) < 0) other.push(at); });
+    other.forEach(function (at) { imgsLayer(at); });
+  }
+  /* 그 쪽에 진짜로 겹친 사진이 남았으면 아래 사진을 16 떼어 내림(예전에 가까이 놓인 사진은 그대로) */
+  function fSepPage(pi) { var pg = E.doc.pages[pi]; return !!(pg && w.OBP.sep && w.OBP.sep(pg, 0, 0)); }
+  /* 한 장을 지금 자리에서 규칙(글 칸 안 · 사진끼리 16)에 맞춤 — 손댄 사진이 비켜남 */
+  function fFit(pi, m) {
+    if (!m || m.wrap === "over" || m.hole) return false; var B = fCol(pi); if (!B) return false;
+    var r = fResolve(B, fOthers(pi, m), m, m.x, m.y) || fClamp(B, m, m.x, m.y), ch = r[0] !== m.x || r[1] !== m.y; m.x = Math.round(r[0]); m.y = Math.round(r[1]); return ch;
+  }
+  function fBox(L) { var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; L.forEach(function (m) { x0 = Math.min(x0, m.x); y0 = Math.min(y0, m.y); x1 = Math.max(x1, m.x + m.w); y1 = Math.max(y1, m.y + (m.wrap === "over" ? m.h : fHH(m))); }); return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; }
+  /* grp = 함께 끌기(고른 사진 묶음을 한 덩어리로 보고 글 칸 · 다른 사진과 16) */
+  function imgFlowDrag(e, pi, id, m, grp) {
+    var L = grp && grp.length > 1 ? grp.slice() : [m], many = L.length > 1, k = E.k || 1, x0 = e.clientX, y0 = e.clientY; if (!pageOf(pi)) return;
+    var bb0 = fBox(L), R = { id: "\u0000grp", x: bb0.x, y: bb0.y, w: bb0.w, h: bb0.h, wrap: L.every(function (q) { return q.wrap === "line"; }) ? "line" : "side" };
+    var off = L.map(function (q) { return { m: q, dx: q.x - bb0.x, dy: q.y - bb0.y }; });
+    var pr0 = pageOf(pi).getBoundingClientRect(), gx = (x0 - pr0.left) / k - R.x, gy = (y0 - pr0.top) / k - R.y;
+    var ancCopy = function (a) { if (!a) return null; var c = {}; for (var q in a) c[q] = a[q]; return c; };
+    var home = L.map(function (q) { return { m: q, x: q.x, y: q.y, ix: pgImgs(pi).indexOf(q), an: ancCopy(ANC.get(q)), al: q.al, g: q.g, gd: q.gd }; });
+    var cur = pi, moved = false, cancel = false, dg = null, hitT = -1, snap0 = null, wasDirty = SV.st === "dirty", tch0 = null, TCH = ["edited", "updated", "editedBy", "editedSa", "editedRk"];
+    var need = false, cost = 0, cost0 = 0, hop = false, lastT = 0, lateT = 0, alt = false, span = null;
+    function els(q) { var pgE = pageOf(cur); return pgE ? [pgE.querySelector(':scope > .ob-img[data-img="' + q.id + '"]'), pgE.querySelector(':scope > .ob-cap[data-cap="' + q.id + '"]')] : [null, null]; }
     function pageAt(y) { var pws = d.querySelectorAll("#oePgs .oe-pw"), best = -1, bd = 1e9; for (var i = 0; i < pws.length; i++) { var r = pws[i].querySelector(".ob-page").getBoundingClientRect(); if (y >= r.top && y <= r.bottom) return i; var dd = y < r.top ? r.top - y : y - r.bottom; if (dd < bd) { bd = dd; best = i; } } return best; }
-    function elOf(pj, cls, key) { var pgE = pageOf(pj); return pgE && pgE.querySelector(":scope > ." + cls + '[data-' + key + '="' + id + '"]'); }
-    function mark() {   /* 놓일 자리 상자 + 그 안의 사진 45% */
-      var el = elOf(st.pi, "ob-img", "img"), c = elOf(st.pi, "ob-cap", "cap"); if (el) el.classList.add("oe-pvi"); if (c) c.classList.add("oe-pvi");
-      spotShow({ pi: st.pi, x: m.x, y: m.y, w: m.w, h: HH });
-    }
-    function norm(t) { return t.key === homeKey || (homeKey2 && t.key === homeKey2) ? HOME() : t; }   /* 제자리와 같은 곳 = 한 자리 */
-    /* 지금 사진 자리가 이 쪽 몇 번째 블록 사이인지(블록으로 찾음). 이 쪽에 없으면 −1 */
-    function slotOf(o, bs, p) { if (o.pv && bs.indexOf(o.pv) > -1) return bs.indexOf(o.pv) + 1; if (!o.pv && o.tp === p) return 0; if (o.at && bs.indexOf(o.at) > -1) return bs.indexOf(o.at); return -1; }
-    /* 포인터 자리 → 놓을 곳. 지금 화면에 보이는(비켜난) 글 자리로 잼 */
-    function target(x, y) {
-      var p = pageAt(y); if (p < 0) return st;
-      var pgE = pageOf(p), fl = flows()[p], bs = ancBlocks(fl), fr = fl.getBoundingClientRect(), pr = pgE.getBoundingClientRect();
-      var cur = elOf(st.pi, "ob-img", "img");
-      if (cur) { var cr = cur.getBoundingClientRect(); if (x >= cr.left - 20 && x <= cr.right + 20 && y >= cr.top - G * k && y <= cr.top + (HH + G) * k) return st; }   /* 사진이 있는 칸(위아래 틈 · 가로 ±20 포함) = 그대로 */
-      var top = function (i) { return fr.top + lineTop(bs[i], fl) * k; }, bot = function (i) { return bs[i].getBoundingClientRect().bottom; };
-      var z = sideZone(pgE.closest(".oe-pw"), x, m);
-      if (z) {   /* 왼쪽 · 오른쪽 25% = 포인터 아래 블록(틈이면 아래 블록 · 소제목이면 그다음 블록)에 바로 */
-        var bi = -1; for (var i = 0; i < bs.length; i++) if (y < bot(i)) { bi = i; break; }
-        if (bi > -1 && bs[bi].tagName === "H3" && bs[bi + 1]) bi++;
-        var atS = bi > -1 ? bs[bi] : null; return { key: kS(p, z, atS), kind: "S", pi: p, side: z, at: atS };
-      }
-      var lt = lineTarget(pgE, x, y, m); if (lt && lt.row) return { key: kR(lt.row, lt.n), kind: "R", pi: p, row: lt.row, n: lt.n };   /* 다른 글 사이 사진 위 = 그 줄에 나란히 */
-      /* 글 사이: 블록 안으로 24px(낮은 블록은 높이의 35%) 들어가면 사진 자리가 그 블록 너머로. 되돌아 흔들리지 않게 올라가는 선 = min(블록 높이 − 24, 24 + 사진 칸 + 16) */
-      var s = -1, D = (HH + G) * k, th = function (h) { return Math.min(24 * k, h * 0.35); };
-      if (st.kind === "L") s = slotOf({ pv: st.pv, at: st.at, tp: st.pv ? -1 : st.p0 }, bs, p);
-      else if (st.kind === "H" && home.wrap === "line") s = slotOf({ pv: hA, at: null, tp: hA ? -1 : home.pi }, bs, p);
-      if (s < 0) { s = bs.length; for (var j = 0; j < bs.length; j++) { var t1 = top(j), b1 = bot(j); if (y < t1 + (b1 - t1) / 2) { s = j; break; } } }
-      else {
-        var s0 = s; while (s < bs.length) { var t2 = top(s), h2 = bot(s) - t2; if (y >= t2 + th(h2)) s++; else break; }
-        if (s === s0) while (s > 0) { var t3 = top(s - 1), h3 = bot(s - 1) - t3; if (y < t3 + Math.min(h3 - 24 * k, 24 * k + D)) s--; else break; }
-      }
-      var pv = bs[s - 1] || null, ov = lineAt(p, pv).filter(function (q) { return y > pr.top + (q.y + q.h / 2) * k; });   /* 그 자리에 이미 있는 글 사이 사진(줄이 꽉 차 나란히 못 서는 것): 포인터보다 위에 있는 것 아래로 */
-      return { key: kL(p, pv, ov.length), kind: "L", pi: p, p0: p, s: s, pv: pv, at: bs[s] || null, ov: ov };
-    }
-    function put(t) {   /* 자료를 그 자리로 → 사진 자리 · 쪽 넘김 다시 */
-      var cp = pageHas(), keepA = [], seenP = {};
-      /* 다른 사진이 붙어 있는 블록은 그대로 둠 — 끄는 사진이 빠진 만큼 글이 움직인 뒤에 사진 자리(아직 예전 값)로 다시 정하면 엉뚱한 블록에 붙음 */
-      [cp, t.pi, home.pi].forEach(function (pj) { if (pj < 0 || seenP[pj] || !E.doc.pages[pj]) return; seenP[pj] = 1; pgImgs(pj).forEach(function (zz) { if (zz !== m && ANC.get(zz)) keepA.push([zz, ancCopy(ANC.get(zz))]); }); });
-      if (t.kind === "H") {
-        var sr = pgImgs(cp); sr.splice(sr.indexOf(m), 1); m.x = home.x; m.y = home.y; m.wrap = home.wrap; if (home.al) m.al = home.al; else delete m.al; if (home.g != null) m.g = home.g; else delete m.g; if (home.gd != null) m.gd = home.gd; else delete m.gd;
-        var hl = pgImgs(home.pi); hl.splice(Math.min(home.ix, hl.length), 0, m); imgsLayer(cp); if (home.pi !== cp) imgsLayer(home.pi);   /* 사진 순서도 끌기 전 그대로 */
-        if (an0) { ANC.set(m, ancCopy(an0)); ANCF.delete(m); }   /* 끌기 전에 붙어 있던 블록 그대로 — 그 블록이 지금 어디 있든 따라가 제자리로 */
-      } else {
-        /* 먼저 끄는 사진을 뺀 모습으로 다른 사진을 붙은 블록 자리에 맞춤 — 그 뒤에 놓을 자리를 재야 겹침 · 붙을 블록이 맞음 */
-        var srA = pgImgs(cp), ixA = srA.indexOf(m), seenQ = {}; srA.splice(ixA, 1);
-        [cp, t.pi].forEach(function (pj) { if (seenQ[pj] || !E.doc.pages[pj] || !pgImgs(pj).length) return; seenQ[pj] = 1; w.OBP.wrap(pageOf(pj), E.doc.pages[pj]); ancPass(pj); });
-        srA.splice(ixA, 0, m);
-        m.w0 = "side"; m.x0 = m.x; m.y0 = m.y;   /* 미리 보기에서는 원래 줄의 빈자리를 메우지 않음(놓을 때 한 번) */
-        var tt = t.kind === "S" ? { pi: t.pi, side: t.side, at: t.at } : t.kind === "R" ? { pi: t.pi, row: t.row, n: t.n } : { pi: t.pi, pv: t.pv, at: t.at, ov: t.ov || [], live: true };
-        if (t.kind === "S") sidePut(cp, m, tt); else linePut(cp, m, tt);
-        imgsLayer(cp); if (tt.pi !== cp) imgsLayer(tt.pi);
-      }
-      keepA.forEach(function (q) { ANC.set(q[0], q[1]); });
-      var sg = function () { return flows().map(function (f) { return f.children.length; }).join(); }, s1 = sg(), s2;
-      E.pvDrag = true; try { for (var n8 = 0; n8 < 3; n8++) { E.ancLive = true; reflow(); s2 = sg(); if (s2 === s1) break; s1 = s2; } } finally { E.pvDrag = false; }
-      st = t; st.pi = pageHas();
-    }
-    function apply(t, quiet, x, y) {
-      var t0 = performance.now(), cp = pageHas(), first = [];
-      if (!quiet && mvOk()) {   /* 처음: 지금 보이는 자리(움직이는 중이면 그 중간 자리) */
-        var seen = {}; [cp - 1, cp, cp + 1, t.pi - 1, t.pi, t.pi + 1].forEach(function (pj) {
-          if (pj < 0 || seen[pj] || !flows()[pj]) return; seen[pj] = 1; var pgE = pageOf(pj);
-          ancBlocks(flows()[pj]).forEach(function (el) { first.push({ el: el, r: el.getBoundingClientRect() }); });
-          Array.prototype.forEach.call(pgE.querySelectorAll(":scope > .ob-img, :scope > .ob-cap, :scope > .oe-hole"), function (el) { var q = el.dataset.img || el.dataset.cap || el.dataset.hole; if (q === id) return; first.push({ q: (el.classList.contains("ob-img") ? ".ob-img[data-img" : el.classList.contains("ob-cap") ? ".ob-cap[data-cap" : ".oe-hole[data-hole") + '="' + q + '"]', r: el.getBoundingClientRect(), a: el.__fd }); });
-        });
-      }
-      if (rest) rest.keys[t.key] = 1;
-      put(t);
-      /* 글이 비켜난 뒤의 자리로 한 번 더 봄 — 같은 포인터 자리에서 놓을 곳이 또 달라지면(글이 다음 쪽으로 넘어간 때) 지금 바로 맞춤. 포인터가 다시 움직일 때 글이 한 번 더 움직이지 않게 */
-      if (x != null) for (var n9 = 0; n9 < 2; n9++) { var t9 = norm(target(x, y)); if (t9.key === st.key) break; if (rest && rest.keys[t9.key]) { rest.r = 24; break; } if (rest) rest.keys[t9.key] = 1; put(t9); }
-      mark();
-      first.forEach(function (f) {   /* 마지막: 새 자리 — 보이는 것은 처음 자리에서 0.1초 */
-        var el = f.el || d.querySelector("#oePgs .ob-page > " + f.q); if (!el || !el.isConnected) return;
-        var a = el.__fd || f.a; if (a) { try { a.cancel(); } catch (er) {} el.__fd = null; }
-        var r = el.getBoundingClientRect(), dx = (f.r.left - r.left) / k, dy = (f.r.top - r.top) / k; if (Math.abs(dx) + Math.abs(dy) < 0.5 || Math.abs(dy) > 1200) return;
-        el.__fd = el.animate([{ transform: "translate(" + dx.toFixed(2) + "px," + dy.toFixed(2) + "px)" }, { transform: "none" }], { duration: 100, easing: "cubic-bezier(.2,.8,.2,1)" });
+    function dress() { L.forEach(function (q) { els(q).forEach(function (n) { if (n) n.classList.add("oe-fdrag"); }); }); }
+    function undress() { Array.prototype.forEach.call(d.querySelectorAll("#oePgs .oe-fdrag"), function (n) { n.classList.remove("oe-fdrag"); n.style.transform = ""; }); }
+    function setXY(x, y) { R.x = x; R.y = y; off.forEach(function (q) { q.m.x = fR(x + q.dx); q.m.y = fR(y + q.dy); }); }
+    /* 진짜 사진이 포인터를 1:1로 따라옴 — 그려 둔 자리(left · top)에서 transform으로 */
+    function posEl() {
+      L.forEach(function (q) {
+        var n = els(q), el = n[0], c = n[1];
+        if (el) el.style.transform = "translate(" + fR(q.x - (parseFloat(el.style.left) || 0)) + "px," + fR(q.y - (parseFloat(el.style.top) || 0)) + "px)";
+        if (c) c.style.transform = "translate(" + fR(q.x - (parseFloat(c.style.left) || 0)) + "px," + fR(q.y + q.h + 10 - (parseFloat(c.style.top) || 0)) + "px)";
       });
-      var sp = d.getElementById("oeSpot"); if (sp && !quiet && mvOk() && sp.animate) sp.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 80, easing: "linear" });
-      cost = performance.now() - t0; lastT = performance.now(); E.pvN = (E.pvN || 0) + 1; E.pvMax = Math.max(E.pvMax || 0, cost);
+    }
+    function moveTo(p) {   /* 다른 쪽 위에 오면 그 쪽 글 칸 안으로 */
+      var src = pgImgs(cur), dst = pgImgs(p); L.forEach(function (q) { var at = src.indexOf(q); if (at > -1) src.splice(at, 1); dst.push(q); });
+      var old = cur; cur = p; if (many) E.ms = { pi: p, ids: L.map(function (q) { return q.id; }) }; else E.selPi = p;
+      imgsLayer(old); imgsLayer(p); dress(); need = true; hop = true; span = [Math.min(old, p, span ? span[0] : 1e9), Math.max(old, p, span ? span[1] : -1)];   /* 쪽을 옮긴 프레임은 꼭 글을 다시 흘림(떠난 쪽 ~ 온 쪽) */
+    }
+    function flow(force) {   /* 글을 다시 흘림 → 다른 사진은 붙은 글을 따라감 → 쪽 넘김. 두 번 이어서 16ms를 넘는 문서는 0.08초에 한 번(쪽이 넘어가는 한 번은 그냥 그림). 흘렸으면 true */
+      if (!need) return true; var now = performance.now();
+      if (!force && !hop && cost > 16 && cost0 > 16 && now - lastT < 80) { E.pvSkip = (E.pvSkip | 0) + 1; clearTimeout(lateT); lateT = setTimeout(function () { if (dg) { dg.dirty = false; paint(dg.x, dg.y, true); } }, 80 - (now - lastT)); return false; }
+      need = false; hop = false; clearTimeout(lateT);
+      w.OBP.wrap(pageOf(cur), E.doc.pages[cur]);
+      fSettle(span ? Math.min(span[0], cur) : cur, span ? Math.max(span[1], cur) : cur); span = null;
+      var at = fPageOf(L[0]); if (at > -1 && at !== cur) { cur = at; if (many) E.ms.pi = at; else E.selPi = at; }
+      dress(); posEl();
+      cost0 = cost; cost = performance.now() - now; lastT = performance.now(); E.pvN = (E.pvN || 0) + 1; E.pvMax = Math.max(E.pvMax || 0, cost);
+      return true;
+    }
+    var good = null;   /* 마지막으로 규칙에 맞았던 자리 */
+    function paint(x, y, force) {
+      if (!dg) return;
+      var hit = d.elementFromPoint(x, y); hitT = thAt(hit); thMark(hitT, R.wrap === "line" ? "끝으로" : "아래로");
+      if (hitT > -1) { drawGuides(pageOf(cur), null); return; }   /* 쪽 목록 위: 사진은 마지막 자리 그대로 */
+      var p = pageAt(y); if (p > -1 && p !== cur && E.doc.pages[p]) { moveTo(p); good = null; }
+      var B = fCol(cur), pgE = pageOf(cur); if (!B || !pgE) return;
+      var pr = pgE.getBoundingClientRect(), nx = (x - pr.left) / k - gx, ny = (y - pr.top) / k - gy;
+      var O = fOthers(cur, L), c = fClamp(B, R, nx, ny), sn = alt ? { x: c[0], y: c[1], gx: null, gy: null } : fSnap(cur, B, O, R, c[0], c[1]), c2 = fClamp(B, R, sn.x, sn.y);
+      var put = function (q) { var rx = fR(q[0]), ry = fR(q[1]); if (rx !== R.x || ry !== R.y) { setXY(rx, ry); need = true; posEl(); } };
+      /* ① 가고 싶은 자리에 둔 채 글을 흘려 봄 — 아래 사진은 붙은 글을 따라 비켜남. ② 그래도 다른 사진과 16보다 가까우면 끄는 사진이 가장 가까운 빈자리로(없으면 마지막 자리) */
+      put(c2);
+      if (flow(force)) {
+        for (var n7 = 0; n7 < 2; n7++) {
+          B = fCol(cur); O = fOthers(cur, L); if (!fHit(O, R, R.x, R.y, FG)) break;
+          var r = fResolve(B, O, R, R.x, R.y) || (good && good.pi === cur ? [good.x, good.y] : null); if (!r) break;
+          put(r); flow(true);
+        }
+        if (fHit(fOthers(cur, L), R, R.x, R.y, FG) && good && good.pi === cur) { put([good.x, good.y]); flow(true); }
+      } else {   /* 글을 못 흘린 프레임(느린 문서): 지금 사진 자리 기준으로만 비켜남 */
+        var r2 = fResolve(B, O, R, R.x, R.y) || (good && good.pi === cur ? [good.x, good.y] : null); if (r2) put(r2);
+      }
+      if (!fHit(fOthers(cur, L), R, R.x, R.y, FG)) good = { pi: cur, x: R.x, y: R.y };
+      pgE = pageOf(cur); B = fCol(cur);
+      Array.prototype.forEach.call(d.querySelectorAll("#oePgs .oe-gd"), function (n) { if (!pgE || !pgE.contains(n)) n.remove(); });   /* 다른 쪽에 남은 점선 */
+      drawGuides(pgE, !alt && B ? [sn.gx != null && Math.abs(R.x - fR(sn.x)) < 0.06 ? { v: true, at: sn.gx, a0: B.t, a1: B.b } : null, sn.gy != null && Math.abs(R.y - fR(sn.y)) < 0.06 ? { v: false, at: sn.gy, a0: B.l, a1: B.r } : null].filter(Boolean) : null);
     }
     function lift() {
       clearTimeout(cmT); commit(); snap0 = snap(); tch0 = {}; TCH.forEach(function (q) { if (q in E.doc) tch0[q] = E.doc[q]; }); E.pvOn = true;
-      var bb = imgBox(); Array.prototype.forEach.call(bb.querySelectorAll(".oe-ih"), function (h) { h.remove(); }); bb.classList.remove("oe-on"); var it = d.getElementById("oeIT"); if (it) it.hidden = true;   /* 고름 손잡이는 끄는 동안 숨김 */
-      ghost = ghostMake([bb.querySelector("img") || bb], m.w, k, "im"); ghost.firstChild.style.height = m.h + "px"; ghostAt(ghost, x0 - gx, y0 - gy); mark();
-      dg = dragBegin(function (x, y) {
-        ghostAt(ghost, x - gx, y - gy);
-        var hit = d.elementFromPoint(x, y); hitT = thAt(hit); thMark(hitT, home.wrap === "line" ? "끝으로" : "아래로"); if (hitT > -1) return;
-        var t = norm(target(x, y));
-        if (t.key === st.key) { pend = null; return; }
-        /* 같은 자리(3px 안 · 화면도 안 움직임)에서 이미 가 본 곳으로는 다시 안 감 — 사진을 붙이면 그 글이 다른 쪽으로 넘어가 포인터 아래 글이 바뀌고, 그래서 또 옮기면 되돌아오는 일(왔다 갔다)을 막음.
-           그렇게 맴도는 자리였으면 24px 움직일 때까지 그대로 */
-        var sy9 = w.scrollY;
-        if (!rest || Math.abs(x - rest.x) >= rest.r || Math.abs(y - rest.y) >= rest.r || Math.abs(sy9 - rest.sy) >= rest.r) { rest = { x: x, y: y, sy: sy9, r: 3, keys: {} }; rest.keys[st.key] = 1; }
-        else if (rest.keys[t.key]) { pend = null; return; }
-        var now = performance.now(); if (cost > 16 && now - lastT < 80) { pend = t; clearTimeout(pendT); pendT = setTimeout(function () { if (dg) dg.dirty = true; }, 82 - (now - lastT)); return; }   /* 한 번 다시 재는 데 16ms를 넘는 긴 문서는 0.08초에 한 번 */
-        pend = null; apply(t, false, x, y);
-      }, x0, y0);
+      E.dragL = L; L.forEach(function (q) { ANC.delete(q); }); E.measHold = true; phMark(null); var pg5 = d.getElementById("oePgs"); if (pg5) pg5.classList.add("oe-meas");   /* 끄는 동안은 글에 안 붙음(포인터를 따라감) — 놓을 때 붙을 블록을 다시 정함 */
+      dress(); d.body.classList.add("oe-grabbing");
+      var it = d.getElementById("oeIT"); if (it) it.hidden = true; capPh(null, null); mtHide();
+      if (many) { Array.prototype.forEach.call(d.querySelectorAll("#oePgs .oe-msbox"), function (n) { n.remove(); }); var tb = d.getElementById("oeAlT"); if (tb) tb.style.opacity = "0"; }
+      dg = dragBegin(paint, x0, y0);
     }
     function keyEsc(ev) { if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); cancel = true; up(); } }
     function mvp(ev) {
-      if (!moved && Math.abs(ev.clientX - x0) < 4 && Math.abs(ev.clientY - y0) < 4) return; if (!moved) lift(); moved = true; ev.preventDefault();
-      dg.x = ev.clientX; dg.y = ev.clientY; dg.dirty = true;
+      if (!moved && Math.abs(ev.clientX - x0) < 4 && Math.abs(ev.clientY - y0) < 4) return;
+      if (!moved) lift(); moved = true; ev.preventDefault(); alt = !!ev.altKey;
+      if (dg) { dg.x = ev.clientX; dg.y = ev.clientY; dg.dirty = true; }
     }
-    function fly(nb, ms) {   /* 끌던 사진이 포인터 자리 → 놓인 자리로 */
-      if (!ghost) return; var g = ghost; ghost = null; if (!nb || !mvOk() || !g.animate) { g.remove(); return; }
-      var r = nb.getBoundingClientRect(); nb.style.opacity = "0";
-      var a = g.animate([{ transform: g.style.transform }, { transform: "translate3d(" + r.left.toFixed(1) + "px," + r.top.toFixed(1) + "px,0) scale(" + k.toFixed(4) + ")" }], { duration: ms, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
-      var end = function () { g.remove(); if (nb.isConnected) nb.style.opacity = ""; }; a.onfinish = end; a.oncancel = end;
+    function back() {   /* 처음 자리로(자료 · 붙은 블록 · 사진 순서) */
+      var src = pgImgs(cur); L.forEach(function (q) { var at = src.indexOf(q); if (at > -1) src.splice(at, 1); });
+      var hl = pgImgs(pi);
+      home.slice().sort(function (a, b) { return a.ix - b.ix; }).forEach(function (h) {
+        var q = h.m; q.x = h.x; q.y = h.y; if (h.al) q.al = h.al; else delete q.al; if (h.g != null) q.g = h.g; else delete q.g; if (h.gd != null) q.gd = h.gd; else delete q.gd;
+        hl.splice(Math.min(h.ix, hl.length), 0, q);
+      });
+      var old = cur; cur = pi; E.dragL = null; imgsLayer(old); if (old !== pi) imgsLayer(pi);
+      home.forEach(function (h) { if (h.an) { ANC.set(h.m, ancCopy(h.an)); ANCY.set(h.m, h.m.y); ANCF.delete(h.m); } });
+      fSettle();
+      if (snap() !== snap0) { restore(snap0, true); var sl9 = w.getSelection(); if (sl9) sl9.removeAllRanges(); if (d.activeElement && d.activeElement.blur) d.activeElement.blur(); if (wasDirty) dirty(); else saveSync(); E.pvBack = (E.pvBack | 0) + 1; }
+      else if (wasDirty) dirty();
+      if (tch0) TCH.forEach(function (q) { if (q in tch0) E.doc[q] = tch0[q]; else delete E.doc[q]; });
+      if (many) { E.ms = { pi: pi, ids: L.map(function (q) { return q.id; }) }; imgPaint(); msPaint(); } else { E.selId = id; E.selPi = pi; imgPaint(); }
     }
     function up() {
       w.removeEventListener("pointermove", mvp, true); w.removeEventListener("pointerup", up, true); w.removeEventListener("pointercancel", up, true); d.removeEventListener("keydown", keyEsc, true);
-      if (!moved) { imgPaint(); return; }
-      clearTimeout(pendT); if (dg && !cancel && hitT < 0) dg.paint(dg.x, dg.y); if (pend && !cancel && hitT < 0) { apply(pend, false, dg.x, dg.y); pend = null; }
-      dragEnd(); dg = null; E.pvOn = false;
-      if (hitT > -1 && !cancel) {   /* 쪽 목록 작은 그림에 놓음 = 지금 규칙 그대로(글 사이 = 그 쪽 끝 · 글 옆 = 그 쪽 아래) */
-        if (st.kind !== "H") apply(HOME(), true); spotHide(); if (ghost) { ghost.remove(); ghost = null; }
-        if (home.wrap === "line") { var fe = flows()[hitT]; m.x0 = home.x; m.y0 = home.y; m.w0 = "line"; lineDrop(home.pi, m, { pi: hitT, at: null, pv: blocksIn(fe).slice(-1)[0], ov: pgImgs(hitT).filter(function (z) { return z !== m && !z.hole && z.wrap === "line"; }) }); }
-        else if (hitT !== home.pi) { var src = pgImgs(home.pi); src.splice(src.indexOf(m), 1); m.y = Math.round(Math.max(0, Math.min(PH - m.h, PH - MG - m.h - w.OBP.capH(m)))); pgImgs(hitT).push(m); E.selId = id; E.selPi = hitT; imgsLayer(home.pi); imgsChanged(hitT, true); }
-        else { imgsLayer(home.pi); imgPaint(); return; }
-        var nb0 = imgBox(); if (nb0) { if (E.selPi !== E.cur) ctSet(E.selPi, "click"); nb0.scrollIntoView({ block: "nearest", behavior: A.H.reduce ? "auto" : "smooth" }); }
-        toastUndo("사진을 옮겼어요", function () { if (E) undo(); }); return;
+      if (!moved) { if (many) msSet(pi, [id]); else imgPaint(); return; }   /* 묶음에서 그냥 누르기 = 그 사진 하나만 */
+      clearTimeout(lateT); if (dg && !cancel) paint(dg.x, dg.y, true);
+      E.measHold = false; var pg5 = d.getElementById("oePgs"); if (pg5) pg5.classList.remove("oe-meas");
+      var dropT = cancel ? -1 : hitT; dragEnd(); dg = null; E.pvOn = false; thMark(-1); Array.prototype.forEach.call(d.querySelectorAll("#oePgs .oe-gd"), function (n) { n.remove(); }); d.body.classList.remove("oe-grabbing");
+      undress(); var tb = d.getElementById("oeAlT"); if (tb) tb.style.opacity = "";
+      if (cancel) { back(); return; }
+      if (dropT > -1 && E.doc.pages[dropT]) {   /* 쪽 목록 작은 그림에 놓음 = 그 쪽 글 끝 아래 */
+        if (dropT !== cur) moveTo(dropT);
+        var B = fCol(cur), bs = ancBlocks(flows()[cur]), lb = bs[bs.length - 1], ft = ancTop(flows()[cur]), ty = lb ? ft + lb.offsetTop + lb.offsetHeight + FG : B.t;
+        var r = fResolve(B, fOthers(cur, L), R, R.x, ty) || fClamp(B, R, R.x, ty); setXY(Math.round(r[0]), Math.round(r[1])); undress();
       }
-      if (cancel && st.kind !== "H") apply(HOME());   /* Esc = 글과 사진이 처음 자리로 0.1초 */
-      var did = st.kind !== "H"; spotHide();
-      if (did) {
-        if (home.wrap === "line" && mates.length) { var ch = false; pgImgs(home.pi).forEach(function (z) { if (z !== m && !z.hole && z.wrap === "line" && Math.abs(z.y - home.y) <= 40 && z.x > home.x) { z.x = Math.max(MG, Math.round(z.x - m.w - 14)); ch = true; } }); if (ch && home.pi !== st.pi) imgsLayer(home.pi); }   /* 원래 줄의 빈자리는 옆 사진이 메움 */
-        m.g = 2; delete m.gd; E.selId = id; E.selPi = st.pi; imgsChanged(st.pi, true);
-        if (E.selPi !== E.cur) ctSet(E.selPi, "click");
-      } else {   /* 제자리 = 아무것도 안 바뀜(고친 것 표시 · 되돌리기 기록 없음) */
-        if (snap() !== snap0) { restore(snap0, true); var sl9 = w.getSelection(); if (sl9) sl9.removeAllRanges(); if (d.activeElement && d.activeElement.blur) d.activeElement.blur(); if (wasDirty) dirty(); else saveSync(); E.pvBack = (E.pvBack | 0) + 1; }
-        else { imgsLayer(home.pi); if (wasDirty) dirty(); }
-        if (tch0) TCH.forEach(function (q) { if (q in tch0) E.doc[q] = tch0[q]; else delete E.doc[q]; });   /* 미리 보기에서 쪽이 나뉘며 찍힌 '마지막 수정'도 끌기 전으로 */
-        E.selId = id; E.selPi = home.pi; imgPaint();
-      }
-      fly(imgBox(), did ? 120 : 100);
-      if (did) toastUndo("사진을 옮겼어요", function () { if (E) undo(); });
+      if (Math.round(R.x) !== R.x || Math.round(R.y) !== R.y) setXY(Math.round(R.x), Math.round(R.y));   /* 자료는 1px 단위(끄는 동안만 0.1 단위로 포인터를 따라감) */
+      E.dragL = null;
+      if (cur === pi && R.x === bb0.x && R.y === bb0.y) { back(); return; }   /* 제자리 = 아무것도 안 바뀜 */
+      L.forEach(function (q) { if (q.wrap !== "over") { q.g = 2; delete q.gd; delete q.al; } });
+      if (many) { E.ms = { pi: cur, ids: L.map(function (q) { return q.id; }) }; E.selId = null; imgsChanged(cur, true); msPaint(); if (cur !== E.cur) ctSet(cur, "click"); toastUndo("사진 " + L.length + "개를 옮겼어요", function () { if (E) undo(); }); return; }
+      E.selId = id; E.selPi = cur; imgsChanged(cur, true);
+      var nb = imgBox(); if (nb && E.selPi !== E.cur) ctSet(E.selPi, "click"); if (nb && dropT > -1) nb.scrollIntoView({ block: "nearest", behavior: A.H.reduce ? "auto" : "smooth" });
+      toastUndo("사진을 옮겼어요", function () { if (E) undo(); });
     }
-    w.addEventListener("pointermove", mvp, true); w.addEventListener("pointerup", up, true); w.addEventListener("pointercancel", up, true); d.addEventListener("keydown", keyEsc, true);
+    d.addEventListener("keydown", keyEsc, true);
+    w.addEventListener("pointermove", mvp, true); w.addEventListener("pointerup", up, true); w.addEventListener("pointercancel", up, true);
   }
   function imgDown(e) {
     if (E && !(E.ro && !E.ro.free) && e.button === 0 && e.target && e.target.closest) {   /* #473 · #502 */
@@ -2297,7 +2247,7 @@
         var sl0 = w.getSelection(); if (sl0) sl0.removeAllRanges(); if (d.activeElement && d.activeElement.blur) d.activeElement.blur();
         msSet(pi0, cur0); return;
       }
-      if (bx0 && E.ms && !e.target.closest(".oe-ih")) { var pw1 = bx0.closest(".oe-pw"), pi1 = +pw1.dataset.i; if (E.ms.pi === pi1 && E.ms.ids.indexOf(bx0.dataset.img) > -1) { var m1 = imgOf(pi1, bx0.dataset.img); if (m1 && m1.wrap === "over" && msOver().length >= 2) { e.preventDefault(); e.stopPropagation(); var sl1 = w.getSelection(); if (sl1) sl1.removeAllRanges(); if (d.activeElement && d.activeElement.blur) d.activeElement.blur(); msDrag(e, pi1, bx0.dataset.img); return; } } msClear(); }
+      if (bx0 && E.ms && !e.target.closest(".oe-ih")) { var pw1 = bx0.closest(".oe-pw"), pi1 = +pw1.dataset.i; if (E.ms.pi === pi1 && E.ms.ids.indexOf(bx0.dataset.img) > -1) { var m1 = imgOf(pi1, bx0.dataset.img); if (m1 && msList().length >= 2) { e.preventDefault(); e.stopPropagation(); var sl1 = w.getSelection(); if (sl1) sl1.removeAllRanges(); if (d.activeElement && d.activeElement.blur) d.activeElement.blur(); msDrag(e, pi1, bx0.dataset.img); return; } } msClear(); }
       if (!bx0 && msCanStart(e)) { if (E.selId && !e.ctrlKey && !e.metaKey) imgSel(null); if (E.ms && !e.ctrlKey && !e.metaKey) msClear(); if (e.altKey) e.preventDefault(); else emptyDown(e); msMarquee(e); return; }   /* 그냥 누르면 원래대로(빈 곳 = 새 줄 등) · 끌면 고르기 */
       if (!bx0 && E.ms && !e.target.closest("#oeAlT,#oeMsC,#oeRp")) msClear();
     }
@@ -2314,7 +2264,8 @@
     if (e.pointerType === "touch" && !e.target.closest(".oe-ih")) return;   /* 손가락은 길게 누른 뒤 끌기(#475 ④) — 그냥 밀면 화면 스크롤 */
     var hd = e.target.closest(".oe-ih"), pg = pageOf(pi), k = E.k || 1, x0 = e.clientX, y0 = e.clientY, o = { x: m.x, y: m.y, w: m.w, h: m.h }, moved = false, G = guidesFor(pi, m), r = o.w / o.h, lastEv = null, ghost = null, cancel = false;
     var pr0 = pg.getBoundingClientRect(), gx0 = (x0 - pr0.left) / k - o.x, gy0 = (y0 - pr0.top) / k - o.y, sy0 = w.scrollY, dg = null, fly = null, tgt = null, isLine = m.wrap === "line", flowDrag = m.wrap !== "over", sdT = null, w0 = m.wrap, hitT = -1, hitP = null;   /* #579 글 사이 · 글 옆 사진은 같은 규칙으로 끌어 놓음(자유 배치만 마음대로) */
-    if (flowDrag && !hd && !E.ms) return imgFlowDrag(e, pi, id, m);   /* #584 끄는 동안 글이 미리 비켜남 */
+    if (flowDrag && !hd) return imgFlowDrag(e, pi, id, m);   /* #585 놓은 자리에 그대로 · 끄는 동안 글이 비켜남 */
+    var FB = flowDrag ? fCol(pi) : null, FL = flowDrag ? fOthers(pi, m) : null, okS = { x: o.x, y: o.y, w: o.w, h: o.h };   /* #585 C 크기 키우기 = 다른 사진 16 앞 · 글 칸 끝에서 멈춤 */
     var b = imgBox(); if (b) b.classList.add("oe-drag");
     function lift() {   /* #475 ④ 끌기 시작 = 1.04배 들림 · 그림자 · 손 · 원래 자리는 점선 빈칸 */
       if (hd || ghost) return; var bb = imgBox(); if (!bb) return;
@@ -2328,13 +2279,6 @@
         if (away) { if (!fly) { fly = ghostMake([b2.querySelector("img") || b2], o.w, k, "im"); fly.firstChild.style.height = o.h + "px"; } fly.hidden = false; ghostAt(fly, x - gx0 * k, y - gy0 * k); } else if (fly) fly.hidden = true;
         if (b2) b2.classList.toggle("oe-away", !!away);
         if (!away) { lastEv = { clientX: x, clientY: y, altKey: dg0.alt }; draw(lastEv); }
-        sdT = null;
-        if (flowDrag && hitT < 0) {
-          sdT = sideTarget(hitP ? hit : pg, x, y, m);   /* #579 A 왼쪽 · 오른쪽 25% = 글 옆(놓일 자리 상자) */
-          if (sdT) { spotShow(sdT); blHide(); rowShift(null, m); }
-          else { spotHide(); tgt = lineTarget(hitP ? hit : pg, x, y, m); if (tgt && tgt.row) blShow(tgt.vx, tgt.vy, tgt.vh, true); else if (tgt) blShow(tgt.hx, tgt.hy, tgt.hw); else blHide(); rowShift(tgt, m); }
-        }
-        else { spotHide(); blHide(); if (flowDrag) rowShift(null, m); }
       }, x0, y0);
       dg0.g = dg;
     }
@@ -2359,6 +2303,16 @@
         m.w = Math.round(wd); m.h = Math.round(ht);
         m.x = Math.round(/w/.test(c) ? o.x + o.w - m.w : o.x); m.y = Math.round(/n/.test(c) ? o.y + o.h - m.h : o.y);
         m.x = Math.max(0, Math.min(w.OBP.PW - m.w, m.x)); m.y = Math.max(0, Math.min(PH - m.h, m.y));
+        if (FB) {   /* 글 사이 · 글 옆: 글 칸 밖으로 못 커짐 · 다른 사진과 16 */
+          var bad = function () { return m.x < FB.l - 0.5 || m.x + m.w > FB.r + 0.5 || m.y < FB.t - 0.5 || m.y + fHH(m) > FB.b + 0.5 || !!fHit(FL, m, m.x, m.y, FG); };
+          if (bad()) {
+            var want = { x: m.x, y: m.y, w: m.w, h: m.h }, lo = 0, hi = 1, put = function (t) { m.w = Math.round(okS.w + (want.w - okS.w) * t); m.h = Math.round(okS.h + (want.h - okS.h) * t); m.x = Math.round(/w/.test(c) ? o.x + o.w - m.w : o.x); m.y = Math.round(/n/.test(c) ? o.y + o.h - m.h : o.y); };
+            for (var n6 = 0; n6 < 7; n6++) { var md = (lo + hi) / 2; put(md); if (bad()) hi = md; else lo = md; }
+            put(lo); if (bad()) { m.x = okS.x; m.y = okS.y; m.w = okS.w; m.h = okS.h; }
+            gx = null;
+          }
+          okS = { x: m.x, y: m.y, w: m.w, h: m.h };
+        }
       }
       var bb = imgBox(); if (bb) { bb.style.left = m.x + "px"; bb.style.top = m.y + "px"; bb.style.width = m.w + "px"; bb.style.height = m.h + "px"; }
       var cpe = pg.querySelector('.ob-cap[data-cap="' + id + '"]'); if (cpe) { cpe.style.left = m.x + "px"; cpe.style.top = (m.y + m.h + 10) + "px"; cpe.style.width = m.w + "px"; }   /* #462 제목도 같이 */
@@ -2368,30 +2322,24 @@
     function up() {
       w.removeEventListener("pointermove", mv, true); w.removeEventListener("pointerup", up, true); w.removeEventListener("pointercancel", up, true); d.removeEventListener("keydown", keyEsc, true);
       if (dg && lastEv && !cancel) dg.paint(dg.x, dg.y);
-      drawGuides(pg, null); var bb = imgBox(), rNow = fly && !fly.hidden ? null : bb && bb.getBoundingClientRect(); if (dg) dragEnd(); rowShiftEnd(); spotHide();
+      drawGuides(pg, null); var bb = imgBox(), rNow = fly && !fly.hidden ? null : bb && bb.getBoundingClientRect(); if (dg) dragEnd();
       if (bb) bb.classList.remove("oe-drag", "oe-lift", "oe-away"); d.body.classList.remove("oe-grabbing"); if (ghost) { ghost.remove(); ghost = null; }
       if (!moved) { imgPaint(); return; }
       if (cancel) { if (fly) fly.remove(); imgsChanged(pi, true); return; }
       /* #475 ④ 다른 쪽 위에 놓으면 그 쪽으로 · 왼쪽 쪽 목록 썸네일에 놓으면 그 쪽 끝으로 */
-      var sideDone = false;
-      if (!hd && flowDrag && sdT && hitT < 0) { m.x0 = o.x; m.y0 = o.y; m.w0 = w0; sideDrop(pi, m, sdT); sideDone = true; }   /* #579 A ④ */
-      else if (!hd && flowDrag && !isLine && hitT < 0 && !tgt) { m.x = o.x; m.y = o.y; imgsChanged(pi, true); }   /* 글 옆 사진을 쪽 밖에 놓음 = 제자리(가로 자리를 마음대로 두는 것은 자유 배치만) */
-      else if (!hd && (isLine && (tgt || hitT > -1) || flowDrag && tgt && hitT < 0)) {
-        var fe = hitT > -1 ? flows()[hitT] : null;
-        m.x0 = o.x; m.y0 = o.y; m.w0 = w0; lineDrop(pi, m, hitT > -1 ? { pi: hitT, at: null, pv: blocksIn(fe).slice(-1)[0], ov: pgImgs(hitT).filter(function (z) { return z !== m && !z.hole && z.wrap === "line"; }) } : tgt);
-      } else {
+      {
         var to = pi, tx = m.x, ty = m.y;
         if (!hd && hitT > -1) { to = hitT; ty = PH - MG - m.h - w.OBP.capH(m); if (flowDrag) tx = o.x; }   /* #579 글 옆 사진은 가로 자리(끝에 붙은 자리) 그대로 */
         else if (!hd && hitP && +hitP.dataset.i !== pi && dg) { to = +hitP.dataset.i; var pr = hitP.querySelector(".ob-page").getBoundingClientRect(); tx = (dg.x - pr.left) / k - gx0; ty = (dg.y - pr.top) / k - gy0; }
         if (to !== pi && to > -1 && E.doc.pages[to]) {
           var src = pgImgs(pi); src.splice(src.indexOf(m), 1); m.x = Math.round(Math.max(0, Math.min(w.OBP.PW - m.w, tx))); m.y = Math.round(Math.max(0, Math.min(PH - m.h, ty)));
           pgImgs(to).push(m); E.selPi = to; imgsLayer(pi); imgsChanged(to, true);
-        } else { if (hd) alFix(pi, m); imgsChanged(pi, true); }
+        } else { if (hd) { alFix(pi, m); fTouch(m); } imgsChanged(pi, true); }
       }
       if (!hd) {   /* 놓으면 새 자리로 0.24초 */
         var nb = imgBox(); if (nb && E.selPi !== E.cur) ctSet(E.selPi, "click");
         if (nb && fly && !fly.hidden) { nb.style.opacity = "0"; var fb = fly; fly = null; ghostFly(fb, nb.getBoundingClientRect(), k, function () { nb.style.opacity = ""; }); if (hitT > -1) nb.scrollIntoView({ block: "nearest", behavior: A.H.reduce ? "auto" : "smooth" }); }
-        else if (nb && rNow) { var r1 = nb.getBoundingClientRect(), ddx = (rNow.left - r1.left) / k, ddy = (rNow.top - r1.top) / k; if (Math.abs(ddx) + Math.abs(ddy) > 1) mvEl(nb, [{ transform: "translate(" + ddx + "px," + ddy + "px)" }, { transform: "none" }], sideDone ? 200 : 240); }
+        else if (nb && rNow) { var r1 = nb.getBoundingClientRect(), ddx = (rNow.left - r1.left) / k, ddy = (rNow.top - r1.top) / k; if (Math.abs(ddx) + Math.abs(ddy) > 1) mvEl(nb, [{ transform: "translate(" + ddx + "px," + ddy + "px)" }, { transform: "none" }], 240); }
         if (fly) fly.remove();
       }
       if (!hd) toastUndo("사진을 옮겼어요", function () { if (E) undo(); });
@@ -2553,7 +2501,6 @@
   var MS_EZ = "cubic-bezier(.16,1,.3,1)";
   function msIds() { return E && E.ms ? E.ms.ids : []; }
   function msList() { if (!E || !E.ms) return []; var pi = E.ms.pi; return E.ms.ids.map(function (id) { return imgOf(pi, id); }).filter(Boolean); }
-  function msOver() { return msList().filter(function (m) { return m.wrap === "over"; }); }
   function msSet(pi, ids, quiet) {
     ids = (ids || []).filter(function (id, i, a) { return a.indexOf(id) === i && imgOf(pi, id); });
     if (ids.length >= 2) { E.ms = { pi: pi, ids: ids }; E.selId = null; E.selPi = null; imgPaint(); msPaint(); return; }
@@ -2585,15 +2532,14 @@
   };
   var AL_T = { l: "왼쪽 맞춤", hc: "가로 가운데 맞춤", r: "오른쪽 맞춤", t: "위 맞춤", vc: "세로 가운데 맞춤", b: "아래 맞춤", dh: "가로 간격 같게", dv: "세로 간격 같게" };
   function msGap() { var v = E && E.msGap; return v === "" || v == null ? null : Math.max(0, Math.round(+v || 0)); }
-  function distOk() { var n = msOver().length; return n >= 3 || (n >= 2 && msGap() != null) || (n >= 2 && E.msRef === "page"); }
   function alBtns(cls) {
-    var ok = distOk(), tip = "세 개 이상 고르거나 간격 숫자를 넣어 주세요", MOD0 = MAC ? "⌥⇧" : "Alt+Shift+";
+    var MOD0 = MAC ? "⌥⇧" : "Alt+Shift+";   /* #585 H 2장도 간격 같게(간격 칸이 비면 16) */
     return '<span class="' + cls + '-g">' + ["l", "hc", "r", "t", "vc", "b"].map(function (k) { return '<button type="button" data-al="' + k + '" title="' + AL_T[k] + '" aria-label="' + AL_T[k] + '">' + svg(AL_IC[k], 18, 2) + '</button>'; }).join("") + '</span>' +
-      '<span class="' + cls + '-g">' + ["dh", "dv"].map(function (k) { var t2 = AL_T[k] + " (" + MOD0 + (k === "dh" ? "H" : "V") + ")"; return '<button type="button" data-al="' + k + '"' + (ok ? '' : ' aria-disabled="true" class="off"') + ' title="' + (ok ? t2 : tip) + '" aria-label="' + AL_T[k] + '">' + svg(AL_IC[k], 18, 2) + '</button>'; }).join("") +
+      '<span class="' + cls + '-g">' + ["dh", "dv"].map(function (k) { var t2 = AL_T[k] + " (" + MOD0 + (k === "dh" ? "H" : "V") + ")"; return '<button type="button" data-al="' + k + '" title="' + t2 + '" aria-label="' + AL_T[k] + '">' + svg(AL_IC[k], 18, 2) + '</button>'; }).join("") +
       '<label class="' + cls + '-gap" title="간격(px) — 비우면 자동"><span>간격</span><input type="text" inputmode="numeric" data-algap placeholder="자동" value="' + (msGap() == null ? "" : msGap()) + '" aria-label="간격 px, 비우면 자동"></label></span>';
   }
   function msTools() {
-    var tb = d.getElementById("oeAlT"), ov = msOver();
+    var tb = d.getElementById("oeAlT"), ov = msList();   /* #585 H 글 사이 · 글 옆 사진도 */
     if (ov.length < 2 || (E.ro && !E.ro.free)) { if (tb) tb.remove(); return; }
     if (!tb) { tb = d.createElement("div"); tb.id = "oeAlT"; tb.className = "oe-alt"; tb.setAttribute("role", "toolbar"); tb.setAttribute("aria-label", "배치 도구"); d.body.appendChild(tb); tb.addEventListener("pointerdown", function (e) { e.stopPropagation(); }, true); alWire(tb); mv(tb, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], 200, { ease: MS_EZ }); }
     var foc = d.activeElement && tb.contains(d.activeElement) && d.activeElement.matches("[data-algap]");
@@ -2609,10 +2555,10 @@
   }
   function msCard(L) {
     var rp = d.getElementById("oeRp"); if (!rp) return; var card = d.getElementById("oeMsC"), ic = d.getElementById("oeImgC"); if (ic) ic.remove();
-    var ov = msOver(), ref = E.msRef === "page" ? "page" : "sel";
+    var ref = E.msRef === "page" ? "page" : "sel";
     var html = '<div class="oe-cardh">' + svg(IC.img, 17, 2.3) + '사진 ' + L.length + '개 선택됨</div>' +
-      (ov.length >= 2 ? '<div class="oe-prow"><label>배치</label><div class="oe-seg2"><button type="button" data-alref="sel" aria-pressed="' + (ref === "sel") + '">고른 것끼리</button><button type="button" data-alref="page" aria-pressed="' + (ref === "page") + '">쪽 기준</button></div></div>' +
-        '<div class="oe-msal">' + alBtns("oe-msa") + '</div>' : '<p class="oe-msn">자유 배치 사진이 2개 이상이면 정렬 · 간격 같게를 쓸 수 있어요.</p>') +
+      ('<div class="oe-prow"><label>배치</label><div class="oe-seg2"><button type="button" data-alref="sel" aria-pressed="' + (ref === "sel") + '">고른 것끼리</button><button type="button" data-alref="page" aria-pressed="' + (ref === "page") + '">쪽 기준</button></div></div>' +
+        '<div class="oe-msal">' + alBtns("oe-msa") + '</div>') +
       '<button type="button" class="oe-pt dg full" data-msx="del">' + svg(IC.bin, 15, 2.3) + '사진 ' + L.length + '개 지우기</button>';
     var foc = card && d.activeElement && card.contains(d.activeElement) && d.activeElement.matches("[data-algap]");
     if (!card) { card = d.createElement("div"); card.className = "oe-card oe-imgc oe-msc"; card.id = "oeMsC"; var tools = rp.querySelector(".oe-tools"); tools.parentNode.insertBefore(card, tools); alWire(card); }
@@ -2623,36 +2569,37 @@
       var b = e.target.closest("[data-al],[data-alref],[data-msx]"); if (!b || !E) return; e.preventDefault();
       if (b.dataset.alref) { E.msRef = b.dataset.alref; msPaint(); return; }
       if (b.dataset.msx === "del") { msDel(); return; }
-      var k = b.dataset.al; if ((k === "dh" || k === "dv") && !distOk()) { A.H.toast("세 개 이상 고르거나 간격 숫자를 넣어 주세요"); return; }
-      msAlign(k);
+      msAlign(b.dataset.al);
     });
-    root.addEventListener("input", function (e) { var g = e.target.closest("[data-algap]"); if (!g) return; var v = g.value.replace(/\D/g, "").slice(0, 4); if (v !== g.value) g.value = v; E.msGap = v; var other = d.querySelectorAll("[data-algap]"); other.forEach(function (o) { if (o !== g) o.value = v; }); d.querySelectorAll('[data-al="dh"],[data-al="dv"]').forEach(function (x) { var ok = distOk(); x.classList.toggle("off", !ok); if (ok) x.removeAttribute("aria-disabled"); else x.setAttribute("aria-disabled", "true"); }); });
+    root.addEventListener("input", function (e) { var g = e.target.closest("[data-algap]"); if (!g) return; var v = g.value.replace(/\D/g, "").slice(0, 4); if (v !== g.value) g.value = v; E.msGap = v; var other = d.querySelectorAll("[data-algap]"); other.forEach(function (o) { if (o !== g) o.value = v; }); });
     root.addEventListener("keydown", function (e) { var g = e.target.closest("[data-algap]"); if (!g) return; e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); g.blur(); } if (e.key === "Escape") { e.preventDefault(); g.blur(); } }, true);
   }
   /* 정렬 · 간격: 겹치기 사진만 움직임 · 0.3초(.16,1,.3,1) · 한 번에 되돌리기 */
   function msAlign(k, one) {
-    if (!E || (!E.ms && !one)) return; var pi = one ? one.pi : E.ms.pi, L = one ? [one.m] : msOver(); if (!L.length) return;
-    var ref = (one || E.msRef === "page") ? { x: MG, y: MG, w: w.OBP.PW - MG * 2, h: PH - MG * 2 } : msBounds(L), PW0 = w.OBP.PW, to = {};
+    if (!E || (!E.ms && !one)) return; var pi = one ? one.pi : E.ms.pi, L = one ? [one.m] : msList(); if (!L.length) return;
+    var isF = function (m) { return m.wrap !== "over"; }, anyF = L.some(isF), B5 = anyF ? fCol(pi) : null, HH = function (m) { return isF(m) ? fHH(m) : m.h; };   /* #585 H 글 사이 · 글 옆 사진의 '쪽 기준' = 글 칸 */
+    var ref = (one || E.msRef === "page") ? (B5 ? { x: B5.l, y: B5.t, w: B5.r - B5.l, h: B5.b - B5.t } : { x: MG, y: MG, w: w.OBP.PW - MG * 2, h: PH - MG * 2 }) : fBox(L), PW0 = w.OBP.PW, to = {};
     L.forEach(function (m) { to[m.id] = { x: m.x, y: m.y }; });
     if (k === "l") L.forEach(function (m) { to[m.id].x = ref.x; });
     if (k === "hc") L.forEach(function (m) { to[m.id].x = ref.x + ref.w / 2 - m.w / 2; });
     if (k === "r") L.forEach(function (m) { to[m.id].x = ref.x + ref.w - m.w; });
     if (k === "t") L.forEach(function (m) { to[m.id].y = ref.y; });
-    if (k === "vc") L.forEach(function (m) { to[m.id].y = ref.y + ref.h / 2 - m.h / 2; });
-    if (k === "b") L.forEach(function (m) { to[m.id].y = ref.y + ref.h - m.h; });
+    if (k === "vc") L.forEach(function (m) { to[m.id].y = ref.y + ref.h / 2 - HH(m) / 2; });
+    if (k === "b") L.forEach(function (m) { to[m.id].y = ref.y + ref.h - HH(m); });
     if (k === "dh" || k === "dv") {
-      var hz = k === "dh", P = hz ? "x" : "y", S = hz ? "w" : "h", srt = L.slice().sort(function (a, b) { return a[P] - b[P] || a.id.localeCompare(b.id); }), gap = msGap();
-      if (gap != null) { var at = E.msRef === "page" ? ref[P] : srt[0][P]; srt.forEach(function (m) { to[m.id][P] = at; at += m[S] + gap; }); }
-      else { var span0 = E.msRef === "page" ? ref[P] : srt[0][P], span1 = E.msRef === "page" ? ref[P] + ref[S] : srt[srt.length - 1][P] + srt[srt.length - 1][S], sum = srt.reduce(function (a, m) { return a + m[S]; }, 0), sp = srt.length > 1 ? (span1 - span0 - sum) / (srt.length - 1) : 0, at2 = span0; srt.forEach(function (m) { to[m.id][P] = at2; at2 += m[S] + sp; }); }
+      var hz = k === "dh", P = hz ? "x" : "y", S = hz ? "w" : "h", SZ = function (m) { return hz ? m.w : HH(m); }, srt = L.slice().sort(function (a, b) { return a[P] - b[P] || a.id.localeCompare(b.id); }), gap = msGap();
+      if (gap == null && srt.length === 2 && E.msRef !== "page") gap = FG;   /* #585 H 2장 = 첫 사진(왼쪽 것 · 위 것)은 그대로, 둘째를 16 떼어 놓음 */
+      if (gap != null) { var at = E.msRef === "page" ? ref[P] : srt[0][P]; srt.forEach(function (m) { to[m.id][P] = at; at += SZ(m) + gap; }); }
+      else { var span0 = E.msRef === "page" ? ref[P] : srt[0][P], span1 = E.msRef === "page" ? ref[P] + ref[S] : srt[srt.length - 1][P] + SZ(srt[srt.length - 1]), sum = srt.reduce(function (a, m) { return a + SZ(m); }, 0), sp = srt.length > 1 ? (span1 - span0 - sum) / (srt.length - 1) : 0, at2 = span0; srt.forEach(function (m) { to[m.id][P] = at2; at2 += SZ(m) + sp; }); }
     }
     var moved = false;
-    L.forEach(function (m) { var t = to[m.id]; t.x = Math.round(Math.max(0, Math.min(PW0 - m.w, t.x))); t.y = Math.round(Math.max(0, Math.min(PH - m.h, t.y))); if (t.x !== m.x || t.y !== m.y) moved = true; });
+    L.forEach(function (m) { var t = to[m.id]; if (isF(m)) { var c5 = fClamp(B5, m, t.x, t.y); t.x = Math.round(c5[0]); t.y = Math.round(c5[1]); } else { t.x = Math.round(Math.max(0, Math.min(PW0 - m.w, t.x))); t.y = Math.round(Math.max(0, Math.min(PH - m.h, t.y))); } if (Math.abs(t.x - m.x) > 0.05 || Math.abs(t.y - m.y) > 0.05) moved = true; });
     if (!moved) { A.H.toast(k === "dh" || k === "dv" ? "이미 간격이 같아요" : "이미 맞춰져 있어요"); return; }
     flush(); commit();
     var pg = pageOf(pi), dur = A.H.reduce ? 0 : 300;
     L.forEach(function (m) { var t = to[m.id], b = pg && pg.querySelector('.ob-img[data-img="' + m.id + '"]'), c = pg && pg.querySelector('.ob-cap[data-cap="' + m.id + '"]');
       if (b && dur && b.animate) { b.animate([{ transform: "translate(" + (m.x - t.x) + "px," + (m.y - t.y) + "px)" }, { transform: "none" }], { duration: dur, easing: MS_EZ }); if (c) c.animate([{ transform: "translate(" + (m.x - t.x) + "px," + (m.y - t.y) + "px)" }, { transform: "none" }], { duration: dur, easing: MS_EZ }); }
-      m.x = t.x; m.y = t.y; if (b) { b.style.left = m.x + "px"; b.style.top = m.y + "px"; } if (c) { c.style.left = m.x + "px"; c.style.top = (m.y + m.h + 10) + "px"; } });
+      m.x = t.x; m.y = t.y; if (isF(m)) { fTouch(m); if (m.g !== 2) { m.g = 2; delete m.gd; } delete m.al; } if (b) { b.style.left = m.x + "px"; b.style.top = m.y + "px"; } if (c) { c.style.left = m.x + "px"; c.style.top = (m.y + m.h + 10) + "px"; } });
     var gb = pg && pg.querySelector(".oe-msbox"); if (gb) gb.style.opacity = "0";
     setTimeout(function () { if (!E) return; imgsChanged(pi, true); if (one) imgPaint(); else msPaint(); }, dur + 20);
     toastUndo(k === "dh" || k === "dv" ? "간격을 맞췄어요" : "정렬했어요", function () { if (E) undo(); });
@@ -2675,7 +2622,7 @@
     if (!E || !MSCLIP || Date.now() - MSCLIP.at > 30 * 60000) return false;
     var pi = E.ms ? E.ms.pi : (E.selId ? E.selPi : (E.cur || 0)); if (!E.doc.pages[pi]) return false;
     MSCLIP.n++; var off = pi === MSCLIP.pi ? 12 * MSCLIP.n : 0, list = pgImgs(pi), zmax = list.reduce(function (a, z) { return Math.max(a, z.z || 0); }, 0), ids = [];
-    MSCLIP.items.forEach(function (o, i) { var m = JSON.parse(JSON.stringify(o)); m.id = A.uid("i"); m.x = Math.max(0, Math.min(w.OBP.PW - m.w, m.x + off)); m.y = Math.max(0, Math.min(PH - m.h, m.y + off)); m.z = zmax + 1 + i; if (A.keepOrig && o.id) { /* 원본 파일은 같은 것 */ } list.push(m); ids.push(m.id); });
+    MSCLIP.items.forEach(function (o, i) { var m = JSON.parse(JSON.stringify(o)); m.id = A.uid("i"); m.x = Math.max(0, Math.min(w.OBP.PW - m.w, m.x + off)); m.y = Math.max(0, Math.min(PH - m.h, m.y + off)); m.z = zmax + 1 + i; if (A.keepOrig && o.id) { /* 원본 파일은 같은 것 */ } list.push(m); fTouch(m); ids.push(m.id); });
     imgsChanged(pi, true); msSet(pi, ids); toastUndo("사진 " + ids.length + "개를 붙여 넣었어요", function () { if (E) undo(); });
     return true;
   }
@@ -2724,7 +2671,8 @@
   var MS_SUPPRESS = 0;
   /* 함께 끌기 — 고른 묶음의 겹치기 사진 · 묶음 상자 기준으로 붙기 · 점선(#504) */
   function msDrag(e, pi, id) {
-    var L = msOver(); if (L.length < 2 || L.map(function (m) { return m.id; }).indexOf(id) < 0) return false;
+    var L = msList(); if (L.length < 2 || L.map(function (m) { return m.id; }).indexOf(id) < 0) return false;
+    if (L.some(function (m) { return m.wrap !== "over"; })) { imgFlowDrag(e, pi, id, imgOf(pi, id), L); return true; }   /* #585 H */
     var pg = pageOf(pi), k = E.k || 1, x0 = e.clientX, y0 = e.clientY, o = L.map(function (m) { return { m: m, x: m.x, y: m.y }; }), b0 = msBounds(L), moved = false, cancel = false;
     var excl = L.map(function (m) { return m.id; }), G = guidesFor(pi, null, excl);
     function place(dx, dy) { o.forEach(function (q) { q.m.x = Math.round(q.x + dx); q.m.y = Math.round(q.y + dy); var b = pg.querySelector('.ob-img[data-img="' + q.m.id + '"]'), c = pg.querySelector('.ob-cap[data-cap="' + q.m.id + '"]'); if (b) { b.style.left = q.m.x + "px"; b.style.top = q.m.y + "px"; } if (c) { c.style.left = q.m.x + "px"; c.style.top = (q.m.y + q.m.h + 10) + "px"; } }); var gb = pg.querySelector(".oe-msbox"); if (gb) { gb.style.left = (b0.x + dx) + "px"; gb.style.top = (b0.y + dy) + "px"; } }
@@ -2757,7 +2705,15 @@
     if (mod && !e.shiftKey && !e.altKey && (e.code === "KeyC" || /^c$/i.test(e.key))) { e.preventDefault(); msCopy(false); return true; }
     if (mod && !e.shiftKey && !e.altKey && (e.code === "KeyX" || /^x$/i.test(e.key))) { e.preventDefault(); msCopy(true); return true; }
     var st = e.shiftKey ? 10 : 1, mvk = !mod && { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
-    if (mvk) { e.preventDefault(); var L = msOver(); if (!L.length) return true; var bb = msBounds(L), dx = Math.max(-bb.x, Math.min(w.OBP.PW - bb.x - bb.w, mvk[0])), dy = Math.max(-bb.y, Math.min(PH - bb.y - bb.h, mvk[1])); L.forEach(function (m) { m.x += dx; m.y += dy; }); imgsChanged(E.ms.pi, true); msPaint(); return true; }
+    if (mvk) {
+      e.preventDefault(); var L = msList(); if (!L.length) return true; var dx, dy;
+      if (L.some(function (m) { return m.wrap !== "over"; })) {   /* #585 H 묶음을 한 덩어리로 — 글 칸 안 · 다른 사진 16 앞에서 멈춤 */
+        var b5 = fBox(L), R5 = { id: "\u0000grp", x: b5.x, y: b5.y, w: b5.w, h: b5.h, wrap: "side" }, c5 = fClamp(fCol(E.ms.pi), R5, b5.x + mvk[0], b5.y + mvk[1]);
+        if (fHit(fOthers(E.ms.pi, L), R5, c5[0], c5[1], FG)) return true; dx = c5[0] - b5.x; dy = c5[1] - b5.y; if (!dx && !dy) return true;
+        L.forEach(function (m) { m.x = Math.round(m.x + dx); m.y = Math.round(m.y + dy); if (m.wrap !== "over") { if (m.g !== 2) { m.g = 2; delete m.gd; } delete m.al; } });
+      } else { var bb = msBounds(L); dx = Math.max(-bb.x, Math.min(w.OBP.PW - bb.x - bb.w, mvk[0])); dy = Math.max(-bb.y, Math.min(PH - bb.y - bb.h, mvk[1])); L.forEach(function (m) { m.x += dx; m.y += dy; }); }
+      imgsChanged(E.ms.pi, true); msPaint(); return true;
+    }
     return false;
   }
   d.addEventListener("scroll", function () { if (E && E.ms) msPlace(); }, true); w.addEventListener("resize", function () { if (E && E.ms) msPlace(); });
@@ -2769,7 +2725,12 @@
     if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); imgAct("del"); return true; }
     if (e.key === "Escape") { e.preventDefault(); imgSel(null); return true; }
     var st = e.shiftKey ? 10 : 1, mvk = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
-    if (mvk) { e.preventDefault(); m.x = Math.max(0, Math.min(w.OBP.PW - m.w, m.x + mvk[0])); m.y = Math.max(0, Math.min(PH - m.h, m.y + mvk[1])); imgsChanged(E.selPi, true); return true; }
+    if (mvk) {
+      e.preventDefault();
+      if (m.wrap !== "over") { var B5 = fCol(E.selPi), c5 = fClamp(B5, m, m.x + mvk[0], m.y + mvk[1]); if (fHit(fOthers(E.selPi, m), m, c5[0], c5[1], FG) || (c5[0] === m.x && c5[1] === m.y)) return true; m.x = c5[0]; m.y = c5[1]; if (m.g !== 2) { m.g = 2; delete m.gd; } delete m.al; }
+      else { m.x = Math.max(0, Math.min(w.OBP.PW - m.w, m.x + mvk[0])); m.y = Math.max(0, Math.min(PH - m.h, m.y + mvk[1])); }
+      imgsChanged(E.selPi, true); return true;
+    }
     return false;
   }
   function dropBox(ps, e) {
@@ -3358,7 +3319,7 @@
     var mod = e.ctrlKey || e.metaKey;
     if (xsKey(e)) return;   /* #583 */
     if (mod && E.ms && msKey(e)) return;
-    if (e.altKey && e.shiftKey && !mod && E.ms && (e.code === "KeyH" || e.code === "KeyV")) { e.preventDefault(); var kk = e.code === "KeyH" ? "dh" : "dv"; if (distOk()) msAlign(kk); else A.H.toast("세 개 이상 고르거나 간격 숫자를 넣어 주세요"); return; }   /* #473 ⑥ */
+    if (e.altKey && e.shiftKey && !mod && E.ms && (e.code === "KeyH" || e.code === "KeyV")) { e.preventDefault(); var kk = e.code === "KeyH" ? "dh" : "dv"; msAlign(kk); return; }   /* #473 ⑥ */
     if (mod && !e.shiftKey && !e.altKey && E.selId && !(e.target && (e.target.isContentEditable || /^(INPUT|TEXTAREA)$/.test(e.target.tagName))) && (e.code === "KeyX" || /^x$/i.test(e.key))) { e.preventDefault(); msCopy(true); return; }
     if (!mod && E.selHole && (e.key === "Delete" || e.key === "Backspace" || e.key === "Escape")) { e.preventDefault(); e.stopPropagation(); var hp = -1; E.doc.pages.forEach(function (pg, k) { if ((pg.imgs || []).some(function (m) { return m.id === E.selHole; })) hp = k; }); if (e.key === "Escape" || hp < 0) holeSel(null); else holeAct(hp, E.selHole, "rm"); return; }   /* #543 ⑤ */
     if (E.selHole && !/^(Shift|Control|Alt|Meta)$/.test(e.key)) holeSel(null);
@@ -5040,5 +5001,5 @@
     var s0 = w.getSelection && w.getSelection(); if (s0 && !s0.isCollapsed) return true;
     return false;
   }
-  w.OBEdit = { rtSync: rtSync, other: other, isRo: function () { return !!(E && E.ro && !E.ro.free); }, drState: function (st, by) { if (!E) return; if (st === "locked" && by && E.doc && !E.ro) roOn(by); if (st === "ok" && E.drSaving && !E.drPend) { E.drSaving = false; E.drOkAt = Date.now(); setTimeout(drFlash, 0); } if (st === "fail") E.drSaving = false; saveSync(); dbx(); }   /* #496 뒤에서 다시 보내기가 되면 자동 저장됨 */, repage: function () { return repageRun(); }, PAGE_REV: PAGE_REV, tour: function () { edTour(null, null, true); }, quiet: quiet, curId: function () { return PEEK || (E && E.doc ? E.doc.id : ""); }, peek: peek, open: open, close: close, flush: function () { return E ? flush() : false; }, isOpen: function () { return !!E; }, save: doSave, pending: pending, xsInfo: function () { return E && E.xs ? xsRanges().map(function (q) { return { pi: q.pi, t: q.r.toString() }; }) : null; }, pvN: function () { return E ? (E.pvN | 0) : 0; }, pvBack: function () { return E ? (E.pvBack | 0) : 0; }, pvMax: function () { return E ? Math.round(E.pvMax || 0) : 0; }, askLeave: function (go) { if (!E) return go(); askLeave(go); } };
+  w.OBEdit = { rtSync: rtSync, other: other, isRo: function () { return !!(E && E.ro && !E.ro.free); }, drState: function (st, by) { if (!E) return; if (st === "locked" && by && E.doc && !E.ro) roOn(by); if (st === "ok" && E.drSaving && !E.drPend) { E.drSaving = false; E.drOkAt = Date.now(); setTimeout(drFlash, 0); } if (st === "fail") E.drSaving = false; saveSync(); dbx(); }   /* #496 뒤에서 다시 보내기가 되면 자동 저장됨 */, repage: function () { return repageRun(); }, PAGE_REV: PAGE_REV, tour: function () { edTour(null, null, true); }, quiet: quiet, curId: function () { return PEEK || (E && E.doc ? E.doc.id : ""); }, peek: peek, open: open, close: close, flush: function () { return E ? flush() : false; }, isOpen: function () { return !!E; }, save: doSave, pending: pending, xsInfo: function () { return E && E.xs ? xsRanges().map(function (q) { return { pi: q.pi, t: q.r.toString() }; }) : null; }, pvN: function () { return E ? (E.pvN | 0) : 0; }, pvBack: function () { return E ? (E.pvBack | 0) : 0; }, pvMax: function () { return E ? Math.round(E.pvMax || 0) : 0; }, pvSkip: function () { return E ? (E.pvSkip | 0) : 0; }, askLeave: function (go) { if (!E) return go(); askLeave(go); } };
 })(window);

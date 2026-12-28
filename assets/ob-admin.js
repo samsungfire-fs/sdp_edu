@@ -97,7 +97,7 @@
   /* ---------- 자료실(저장소) · 이 브라우저 보관 ---------- */
   var PATH = "data/onboarding.enc.json", R = null, SAVED = {}, GONE = {}, BASE = {}, BASEV = {}, ONTOP = null;   /* #474 BASEV = 그 BASE의 버전 번호 · ONTOP = 마지막 업로드가 다른 창에서 내가 올린 것 위에 이어 올렸으면 그 버전 */   /* BASE = 내가 고치기 시작한 저장본(#362 먼저 저장 알아채기) */
   function blank() { var o = { v: 2, groups: [], teams: [], docs: [] }; fillParts(o); return o; }
-  function norm(o) { o = o || blank(); o.v = 2; o.groups = o.groups || []; o.teams = o.teams || []; o.docs = (o.docs || []).filter(Boolean); delete o.removed; o.docs.forEach(function (x) { delete x.pub; delete x.pubSig; }); if (w.OBP && w.OBP.gapNorm) w.OBP.gapNorm(o); return o; }   /* #579 B 예전 사진 표시(읽을 때 한 번 — 저장본과 견주기 전에) */
+  function norm(o) { o = o || blank(); o.v = 2; o.groups = o.groups || []; o.teams = o.teams || []; o.docs = (o.docs || []).filter(Boolean); delete o.removed; o.docs.forEach(function (x) { delete x.pub; delete x.pubSig; }); if (w.OBP && w.OBP.gapNorm) w.OBP.gapNorm(o, true); return o; }   /* #579 B 예전 사진 표시(읽을 때 한 번 — 저장본과 견주기 전에) */
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function owns(x) { return w.OBP && w.OBP.owners ? w.OBP.owners(x) : (x.owner ? [{ name: x.owner, rank: x.rank || "", tel: x.tel || "" }] : []); }
   /* #557 업무 표지 = docs 안의 숨은 한 줄(cv: 1 · id "w-" + 업무 id · pages 없음 · cover {desc, size, pics}). 자동 저장 · 잠금 · 두 창 확인 · 버전이 세부 업무와 같은 길로 돎.
@@ -371,7 +371,7 @@
   }
   function applyDraft(z, o) {
     if (!o || o.id !== z.id || GONE[z.id]) return false;
-    if (w.OBP && w.OBP.gapNorm) w.OBP.gapNorm(o);   /* #579 B 작성 중 글도 같은 표시 */
+    if (w.OBP && w.OBP.gapNorm) w.OBP.gapNorm(o, true);   /* #579 B 작성 중 글도 같은 표시 */
     var live = z.id in SAVED;
     if ((live && (z.base || 0) !== remoteVer(z.id)) || (!live && z.base)) {   /* 그 뒤에 저장됐거나 지운 것 = 오래된 작성 중 → 버림 */
       H.gate("obDraftDel", { id: z.id, saved: 1 }).catch(function () {}); delete DR[z.id]; return false;
@@ -1339,7 +1339,7 @@
   function edLoad() {
     if (w.OBEdit) return Promise.resolve();
     return EDL || (EDL = new Promise(function (ok, no) {
-      ["assets/onboard.css?v=20261224j", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
+      ["assets/onboard.css?v=20261228a", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
       var sc = d.createElement("script"); sc.src = "assets/ob-edit.js?v=" + SELF_V; sc.onload = ok; sc.onerror = function () { EDL = null; no(new Error("load")); }; d.head.appendChild(sc);
     }));
   }
