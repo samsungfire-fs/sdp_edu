@@ -4085,9 +4085,12 @@
       mount(x, opt.isNew ? x.id : "swap");
       if (was && was !== x && A.settle) A.settle(was);   /* #551 ② 쪽 나누기만 달라졌으면 저장본 쪽 그대로(mount가 앞 세부 업무를 마지막으로 읽은 뒤에) */
     };
-    if (E.doc === x) { if (opt.fresh && !E.swapT) nameFocus(); if (E.swapT) { clearTimeout(E.swapT); E.swapT = 0; (E.fadeAn || []).forEach(function (a) { if (a) a.cancel(); }); E.fadeAn = null; } return; }   /* #508 빨리 눌러 지금 것으로 돌아오면 바꾸기 취소 */
+    if (E.doc === x) { if (opt.fresh && !E.swapT) nameFocus(); if (E.swapT) { clearTimeout(E.swapT); E.swapT = 0; var fa9 = E.fadeAn || [], fe9 = [d.getElementById("oePgs"), d.getElementById("oeTh")], fo9 = fa9.map(function (a, i) { return a && fe9[i] ? +getComputedStyle(fe9[i]).opacity : 1; }); E.fadeAn = null;
+      fa9.forEach(function (a, i) { if (!a) return; a.cancel(); if (fe9[i] && fo9[i] < 0.98) mv(fe9[i], [{ opacity: fo9[i] }, { opacity: 1 }], 120, { ease: "ease" }); }); } return; }   /* #575 ② 옅어지던 진하기에서 다시 진해짐 */   /* #508 빨리 눌러 지금 것으로 돌아오면 바꾸기 취소 */
     clearTimeout(E.swapT);
     if (E.doc) { flush(); A.save(); }   /* #350 ⑤ 옮겨 다닐 때는 묻지 않음 — 고친 내용은 그대로 남고 노란 점 */
+    /* #575 ② 옅어지는 중에 또 다른 세부 업무를 누름 — 가던 옅어짐을 그대로 두고(처음부터 다시 옅어지지 않음) 끝나면 마지막에 누른 것으로 */
+    if (E.swapT && E.fadeAn && E.fadeAn[0] && E.fadeAn[0].playState !== "idle") { var left9 = 120 - (+E.fadeAn[0].currentTime || 0); E.swapT = setTimeout(function () { E.swapT = 0; go(); }, Math.max(0, Math.min(120, left9))); return; }
     var pg0 = E.doc && d.getElementById("oePgs"), th0 = d.getElementById("oeTh"), an0 = pg0 && mv(pg0, [{ opacity: 1 }, { opacity: 0 }], 120, { ease: EZO, fill: "forwards" });   /* #508 ② 쪽 나감 0.12(투명도만) → 들어옴 0.24 */
     E.fadeAn = [an0, th0 && mv(th0, [{ opacity: 1 }, { opacity: 0 }], 120, { ease: EZO, fill: "forwards" })];
     if (an0) { E.swapT = setTimeout(function () { E.swapT = 0; go(); }, 120); return; }

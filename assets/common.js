@@ -769,10 +769,13 @@
     el._srAt = now;
     var items = riseItems(el), vh = window.innerHeight, on = [];
     items.forEach(function (c) { var r = c.getBoundingClientRect(); if (r.height && r.bottom > 0 && r.top < vh) on.push(c); });   /* 먼저 다 재고 */
+    /* #575 ② 올라오던 줄을 또 올리면 처음(투명 · 14px 아래)으로 건너뛰지 않고 지금 보이는 진하기 · 자리에서 이어감 — 읽는 것도 움직임을 걸기 전에 한꺼번에 */
+    var mid = on.map(function (c) { if (!c._sr) return null; var cs = getComputedStyle(c), op = +cs.opacity, m = cs.transform, ty = 0; if (m && m !== "none") { var q = m.match(/matrix(3d)?\(([^)]+)\)/); if (q) { var v = q[2].split(","); ty = +(q[1] ? v[13] : v[5]) || 0; } } return op > 0.01 ? { o: op, y: ty } : null; });
     on.forEach(function (c, i) {                                                                                                  /* 그다음 움직임 */
       if (c._sr) c._sr.cancel();
-      c._sr = c.animate([{ opacity: 0, transform: "translateY(" + (o.y == null ? 14 : o.y) + "px)" }, { opacity: 1, transform: "none" }],
-        { duration: o.dur || SC.T_IN, delay: (o.delay || 0) + Math.min(i, 11) * SC.T_ST, easing: SC.EZ_IN, fill: "backwards" });
+      var st = mid[i];
+      c._sr = c.animate([{ opacity: st ? st.o : 0, transform: "translateY(" + (st ? st.y : o.y == null ? 14 : o.y) + "px)" }, { opacity: 1, transform: "none" }],
+        { duration: o.dur || SC.T_IN, delay: st ? 0 : (o.delay || 0) + Math.min(i, 11) * SC.T_ST, easing: SC.EZ_IN, fill: "backwards" });
       c._sr.onfinish = function () { if (c._sr) c._sr = null; };
     });
   };

@@ -1246,7 +1246,8 @@
       closing = setTimeout(function(){ finish(); if (edEl.getAnimations) edEl.getAnimations().forEach(function(a){ a.cancel(); }); }, 200);
       return;
     }
-    if (closing){ clearTimeout(closing); closing = null; wrap.classList.remove("is-out"); edKey = null; }
+    var edKeep = null;   /* #575 ② 닫히던 중에 다시 열면 지금 보이는 진하기 · 자리에서 이어감 */
+    if (closing){ clearTimeout(closing); closing = null; wrap.classList.remove("is-out"); edKey = null; var e9 = $("editor"), c9 = e9 && getComputedStyle(e9); if (c9) edKeep = { o: +c9.opacity, t: c9.transform }; }
     var opening = wrap.hidden, swap = !opening && edKey !== obj;
     wrap.hidden = false; lay.classList.add("is-edit"); document.body.classList.toggle("sheet-open", !wide.matches); placeAdd();
     var cid = isR ? RID : SC.catOf(openV), isNew = isR ? !!openM._new : !openV._oid, pub = obj.visible !== false;
@@ -1299,16 +1300,18 @@
     /* #463 편집 칸은 화면 위에 붙어 있어서(sticky) 열거나 바꿀 때 페이지를 움직이지 않음(예전 11-18 scrollBy 없앰) */
     SC.menuLr(wrap, view.cat);   /* #115 */
     /* #464 열기 · 바꾸기 = 온보딩북 [편집]과 같은 움직임(#391 카드 21 · 23) — 라인 리빌은 뺌 */
-    if ((opening || swap) && motionOk()) edMotion(opening, obj, ghost);
+    if ((opening || swap) && motionOk()) edMotion(opening, obj, ghost, edKeep);
     edKey = obj;
   }
   /* #464 ① 누른 카드 위 옅은 판(--acs + 1.5px --ac 안쪽 선)이 카드 자리 → 편집 칸 자리로 커지며 옮겨 감(0.5초 · 바꿀 땐 0.42초, (.16,1,.3,1))
      → 판이 다 커지면 편집 칸이 그 자리에 나타나고 판은 0.18초에 사라짐 · ② 편집 칸 덩어리(머리 · 1 · 2 · 3 …) 아래 14px · 투명 → 제자리 0.5초, 60ms씩
      ④ 바꿀 땐 앞 내용이 위로 8px · 투명 0.2초에 나감(흐림은 쓰지 않음 — 움직이는 것에 흐림 금지 규칙) · transform · opacity만 */
   var edFrom = null;
-  function edMotion(opening, obj, ghost){
+  function edMotion(opening, obj, ghost, keep){
     var ed = $("editor"), EZ = "cubic-bezier(.16,1,.3,1)", dur = opening ? 500 : 420;
     ed.getAnimations && ed.getAnimations().forEach(function(a){ a.cancel(); });
+    if (keep && !(keep.o < 0.98)) keep = null;
+    if (keep && ed.animate) ed.animate([{ opacity: keep.o, transform: keep.t && keep.t !== "none" ? keep.t : "none" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "ease" });
     var from = opening ? edFrom : null; edFrom = null;
     requestAnimationFrame(function(){
       if (!from){ var cs = cardSel(obj), ce = cs && document.querySelector(cs); from = ce ? ce.getBoundingClientRect() : null; }
@@ -1318,7 +1321,7 @@
         document.body.appendChild(pl);
         pl.animate([{ transform: "translate(" + (from.left - to.left) + "px," + (from.top - to.top) + "px) scale(" + (from.width / to.width) + "," + (from.height / to.height) + ")" }, { transform: "none" }], { duration: dur, easing: EZ });
         pl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, delay: dur, fill: "forwards" }).onfinish = function(){ pl.remove(); };
-        ed.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: opening ? dur : 0, easing: "ease", fill: "backwards" });
+        if (!keep) ed.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: opening ? dur : 0, easing: "ease", fill: "backwards" });
       } else dur = 0;
       if (ghost){
         var bd = $("edBody"); ghost.removeAttribute("id"); ghost.classList.add("ed-ghost"); ghost.style.top = bd.offsetTop + "px"; ghost.style.height = bd.offsetHeight + "px"; ed.appendChild(ghost);
@@ -3050,7 +3053,7 @@
       } else {
         var who = pending || {};
         $("gateTitle").textContent = "새 비밀번호 만들기";
-        $("gateLead").innerHTML = "앞으로 쓸 비밀번호를 만들어 주세요.<br>초기 비밀번호인 0000으로는 변경할 수 없어요.";
+        $("gateLead").innerHTML = "앞으로 쓸 비밀번호를 만들어 주세요.<br>초기 비밀번호로는 변경할 수 없어요.";
         $("pwWho").innerHTML = '<span class="k-av">' + esc((who.name || "?").charAt(0)) + '</span><span class="k-col"><b>' + esc(who.name || "") + '</b><span class="k-sub">사번 ' + esc(String(who.sabun || "").slice(0, 4)) + '****</span></span>' + (who.master ? '<span class="k-pill ac k-ml">마스터</span>' : '');
         $("pwUser").value = who.sabun || ""; $("aNew").value = ""; $("aNew2").value = "";
         $("pwMsg").hidden = true; $("pwBtn").disabled = !pwChecks("pwChk");
@@ -3096,19 +3099,18 @@
       }).catch(function(){ sabunMsg("wa", "<b>지금은 사번으로 로그인할 수 없어요.</b><br>잠시 뒤 다시 해 주세요."); })
         .then(function(){ btn.disabled = false; btn.textContent = "로그인"; });
     });
-    /* ② 새 비밀번호 만들기 (0000으로 들어왔을 때만) */
+    /* ② 새 비밀번호 만들기 (처음 비밀번호로 들어왔을 때만 · #589 처음 비밀번호 값은 창구만 앎 — 여기서는 견주지 않고 창구가 init으로 답함) */
     ["aNew", "aNew2"].forEach(function(k){ $(k).addEventListener("input", function(){ $("pwBtn").disabled = !pwChecks("pwChk"); $("pwMsg").hidden = true; }); });
     $("pwForm").addEventListener("submit", function(e){
       e.preventDefault();
       var a = $("aNew").value, btn = $("pwBtn");
-      if (a === "0000"){ $("pwMsg").textContent = "초기 비밀번호인 0000으로는 변경할 수 없어요."; $("pwMsg").hidden = false; return; }
       if (!pwChecks("pwChk")) return;
       var sid = (pending && pending.sid) || (sidGet() || {}).sid, keep = pending ? pending.keep : !!(sidGet() || {}).keep;
       btn.disabled = true; btn.innerHTML = SPIN + "새 비밀번호로 바꾸는 중…";
       gateFetch({ action:"adminChangePw", sid: sid, pw: a }).then(function(r){
         if (!r.ok){
           if (r.error === "nosession" || r.error === "expired"){ sidSet(null); pending = null; showGate("sabun", "로그인 시간이 지났어요. 다시 로그인해 주세요."); return; }
-          $("pwMsg").textContent = r.error === "init" ? "초기 비밀번호인 0000으로는 변경할 수 없어요." : r.error === "weak" ? "8자 이상, 영문과 숫자를 섞어 주세요." : "바꾸지 못했어요. 잠시 뒤 다시 해 주세요.";
+          $("pwMsg").textContent = r.error === "init" ? "초기 비밀번호로는 변경할 수 없어요." : r.error === "weak" ? "8자 이상, 영문과 숫자를 섞어 주세요." : "바꾸지 못했어요. 잠시 뒤 다시 해 주세요.";
           $("pwMsg").hidden = false; return;
         }
         r.sid = sid; pending = null;
@@ -3246,14 +3248,13 @@
       var old = $("meOld").value, a = $("meNew").value, btn = $("meSave");
       function err(t){ $("meMsg").textContent = t; $("meMsg").hidden = false; }
       if (!old){ $("meOld").setAttribute("aria-invalid", "true"); err("지금 비밀번호를 입력해 주세요."); return; }
-      if (a === "0000"){ err("초기 비밀번호인 0000으로는 변경할 수 없어요."); return; }
       if (!pwChecks("meChk")) return;
       btn.disabled = true; btn.innerHTML = SPIN + "새 비밀번호로 바꾸는 중…";
       gateFetch({ action:"adminChangePw", sid: adminSes.sid, pw: a, oldPw: old }).then(function(r){
         if (!r.ok){
           if (r.error === "badold"){ $("meOld").setAttribute("aria-invalid", "true"); err("지금 비밀번호가 맞지 않아요."); return; }
           if (r.error === "nosession" || r.error === "expired"){ toast("로그인 시간이 지났어요. 다시 로그인해 주세요"); logout(); showGate("sabun"); return; }
-          err(r.error === "init" ? "초기 비밀번호인 0000으로는 변경할 수 없어요." : r.error === "weak" ? "8자 이상, 영문과 숫자를 섞어 주세요." : "바꾸지 못했어요. 잠시 뒤 다시 해 주세요."); return;
+          err(r.error === "init" ? "초기 비밀번호로는 변경할 수 없어요." : r.error === "weak" ? "8자 이상, 영문과 숫자를 섞어 주세요." : "바꾸지 못했어요. 잠시 뒤 다시 해 주세요."); return;
         }
         meForm(false); toast("비밀번호를 바꿨어요. 다른 기기에서는 로그아웃됐어요"); Audit.load();
       }).catch(function(){ err("바꾸지 못했어요. 잠시 뒤 다시 해 주세요."); })
@@ -3286,14 +3287,14 @@
         TS.th("adm", "add", "추가") + TS.th("adm", "pw", "비밀번호") + TS.th("adm", "last", "마지막 접속", { d:"desc" }) + '<span></span></div>';
       var body = vis.map(function(a){
         var btn = a.sabun === me || a.state === "init" ? "" :
-          '<button type="button" class="k-btn ' + (armed === a.sabun ? "k-btn-er" : "k-btn3") + ' xs rp" data-reset="' + esc(a.sabun) + '">' + (armed === a.sabun ? "한 번 더 누르면 0000으로" : "초기화") + '</button>';
+          '<button type="button" class="k-btn ' + (armed === a.sabun ? "k-btn-er" : "k-btn3") + ' xs rp" data-reset="' + esc(a.sabun) + '">' + (armed === a.sabun ? "한 번 더 누르면 초기화" : "초기화") + '</button>';
         /* #313 '직접' 추가한 관리자(마스터 · 나 제외)만 [빼기] — 두 번 누르기 */
         if (!a.auto && !a.master && a.sabun !== me) btn += '<button type="button" class="k-btn ' + (armedX === a.sabun ? "k-btn-er" : "k-btn3 aa-x") + ' xs rp" data-rmadm="' + esc(a.sabun) + '">' + (armedX === a.sabun ? "한 번 더 누르면 빼요" : "빼기") + '</button>';
         var fl = a.sabun === justAdd && !justShown ? " aa-new" : flashAdm === a.sabun ? " aa-flash" : "";
         return '<div class="tr c g-adm' + fl + '" role="row" data-adm="' + esc(a.sabun) + '"><span class="k-av">' + esc((a.name || "?").charAt(0)) + '</span><span class="nm">' + esc(a.name || "(이름 없음)") + '</span><span class="t2">' + esc(a.sabun) + '</span>' +
           '<span class="el t2" title="' + esc(a.org || "") + '">' + esc(Route.org(a.org) || "—") + '</span>' +
           '<span>' + (a.master ? '<span class="k-pill ac s">마스터</span>' : '') + '</span><span class="t2" data-k="추가">' + (a.auto ? "자동" : "직접") + '</span>' +
-          '<span>' + (a.state === "init" ? '<span class="k-pill wa s">처음 0000</span>' : '<span class="k-pill ok s">바꿈</span>') + '</span>' +
+          '<span>' + (a.state === "init" ? '<span class="k-pill wa s">처음 그대로</span>' : '<span class="k-pill ok s">바꿈</span>') + '</span>' +
           (a.lastAt ? '<span class="t2" data-k="마지막 접속">' + esc(relAt(a.lastAt)) + '</span>' : '<span class="mu">접속 전</span>') + '<span class="aa-btns">' + btn + '</span></div>';
       }).join("");
       if (justAdd) justShown = true;
@@ -3352,7 +3353,7 @@
         var nm = ((r.admins || []).filter(function(a){ return a.sabun === v; })[0] || {}).name || "";
         $("aaIn").value = "";
         var w = $("aaWho"); w.className = "aa-who ok"; w.innerHTML = '<span class="aa-st">✓ ' + esc(nm) + '님을 관리자로 추가했어요</span>';
-        kmsg("admMsg", "ok", nm + "님을 관리자로 추가했어요. 처음 비밀번호 0000을 그 사람에게 알려 주세요.");
+        kmsg("admMsg", "ok", nm + "님을 관리자로 추가했어요. 처음 비밀번호를 그 사람에게 알려 주세요.");
       }).catch(function(){ go.textContent = "관리자로 추가"; aaState(); kmsg("admMsg", "er", "추가하지 못했어요. 잠시 뒤 다시 해 주세요."); });
     }
     $("admList").addEventListener("click", function(e){
@@ -3390,7 +3391,7 @@
       armed = null; b.disabled = true; b.innerHTML = SPIN + "처음 상태로 되돌리는 중…";
       gateFetch({ action:"adminReset", sid: adminSes.sid, target: who }).then(function(r){
         if (!r.ok) throw new Error(r.error);
-        lastList = r.admins; drawAdmins(); kmsg("admMsg", "ok", "초기화했어요. 처음 비밀번호 0000을 그 사람에게 알려 주세요.");
+        lastList = r.admins; if (r.acc) OP.acc = r.acc; drawAdmins(); kmsg("admMsg", "ok", "초기화했어요. 처음 비밀번호를 그 사람에게 알려 주세요.");
       }).catch(function(){ drawAdmins(); kmsg("admMsg", "er", "초기화하지 못했어요."); });
     });
     /* v34 #282 · #284 🔒 조회수 보정 칸(마스터만) */
@@ -3443,7 +3444,7 @@
        본사 직원(#309 기준) + 직접 등록한 사람을 파트별 카드로 · 사람마다 소속 파트 · 볼 수 있는 파트 드롭다운 · 누르는 즉시 저장 */
     var OP_PARTS = ["영업개발파트", "마케팅파트", "경영지원파트", "인사총무파트", "준법지원파트", "계약관리파트", "리스크관리파트", "시스템파트", "하이브리드추진단"], OP_NONE = "소속 파트 없음";
     var OP_RANKS = ["사원", "주임", "대리", "과장", "차장", "부장", "프로", "팀장", "파트장", "대표"];
-    var OP = { rows: null, master: {}, rank: {}, just: {}, flash: {}, q: {}, busy: {}, open: {}, filt: "all", find: "", menu: null, inited: false, gone: {} };
+    var OP = { rows: null, master: {}, rank: {}, just: {}, flash: {}, q: {}, busy: {}, open: {}, filt: "all", find: "", menu: null, inited: false, gone: {}, acc: null, arm: "", armT: 0 };   /* #587 acc = 사번마다 비밀번호 바꿈 여부(p) · 마지막 접속(l) — 관리자 표와 같은 기록 · arm = [초기화]를 한 번 누른 사번 */
     var OP_CK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     var OP_DN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
     function opRM(){ return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches; }
@@ -3470,7 +3471,7 @@
       if (x.parts.length) return { c: "", h: (x.own ? '<i>본인 파트 +</i> ' : '') + esc(x.parts.join(" · ")), t: (x.own ? "본인 파트 + " : "") + x.parts.join(" · ") };
       return x.own ? { c: "", h: "본인 파트만" } : { c: " nop", h: "볼 수 있는 파트 없음" };
     }
-    function opTake(r){ OP.master = {}; var rows = []; (r.list || []).forEach(function(x){ if (x.master){ OP.master[x.sabun] = 1; if (x.part) rows.push({ sabun: x.sabun, part: x.part, all: false, parts: [] }); } else rows.push(x); }); OP.rows = rows; OP.people = null; }
+    function opTake(r){ if (r && r.acc) OP.acc = r.acc; OP.master = {}; var rows = []; (r.list || []).forEach(function(x){ if (x.master){ OP.master[x.sabun] = 1; if (x.part) rows.push({ sabun: x.sabun, part: x.part, all: false, parts: [] }); } else rows.push(x); }); OP.rows = rows; OP.people = null; }
     function opShow(){
       if (!adminSes || !adminSes.master) return;
       var p0 = OP.rows ? null : $("opList"); if (p0 && !p0.firstChild) p0.innerHTML = '<div class="k-empty"><b>' + SPIN + '불러오는 중…</b></div>';
@@ -3491,8 +3492,20 @@
       else { lb = opLabel(x); cell = '<div class="op-c"><button type="button" class="op-sel' + lb.c + '" data-ops="' + esc(x.sabun) + '" aria-haspopup="listbox" aria-expanded="false"' + (lb.t ? ' title="' + esc(lb.t) + '"' : '') + '><span class="v">' + lb.h + '</span>' + OP_DN + '</button></div>'; }
       var fl = OP.flash[x.sabun] && Date.now() - OP.flash[x.sabun] < 2400 ? ' op-fl" style="--fd:-' + (Date.now() - OP.flash[x.sabun]) + 'ms' : '';
       return '<div class="op-r' + fl + '" data-opr="' + esc(x.sabun) + '"><span class="nm"><span>' + opMark(x.name) + '</span>' + (rk ? '<span class="rk">' + esc(rk) + '</span>' : '') + (x.man ? '<span class="op-man">직접 등록</span>' : '') + '</span><span class="sb">' + opMark(x.sabun) + '</span>' +
-        pc + cell + '<span class="dt">' + esc(x.master ? "—" : opDay(x)) + '</span><span class="op-x">' + (x.man ? '<button type="button" class="op-rm" data-opx="' + esc(x.sabun) + '">빼기</button>' : '') + '</span></div>';
+        pc + cell + '<span class="dt">' + esc(x.master ? "—" : opDay(x)) + '</span>' + opAccHtml(x) + '</div>';
     }
+    /* #587 ⑤ ⑥ · #589 ④ 비밀번호 알약 · 마지막 접속 · [초기화](바꾼 사람 줄에만 · 내 줄엔 없음 · 한 번 누르면 3초 동안 '한 번 더 누르면 초기화' — 그동안 그 줄 [빼기]는 숨김).
+       창구가 예전 버전이라 기록(acc)을 안 주면 두 칸은 비워 둠 */
+    function opAccHtml(x){
+      var a = OP.acc ? (OP.acc[x.sabun] || { p: 0, l: "" }) : null, me = adminSes ? adminSes.sabun : "", arm = OP.arm === x.sabun;
+      var rs = a && a.p && x.sabun !== me ? '<button type="button" class="op-rs' + (arm ? ' er' : '') + '" data-oprs="' + esc(x.sabun) + '">' + (arm ? "한 번 더 누르면 초기화" : "초기화") + '</button>' : '';
+      return '<span class="pw">' + (a ? (a.p ? '<span class="k-pill ok s">바꿈</span>' : '<span class="k-pill wa s">처음 그대로</span>') : '') + '</span>' +
+        '<span class="la' + (a && !a.l ? ' mu' : '') + '">' + (a ? (a.l ? esc(opLast(a.l)) : "접속 전") : '') + '</span>' +
+        '<span class="op-x">' + rs + (x.man && !(arm && rs) ? '<button type="button" class="op-rm" data-opx="' + esc(x.sabun) + '">빼기</button>' : '') + '</span>';
+    }
+    /* 보드 글 모양: 오늘 14:50 / 12.27 17:40 / 접속 전(칸 너비 92 ~ 104에 맞는 짧은 꼴 — 올해가 아니면 25.12.27) */
+    function opLast(l){ var m = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d:\d\d)/.exec(atN(l) || ""); if (!m) return ""; var t = kstDay(0); if (m[1] + "-" + m[2] + "-" + m[3] === t) return "오늘 " + m[4]; return m[1] === t.slice(0, 4) ? m[2] + "." + m[3] + " " + m[4] : m[1].slice(2) + "." + m[2] + "." + m[3]; }
+    function opRowPaint(sb){ var x = opRowOf(sb), el = $("opList").querySelector('.op-r[data-opr="' + sb + '"]'); if (!x || !el) return; var t = document.createElement("div"); t.innerHTML = opRowHtml(x); if (OP.menu && el.contains(OP.menu.btn)) opMenuClose(true); el.replaceWith(t.firstChild); }
     function opDraw(keepMenu){
       var L = opPeople(); if (!L) return;
       if (!keepMenu) opMenuClose(true);
@@ -3508,7 +3521,7 @@
         var wide = all.filter(function(x){ return opKind(x) === "wide"; }).length, none = all.filter(function(x){ return opKind(x) === "none"; }).length, open = q ? true : !!OP.open[pn];
         html += '<section class="op-pc' + (open ? '' : ' fold') + (pn === OP_NONE ? ' op-nop' : '') + '" data-opg="' + esc(pn) + '"><button type="button" class="op-pc-h" aria-expanded="' + open + '">' + OP_DN + '<span class="pn">' + esc(pn) + '</span><span class="n">' + nf(all.length) + '명</span><span class="sm2">' +
           (wide ? '<span class="k-pill s in2">다른 파트 포함 ' + wide + '</span>' : '') + (none ? '<span class="k-pill s er2">볼 수 있는 파트 없음 ' + none + '</span>' : '') + '</span></button>' +
-          '<div class="op-pb"' + (open ? '' : ' hidden') + '><div class="op-r th"><span>이름</span><span>사번</span><span>소속 파트</span><span>관리자 페이지에서 볼 수 있는 파트</span><span>바꾼 날</span><span></span></div>' +   /* #448 ⑥ 더 보기 없음 — 모두 */
+          '<div class="op-pb"' + (open ? '' : ' hidden') + '><div class="op-r th"><span>이름</span><span>사번</span><span>소속 파트</span><span>관리자 페이지에서 볼 수 있는 파트</span><span>바꾼 날</span><span>비밀번호</span><span>마지막 접속</span><span></span></div>' +   /* #448 ⑥ 더 보기 없음 — 모두 · #587 ⑤ 칸 3개 */
           rows.map(opRowHtml).join("") + '</div></section>';
       });
       if (!html){
@@ -3679,6 +3692,18 @@
         var b;
         if ((b = e.target.closest(".op-mi"))){ opPick(b); return; }
         if ((b = e.target.closest("[data-ops], [data-opt]"))){ if (OP.menu && OP.menu.btn === b) opMenuClose(); else opMenuOpen(b); return; }
+        if ((b = e.target.closest("[data-oprs]"))){   /* #587 ⑥ [초기화] — 관리자 표와 같은 두 번 누르기(3초) */
+          var who = b.dataset.oprs, was = OP.arm; clearTimeout(OP.armT);
+          if (was !== who){ OP.arm = who; if (was) opRowPaint(was); opRowPaint(who); OP.armT = setTimeout(function(){ if (OP.arm === who){ OP.arm = ""; opRowPaint(who); } }, 3000); return; }
+          OP.arm = ""; b.disabled = true; b.classList.remove("er"); b.innerHTML = SPIN + "되돌리는 중…";
+          gateFetch({ action:"adminReset", sid: adminSes.sid, target: who }).then(function(r){
+            if (!r.ok) throw new Error(r.error);
+            if (r.acc) OP.acc = r.acc; else if (OP.acc && OP.acc[who]) OP.acc[who].p = 0;
+            if (r.admins){ lastList = r.admins; drawAdmins(); }   /* 관리자 표도 같은 값 */
+            opRowPaint(who); kmsg("opMsg", "ok", "초기화했어요. 처음 비밀번호를 그 사람에게 알려 주세요.");
+          }).catch(function(){ opRowPaint(who); kmsg("opMsg", "er", "초기화하지 못했어요."); });
+          return;
+        }
         if ((b = e.target.closest("[data-opx]"))){   /* #449 ⑤ 직접 등록한 사람 빼기 — 묻지 않고 · 되돌리기 5초 */
           var sb = b.dataset.opx, z = opRowOf(sb), rowd = (OP.rows || []).filter(function(q){ return q.sabun === sb; })[0]; if (!z || !rowd) return;
           var keep = { name: rowd.name, rank: rowd.rank, part: rowd.part || OP_NONE, all: !!rowd.all, parts: (rowd.parts || []).slice() }, row = b.closest(".op-r");
@@ -4432,11 +4457,11 @@
 
   /* ---------- #303 온보딩북: 화면 코드(onboard.js · ob-admin.js)는 [온보딩북]을 처음 열 때만 받음 ---------- */
   var OBAdm = (function(){
-    var P = null, V = "20261228c";
+    var P = null, V = "20261228g";
     function js(src){ return new Promise(function(ok, no){ var e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = function(){ no(new Error("load")); }; document.head.appendChild(e); }); }
     function css(href){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); return new Promise(function(ok){ l.onload = ok; l.onerror = ok; }); }
     function load(){
-      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261228c")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
+      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261228g")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
     }
     var hooks = {
       esc: esc, toast: toast, toastAct: toastAct, modal: Modal, reduce: REDUCE,
@@ -4489,7 +4514,7 @@
       var p = String(h || "").replace(/^#\/?/, "").split("/");
       if (p[0] === "analytics") return { view:"analytics", key: p.length > 1 ? decodeURIComponent(p.slice(1).join("/")) : "" };   /* #87 사이트 [분석 보기] */
       if (p[0] === "members" || (p[0] === "settings" && p[1] === "members")) return { view:"members" };
-      if (p[0] === "onboarding") return { view:"onboarding" };   /* #303 온보딩북 */
+      if (p[0] === "onboarding") return { view:"onboarding", sub: p[1] === "req" ? "req" : "" };   /* #303 온보딩북 · #590 둘째 탭(업무요청) 주소 */
       if (p[0] === "settings" && p[1] === "log"){ setTimeout(function(){ if (typeof SyncLog !== "undefined") SyncLog.open(); }, 0); return { view:"members" }; }   /* #99 예전 주소 → 회원 관리 + 기록 창 */
       if (p[0] === "settings"){
         var m = p[1]; if (MENUS.indexOf(m) < 0) m = "me";      /* 11-12 사용자 요청: 메뉴 없이 들어오면 늘 첫 메뉴(내 계정) */
@@ -4497,19 +4522,28 @@
       }
       return { view:"courses" };
     }
-    function hashOf(r){ return r.view === "settings" ? "#/settings/" + r.menu : "#/" + r.view; }
+    function hashOf(r){ return r.view === "settings" ? "#/settings/" + r.menu : "#/" + r.view + (r.view === "onboarding" && r.sub ? "/" + r.sub : ""); }
     /* #468 ③ 화면 바꾸기 = 보던 화면 0.16초 옅어짐(.4,0,1,1) → 안 보일 때 맨 위로 · 바꿈 → 새 화면 줄들 소프트 라이즈(36ms씩) */
     var VIEW_EL = { courses:"app", settings:"setView", analytics:"anaView", members:"memView", onboarding:"obAdmView" }, swT = 0, swA = null, swNow = false;
     function navCur(v){ document.querySelectorAll("#barNav [data-view], #bnav [data-view]").forEach(function(a){ if (a.dataset.view === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }); }
     function swDone(){ var a = swA; swA = null; if (a) a.cancel(); }
     function apply(){
-      if (swT){ clearTimeout(swT); swT = 0; swDone(); }   /* 옅어지는 중에 또 누르면 바로 다음 화면으로 */
       var r = parse(location.hash);
       if (onlyOb() && r.view !== "onboarding") r = r.view === "settings" ? { view:"settings", menu:"me" } : { view:"onboarding" };   /* #368 ② · #443 주소로 들어와도 온보딩북 · 설정은 내 계정만 */
       var h = hashOf(r);
+      /* #575 ② 옅어지는 중에 또 누름: 다른 화면이면 가던 옅어짐을 그대로 두고 끝날 때 마지막에 누른 화면으로(끊고 처음부터 다시 옅어지지 않음) ·
+         보던 화면으로 되돌아오면 지금 보이는 진하기에서 다시 진해짐 */
+      if (swT){
+        var oe0 = curView && $(VIEW_EL[curView]);
+        if (r.view !== curView && swA && oe0 && !oe0.hidden){ navCur(r.view); return; }
+        clearTimeout(swT); swT = 0;
+        var op0 = swA && oe0 ? +getComputedStyle(oe0).opacity : 1; swDone();
+        if (oe0 && op0 < 0.98 && oe0.animate && !REDUCE) oe0.animate([{ opacity: op0 }, { opacity: 1 }], { duration: 140, easing: "ease" });
+        navCur(curView);
+      }
       /* 12-23 사용자 '오늘 하루 보지 않기를 누르면 화면이 끝없이 깜빡임' — 옅어진 뒤 두 번째 apply()가 또 물어서(창 없이 바로 나감) 끝없이 돌았음 → 이미 나가기로 한 뒤(swNow)엔 다시 묻지 않음 */
       /* #350 ⑥ 온보딩북 편집 화면에 노란 점(저장 안 된 세부 업무)이 있으면 다른 메뉴로 가기 전에 묻기 */
-      if (cur === "#/onboarding" && h !== cur && !obPass && !swNow && window.OBEdit && window.OBEdit.isOpen() && window.OBEdit.pending && window.OBEdit.pending()){
+      if (/^#\/onboarding/.test(cur || "") && !/^#\/onboarding/.test(h) && !obPass && !swNow && window.OBEdit && window.OBEdit.isOpen() && window.OBEdit.pending && window.OBEdit.pending()){
         history.replaceState(null, "", cur); window.OBEdit.askLeave(function(){ obPass = true; location.hash = h; }); return;
       }
       obPass = false;
@@ -4541,17 +4575,27 @@
       if (swNow && SC.softRise){ var nv = $(VIEW_EL[r.view]); requestAnimationFrame(function(){ if (nv && !nv.hidden && r.view !== "onboarding") SC.softRise(nv); }); }   /* 온보딩북은 자기 등장(#467) */
       if (SC.obThemeEnter){ if (r.view === "onboarding") SC.obThemeEnter(); else SC.obThemeLeave(); }   /* #379 */
     }
-    var mnT = 0, mnA = null;
+    var mnT = 0, mnA = null, mnW = null;
     function menu(m, first){
       var lock = MASTER[m] && !isMaster(), want = lock ? "nomaster" : m;
       document.querySelectorAll("#setNav [data-set]").forEach(function(a){ if (a.dataset.set === m) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
       /* #468 ③ 설정 왼쪽 메뉴: 보던 칸 0.16초 옅어짐 → 맨 위로 · 칸 바꿈 → 새 칸 줄들 소프트 라이즈 */
+      var oldP = document.querySelector("#setMain [data-page]:not([hidden])");
+      /* #575 ② 옅어지는 중에 또 누름: 다른 칸이면 가던 옅어짐 그대로 · 끝나면 마지막에 누른 칸으로 / 보던 칸이면 지금 보이는 진하기에서 다시 진해짐 */
+      if (mnT && mnA && oldP && !first && !$("setView").hidden){
+        if (oldP.dataset.page !== want){ mnW = [m, lock, want]; return; }
+        clearTimeout(mnT); mnT = 0; mnW = null;
+        var op1 = +getComputedStyle(oldP).opacity; mnA.cancel(); mnA = null;
+        if (op1 < 0.98 && oldP.animate && !REDUCE) oldP.animate([{ opacity: op1 }, { opacity: 1 }], { duration: 140, easing: "ease" });
+        return;
+      }
       if (mnT){ clearTimeout(mnT); mnT = 0; }
       if (mnA){ mnA.cancel(); mnA = null; }
-      var oldP = document.querySelector("#setMain [data-page]:not([hidden])");
+      mnW = null;
       if (!first && oldP && oldP.dataset.page !== want && oldP.animate && !REDUCE && !$("setView").hidden){
+        mnW = [m, lock, want];
         mnA = oldP.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SC.T_OUT || 160, easing: SC.EZ_OUT || "cubic-bezier(.4,0,1,1)", fill: "forwards" });
-        mnT = setTimeout(function(){ mnT = 0; var a = mnA; mnA = null; menuSwap(m, lock, want, first); if (a) a.cancel(); }, SC.T_OUT || 160);
+        mnT = setTimeout(function(){ mnT = 0; var a = mnA, w9 = mnW || [m, lock, want]; mnA = null; mnW = null; menuSwap(w9[0], w9[1], w9[2], false); if (a) a.cancel(); }, SC.T_OUT || 160);
         return;
       }
       menuSwap(m, lock, want, first);
@@ -5344,7 +5388,7 @@
     var MQ = window.matchMedia ? matchMedia("(max-width:980px), (pointer:coarse)") : null, B = document.body, H = document.documentElement;
     var ind = document.createElement("div"), msg = document.createElement("div");
     ind.className = "aptr"; ind.setAttribute("aria-hidden", "true");
-    ind.innerHTML = '<span class="aptr-c"><span class="aptr-r"></span><svg class="aptr-a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>' + IC_SPIN.replace('class="spin"', 'class="aptr-s"') + '</span><span class="aptr-t">당겨서 새로고침</span>';
+    ind.innerHTML = '<div class="aptr-in"><span class="aptr-c"><span class="aptr-r"></span><svg class="aptr-a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>' + IC_SPIN.replace('class="spin"', 'class="aptr-s"') + '</span><span class="aptr-t">당겨서 새로고침</span></div>';
     msg.className = "aptr-msg"; msg.setAttribute("role", "status"); msg.setAttribute("aria-live", "polite");
     B.appendChild(ind); B.appendChild(msg);
     var y0 = null, x0 = 0, on = false, pull = 0, busy = false, READY = 76, REST = 60, msgT = null;
@@ -5360,7 +5404,7 @@
     function set(px, anim){
       pull = px; H.classList.toggle("aptr-anim", !!anim);
       H.style.setProperty("--aptr", (REDUCE ? 0 : px) + "px");
-      ind.style.height = Math.max(px, REDUCE && px ? REST : 0) + "px";
+      ind.style.setProperty("--ph", Math.max(px, REDUCE && px ? REST : 0) + "px");   /* #575 높이 대신 translate(admin.css .aptr) */
       ind.style.setProperty("--p", Math.min(1, px / READY).toFixed(3));
       H.classList.toggle("aptr-on", px > 0 || busy);
     }

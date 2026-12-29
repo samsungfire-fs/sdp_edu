@@ -2156,8 +2156,10 @@ input:autofill{-webkit-background-clip:text !important; background-clip:text !im
 @media (max-width:980px), (pointer:coarse){ body{overscroll-behavior-y:contain} }
 html.aptr-on .abar, html.aptr-on #app, html.aptr-on #setView, html.aptr-on #anaView, html.aptr-on #memView{translate:0 var(--aptr, 0px)}
 html.aptr-anim .abar, html.aptr-anim #app, html.aptr-anim #setView, html.aptr-anim #anaView, html.aptr-anim #memView{transition:translate 300ms cubic-bezier(.16,1,.3,1)}
-.aptr{position:fixed; left:0; right:0; top:0; height:0; z-index:60; overflow:hidden; pointer-events:none; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px}
-html.aptr-anim .aptr{transition:height 300ms cubic-bezier(.16,1,.3,1)}
+/* #575 ① 높이를 시간에 따라 바꾸지 않음 — 칸 높이는 늘 84px, 당긴 만큼(--ph) 화면 위 밖에서 내려오고 안쪽은 그 반만큼 되올림(자리 · 잘리는 선 그대로) */
+.aptr{position:fixed; left:0; right:0; top:0; height:84px; z-index:60; overflow:hidden; pointer-events:none; translate:0 calc(var(--ph, 0px) - 84px)}
+.aptr-in{height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; translate:0 calc((84px - var(--ph, 0px)) / 2)}
+html.aptr-anim .aptr, html.aptr-anim .aptr-in{transition:translate 300ms cubic-bezier(.16,1,.3,1)}
 .aptr-c{position:relative; width:36px; height:36px; flex:none; border-radius:50%; background:var(--k-s1); box-shadow:0 4px 12px rgba(18,18,26,.14); color:var(--k-t3); display:flex; align-items:center; justify-content:center}
 /* 테두리가 당긴 만큼 차오름 */
 .aptr-r{position:absolute; inset:0; border-radius:50%; background:conic-gradient(var(--k-ac) calc(var(--p, 0) * 1turn), var(--k-ln2, #E7E7F0) 0);
@@ -2722,12 +2724,17 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
 .pv2 .k-pill.er2{background:var(--k-erb); color:var(--k-er)}
 .pv2 .op-pb{border-radius:0 0 18px 18px}
 .pv2 .op-pb[hidden]{display:none}
-.pv2 .op-r{display:grid; grid-template-columns:200px 110px 220px 360px 80px minmax(0,1fr); align-items:center; gap:16px; min-height:58px; padding:9px 20px; box-shadow:inset 0 1px 0 var(--k-ln); font-size:15px; color:var(--k-t1); position:relative}
+/* #587 ⑦ 칸 8개(이름 · 사번 · 소속 파트 · 볼 수 있는 파트 · 바꾼 날 · 비밀번호 · 마지막 접속 · 버튼) — 1920에서 앞 다섯 칸 자리는 예전 그대로 */
+.pv2 .op-r{display:grid; grid-template-columns:minmax(140px,200px) minmax(92px,110px) minmax(150px,220px) minmax(160px,360px) minmax(56px,80px) minmax(84px,96px) minmax(92px,104px) minmax(160px,1fr); align-items:center; gap:16px; min-height:58px; padding:9px 20px; box-shadow:inset 0 1px 0 var(--k-ln); font-size:15px; color:var(--k-t1); position:relative}
 .pv2 .op-r.th{min-height:40px; padding-top:0; padding-bottom:0; font-size:12.5px; color:var(--k-t3)}
 .pv2 .op-r .nm{display:flex; align-items:baseline; gap:8px; min-width:0}
 .pv2 .op-r .nm>span:first-child{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .pv2 .op-r .rk{font-size:13px; color:var(--k-t3); flex:none}
-.pv2 .op-r .sb,.pv2 .op-r .dt{font-size:13.5px; color:var(--k-t2); font-variant-numeric:tabular-nums}
+.pv2 .op-r .sb,.pv2 .op-r .dt,.pv2 .op-r .la{font-size:13.5px; color:var(--k-t2); font-variant-numeric:tabular-nums}
+.pv2 .op-r .la{white-space:nowrap}
+.pv2 .op-r .la.mu{color:var(--k-t3)}
+.pv2 .op-r .pw{display:flex; align-items:center; min-width:0}
+.pv2 .op-r .pw .k-pill{white-space:nowrap}
 .pv2 .op-hit{background:none; color:var(--k-act); font-weight:800}
 .pv2 .op-c{position:relative; min-width:0}
 .pv2 .op-sel{display:flex; align-items:center; gap:8px; width:100%; height:40px; padding:0 12px 0 14px; border:0; border-radius:10px; background:var(--k-s2); font:inherit; font-size:14px; color:var(--k-t1); cursor:pointer; box-shadow:inset 0 0 0 1px transparent; transition:box-shadow .16s ease}
@@ -2759,7 +2766,15 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
 .pv2 .op-sel.nopart .v{color:var(--k-wa)}
 .pv2 .op-mn.org{width:260px}
 .pv2 .op-r .op-man{flex:none; align-self:center; font-size:11.5px; color:var(--k-t2); background:var(--k-s2); border-radius:5px; padding:2px 6px 3px; line-height:1}
-.pv2 .op-r .op-x{display:flex; justify-content:flex-end}
+.pv2 .op-r .op-x{display:flex; justify-content:flex-end; align-items:center; gap:6px; min-width:0}
+/* #587 ⑥ [초기화] = [빼기]와 같은 크기 · 글자색 --t1 · 한 번 누르면 빨간 테두리 */
+.pv2 .op-rs{flex:none; height:32px; padding:0 10px; border:0; border-radius:8px; background:transparent; box-shadow:inset 0 0 0 1px var(--k-ln2); color:var(--k-t1); font:inherit; font-size:13px; white-space:nowrap; cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:transform .12s ease, background-color .16s ease, box-shadow .16s ease, color .16s ease}
+.pv2 .op-rs:active{transform:scale(.97)}
+.pv2 .op-rs.er{box-shadow:inset 0 0 0 1px var(--k-erd); color:var(--k-er)}
+.pv2 .op-rs:disabled{cursor:default; color:var(--k-t3)}
+@media (hover:hover) and (pointer:fine){ .pv2 .op-rs:hover{background:var(--k-s2)} .pv2 .op-rs.er:hover{background:var(--k-erb)} }
+.pv2 .op-rs:focus-visible{outline:2px solid var(--k-ac); outline-offset:2px}
+.pv2 .op-rm{flex:none; white-space:nowrap}
 .pv2 .op-rm{height:32px; padding:0 10px; border:0; border-radius:8px; background:transparent; box-shadow:inset 0 0 0 1px var(--k-ln2); color:var(--k-er); font:inherit; font-size:13px; cursor:pointer; transition:transform .12s ease, background-color .16s ease}
 .pv2 .op-rm:active{transform:scale(.97)}
 @media (hover:hover) and (pointer:fine){ .pv2 .op-rm:hover{background:var(--k-erb)} }
@@ -2794,7 +2809,11 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
 .pv2 .op-r .op-c{z-index:2}
 .pv2 .op-r .op-c:has(.op-mn){z-index:40}
 @keyframes opFade{from{opacity:1}to{opacity:0}}
-@media (max-width:1280px){ .pv2 .op-r{grid-template-columns:160px 96px minmax(0,.8fr) minmax(0,1fr) 64px auto; gap:12px} .pv2 .op-add-r{grid-template-columns:repeat(4,minmax(0,1fr))} .pv2 .op-add-m{grid-column:1/4} }
+/* #587 보드 없는 폭(1430px 미만 — 보드 값으로는 여덟 칸이 한 줄에 안 들어감): 1281 ~ 1429 = 칸을 좁혀 한 줄 그대로(버튼 칸은 '한 번 더 누르면 초기화'가 들어가는 152 고정 — 줄마다 칸 자리가 같게) ·
+   1280 이하 = 앞 다섯 칸은 예전 좁은 화면 값 그대로, 비밀번호 · 마지막 접속 · 버튼은 둘째 줄로 */
+@media (max-width:1429px){ .pv2 .op-r{grid-template-columns:minmax(104px,160px) 86px minmax(120px,.8fr) minmax(130px,1fr) 50px 84px 92px 152px; gap:12px} }
+@media (max-width:1280px){ .pv2 .op-r{grid-template-columns:160px 96px minmax(0,.8fr) minmax(0,1fr) 64px; gap:8px 12px} .pv2 .op-r.th>span:nth-child(n+6){display:none} .pv2 .op-r .pw{grid-column:1} .pv2 .op-r .la{grid-column:2/4} .pv2 .op-r .op-x{grid-column:4/-1}
+  .pv2 .op-add-r{grid-template-columns:repeat(4,minmax(0,1fr))} .pv2 .op-add-m{grid-column:1/4} }
 @media (max-width:760px){
   .pv2 .op-sum{grid-template-columns:repeat(2,minmax(0,1fr))}
   .pv2 .op-r.th{display:none}
@@ -2804,6 +2823,7 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
   .pv2 .op-r .dt{display:none}
   .pv2 .op-r .op-x:empty{display:none}
   .pv2 .op-r .op-x{grid-column:1/-1}
+  .pv2 .op-r .pw{grid-column:1} .pv2 .op-r .la{grid-column:2; text-align:right}
   .pv2 .op-mn{width:min(320px, calc(100vw - 64px))}
   .pv2 .op-add-r{grid-template-columns:repeat(2,minmax(0,1fr))}
   .pv2 .op-add-m{grid-column:1/-1; min-height:24px}
