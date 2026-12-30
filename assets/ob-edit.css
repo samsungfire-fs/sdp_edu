@@ -194,7 +194,7 @@ body .oe-isv{font-weight:800 !important}
 .oe-over[hidden]{display:none}
 /* 글 칸 */
 .oe-flow{outline:none;min-height:60px;caret-color:#4F5BFF;cursor:text}
-@media screen{ [data-theme="dark"] .oe-flow{caret-color:#8FAEFF} [data-theme="dark"] .oe-flow .ob-path .gt,[data-theme="dark"] .oe-flow a{color:#8FAEFF} [data-theme="dark"] .oe-hint,[data-theme="dark"] .oe-flow > .ob-h:first-child:has(> br:only-child)::before,[data-theme="dark"] .oe-flow > .ob-p::before{color:#5E6684 !important} }
+@media screen{ [data-theme="dark"] .oe-flow{caret-color:#A3A9FF} [data-theme="dark"] .oe-flow .ob-path .gt,[data-theme="dark"] .oe-flow a{color:#A3A9FF} [data-theme="dark"] .oe-hint,[data-theme="dark"] .oe-flow > .ob-h:first-child:has(> br:only-child)::before,[data-theme="dark"] .oe-flow > .ob-p::before{color:#5E6684 !important} }
 /* #339 1쪽 머리에서 바로 고치기: 한 줄 설명(마우스를 올리면 점선 #C9D3EA) · 담당자 칸 · 담당 팀 🔒 */
 .oe-ps .ob-dd.oe-ped{cursor:text;border-radius:4px;outline:1px dashed transparent;outline-offset:3px;transition:outline-color .14s ease;min-height:1.5em}
 .oe-ps .ob-dd.oe-ped:hover,.oe-ps .ob-dd.oe-on{outline-color:#C9D3EA}
@@ -208,7 +208,7 @@ body .oe-pin2{display:block;width:100%;height:26px;padding:0 8px;border:0;border
 .oe-pin2::placeholder{color:#9AA0B2;font-weight:400}
 @media screen{
   [data-theme="dark"] .oe-ps .ob-dd.oe-ped:hover,[data-theme="dark"] .oe-ps .ob-dd.oe-on{outline-color:#45455B}
-  [data-theme="dark"] .oe-ps .ob-dd.oe-on{outline-color:#8FAEFF;color:#E6E9F2}
+  [data-theme="dark"] .oe-ps .ob-dd.oe-on{outline-color:#A3A9FF;color:#E6E9F2}
   [data-theme="dark"] .oe-tlk{color:#7F87A3}
   [data-theme="dark"] body .oe-pin2{background:#15151D;color:#F1F3F9;box-shadow:inset 0 0 0 2px #5B7DFF}
   [data-theme="dark"] .oe-ps .oe-own:hover{box-shadow:inset 0 0 0 1.5px #5B7DFF}
@@ -320,7 +320,7 @@ body .oe-kl{font-weight:800 !important}
 .oe-lc .lu{display:inline-flex;align-items:center;gap:5px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 8px;color:#C9D6FA}
 .oe-lc button{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 9px;border:0;border-radius:7px;background:transparent;color:#fff;font:inherit;cursor:pointer}
 .oe-lc button:hover{background:rgba(255,255,255,.12)}
-[data-theme="dark"] .oe-lkl li.on,[data-theme="dark"] .oe-lkl li:hover{background:#2D2D3B;color:#8FAEFF}
+[data-theme="dark"] .oe-lkl li.on,[data-theme="dark"] .oe-lkl li:hover{background:#2D2D3B;color:#A3A9FF}
 [data-theme="dark"] .oe-lc{background:#0B0E16;box-shadow:0 0 0 1px #30303F,0 10px 26px -10px rgba(0,0,0,.6)}
 @media (prefers-reduced-motion:reduce){.oe-lkl li{animation:none}}
 .oe-lk{display:flex;gap:8px;padding:0 4px}
@@ -559,7 +559,7 @@ body .ob-dinfo .oe-cfull{font-weight:400 !important}
   [data-theme="dark"] .ob-dinfo .oe-chips .oe-chip{background:#252852;color:#C9D6FF}
   [data-theme="dark"] .oe-chip button{color:#C9D6FF}
   [data-theme="dark"] .oe-chip button:hover{background:rgba(201,214,255,.14)}
-  [data-theme="dark"] .oe-chip.dropb{box-shadow:-3px 0 0 -1px #8FAEFF}
+  [data-theme="dark"] .oe-chip.dropb{box-shadow:-3px 0 0 -1px #A3A9FF}
 }
 @media (max-width:900px){
   .oe-body{align-items:stretch}
@@ -576,7 +576,7 @@ body .ob-dinfo .oe-cfull{font-weight:400 !important}
 }
 
 /* ===== #353 연필 표시 · #354 비공개 글자 칩 · #356 업무 고르기 · #357 줄 안 순서 · 정렬 ===== */
-/* 연필 칩: 바탕 #EDF2FF + 파란 연필 #4F5BFF (다크 #252852 + #8FAEFF) · 반지름 6 */
+/* 연필 칩: 바탕 #EDF2FF + 파란 연필 #4F5BFF (다크 #252852 + #A3A9FF) · 반지름 6 */
 .oe-pc{display:inline-flex;align-items:center;justify-content:center;flex:none;width:18px;height:18px;margin-left:8px;border-radius:6px;background:#EDF2FF;color:#4F5BFF;vertical-align:middle;position:relative;top:-1px;font-style:normal;pointer-events:none}
 .oe-pc.t{width:20px;height:20px;top:-2px}
 .oe-pc svg{display:block}
@@ -621,7 +621,7 @@ body .oe-dll .oe-di.cur .oe-dib .tx{font-weight:800 !important}
 .oe-dg:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){ .oe-pen,.oe-ps .ob-dt.oe-ped{transition:none} }
 @media screen{
-  [data-theme="dark"] .oe-pc{background:#252852;color:#8FAEFF}
+  [data-theme="dark"] .oe-pc{background:#252852;color:#A3A9FF}
 }
 
 /* #361 '삭제할까요?' 창 */
@@ -866,7 +866,7 @@ body .oe-av{font-weight:800 !important}
 .oe-im .sep{display:block;height:1px;margin:5px 6px;background:var(--ln,#E6E9F2)}
 [data-theme="dark"] .oe-im{background:#17171F;color:#E6E9F2;box-shadow:0 0 0 1px #343446,0 18px 40px -14px rgba(0,0,0,.7)}
 [data-theme="dark"] .oe-im button:hover{background:#2C2C3B}
-[data-theme="dark"] .oe-im button.ac,[data-theme="dark"] .oe-im button.ac .ic{color:#8FAEFF}
+[data-theme="dark"] .oe-im button.ac,[data-theme="dark"] .oe-im button.ac .ic{color:#A3A9FF}
 #oePgs .ob-img.oe-rpl{outline:3px solid #4F5BFF;outline-offset:2px}
 #oePgs .ob-img .oe-rplt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:7px 12px;border-radius:9px;background:rgba(79,91,255,.92);color:#fff;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}
 #oePgs .ob-img.oe-rbusy::after{content:"";position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:3px solid rgba(79,91,255,.25);border-top-color:#4F5BFF;animation:oeSpin .8s linear infinite}
@@ -877,7 +877,7 @@ body .oe-av{font-weight:800 !important}
 .oe-lv:not(.on){padding-left:7px}
 .oe-lv .av{position:relative;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#DCE5FF;color:#4F5BFF;flex:none}
 .oe-lv.on .av::after{content:"";position:absolute;right:-1px;bottom:-1px;width:6px;height:6px;border-radius:50%;background:#18A058;box-shadow:0 0 0 1.5px var(--s1,#fff)}
-[data-theme="dark"] .oe-lv{background:#2C2C3B;color:#C9D1E8}[data-theme="dark"] .oe-lv .av{background:#414157;color:#8FAEFF}
+[data-theme="dark"] .oe-lv{background:#2C2C3B;color:#C9D1E8}[data-theme="dark"] .oe-lv .av{background:#414157;color:#A3A9FF}
 @media (prefers-reduced-motion:reduce){.oe-lv{animation:none}}
 /* #402 ① · #403 ④ · #404 묻는 창 한 모양 — 폭 360 · 모서리 20 · 안쪽 24/22/20 · 제목 18 굵게 · 설명 14 · 버튼 아래 꽉 1 : 1.7 · 높이 46 */
 .modal:has(> .oe-q){width:360px;border-radius:20px;padding:24px 22px 20px}

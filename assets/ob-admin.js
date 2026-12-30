@@ -71,6 +71,7 @@
   function ensureMyTeam() {
     var n = orgTeam((H.who() || {}).org); if (!n || !M) return null;
     var t = M.teams.filter(function (x) { return orgTeam(x.name) === n; })[0];
+    if (!t && PARTS.indexOf(n) < 0) return null;   /* #603 소속이 회사 이름뿐인 사람(대표 등) = 소속 파트 없음 — 회사 이름으로 된 파트를 만들지 않음 */
     if (!t) { t = { id: uid("t"), name: n, order: M.teams.length ? Math.max.apply(null, M.teams.map(function (x) { return x.order || 0; })) + 1 : 1 }; M.teams.push(t); save(); }
     return t;
   }
@@ -84,13 +85,15 @@
   /* #348 ③ 김문주 대표: 소속과 상관없이 9개 파트 모두 보기(보기만) */
   /* 사용자 12-15 10:35 '일시적으로 영업개발파트 인원은 모든 파트 업무를 고칠 수 있게' — 끝낼 때 SALES_ALL = false (창구 v61 OB_SALES_ALL도 같이) */
   var SALES_ALL = false;   // #481 ③ 끔(12-21) — 영업개발파트도 본인 파트 + 받은 파트만(창구 v69 OB_SALES_ALL도 false)
-  /* #444 ③ 정식 오픈 전에 켬: 마스터 포함 모두 본인 파트만 고침(받은 파트 = 보기만). 지금(테스트)은 꺼 둠 — 창구 OB_OWN_EDIT_ONLY와 같이 */
-  var OWN_EDIT_ONLY = false;
+  /* #603 ② 다른 파트마다 안 보임 / 뷰어 / 에디터(설정 › 권한 · 창구 v76 로그인 답의 lv = { al: 다른 파트 모두, p: { 파트: v | e } }). 본인 파트 = 늘 에디터 · 뷰어 = 보기 전용(#545의 모양 · 마지막 업로드본). 창구에서도 같은 규칙으로 막음 */
+  function LV() { var l = (H.who() || {}).lv; return l && typeof l === "object" ? l : null; }
+  function lvAt(nm) { var l = LV(); return l ? l.al || (l.p || {})[orgTeam(nm)] || "" : ""; }
+  function g76() { return !!(H.who() || {}).g76; }   /* 창구가 v76 이상 */
   function wide() { return master() || (SALES_ALL && orgTeam((H.who() || {}).org) === "영업개발파트"); }
   /* #444 이 파트를 고칠 수 있는지: 마스터 · 영업개발 임시 = 모두, 아니면 내 파트 + (테스트 동안) 받은 파트 */
-  function canTeam(tid) { if (wide()) return true; var t = (M && M.teams || []).filter(function (z) { return z.id === tid; })[0], mt = myTeam(); if (!t) return false; if (mt && mt.id === tid) return true; if (OWN_EDIT_ONLY || isCeo()) return false; var gv = (H.who() || {}).obv; return gv === "*" || (Array.isArray(gv) && gv.map(orgTeam).indexOf(orgTeam(t.name)) > -1); }
+  function canTeam(tid) { if (wide()) return true; var t = (M && M.teams || []).filter(function (z) { return z.id === tid; })[0], mt = myTeam(); if (!t) return false; if (mt && mt.id === tid) return true; if (LV()) return lvAt(t.name) === "e"; if (isCeo()) return false; var gv = (H.who() || {}).obv; return gv === "*" || (Array.isArray(gv) && gv.map(orgTeam).indexOf(orgTeam(t.name)) > -1); }
   function grantedTeams() { var gv = (H.who() || {}).obv, all = gv === "*", got = Array.isArray(gv) ? gv.map(orgTeam) : []; if (master() || isCeo()) return []; return sorted(M && M.teams || []).filter(function (t) { return all || got.indexOf(orgTeam(t.name)) > -1; }).sort(function (a, b) { var ia = PARTS.indexOf(orgTeam(a.name)), ib = PARTS.indexOf(orgTeam(b.name)); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); }); }   /* #448 받은 파트(소속 없음일 때) */
-  function isCeo() { var who = H.who() || {}; return !master() && who.name === "김문주"; }
+  function isCeo() { var who = H.who() || {}, l = LV(); return !master() && who.name === "김문주" && (!l || l.al === "v"); }   /* #603 ④ 대표 = '다른 파트 모두 뷰어'일 때의 화면(9개 파트를 한 번에 · 보기만). 마스터가 권한을 다르게 정하면 보통 사람과 같은 길 */
   function myTeam() { var n = orgTeam((H.who() || {}).org); if (!n) return null; return M.teams.filter(function (t) { return orgTeam(t.name) === n; })[0] || null; }
   function stamp(iso) { if (!iso) return "—"; var t = new Date(iso); if (isNaN(t)) return "—"; var p = function (n) { return ("0" + n).slice(-2); }; return p(t.getMonth() + 1) + "." + p(t.getDate()) + " " + p(t.getHours()) + ":" + p(t.getMinutes()); }
 
@@ -286,7 +289,8 @@
     if (ST.ro || !H.repoWrite) return Promise.reject(new Error("notoken"));
     xs = [].concat(xs).filter(Boolean); opt = opt || {};
     if (!opt.repage && xs.some(function (x) { return x.team && !canTeam(x.team); })) { H.toast("이 파트 업무는 보기만 할 수 있어요"); return Promise.reject(new Error("notpart")); } var sent = xs.map(function () { return []; }), UPAT = {}, upDrop = function (x) { var e = UPAT[x.id]; if (e) { x.log = (x.log || []).filter(function (z) { return z !== e && !(z[0] === e[0] && z[1] === e[1] && z[2] === e[2]); }); delete UPAT[x.id]; } };
-    return xs.reduce(function (p, x, i) { return p.then(function () { return upImgs(x, sent[i]); }); }, Promise.resolve()).then(function () { return push(function (r) {
+    var okp = opt.repage ? Promise.resolve() : lvStill(xs); okp.catch(function () {});
+    return xs.reduce(function (p, x, i) { return p.then(function () { return upImgs(x, sent[i]); }); }, Promise.resolve()).then(function () { return okp; }).then(function () { return push(function (r) {
       /* #362 ③ 내가 연 뒤에 다른 사람이 같은 세부 업무를 먼저 저장했으면 묻기(다른 세부 업무만이면 그냥 합침) */
       if (!opt.force) {
         /* #474 ① 충돌 = 내가 시작한 버전 뒤에 '내가 아닌 사람'이 올렸을 때만(사번 기준). 나 혼자(다른 창 · 다른 PC) 올린 것이면 창 없이 그 위에 이어서 */
@@ -440,6 +444,7 @@
       x._uns = true; stash();
       if (e && e.message === "stale") { delete DRS.busy[x.id]; delete DRS.again[x.id]; OTH[x.id] = OTH[x.id] || 1; if (ed0 && ed0.isOpen() && ed0.curId() === x.id && ed0.other) ed0.other(); return false; }   /* 창구 v72: 다른 창이 먼저 저장함 */
       if (e && e.message === "locked") { drSt("locked", e); return false; }
+      if (e && e.message === "notpart") { x._drFail = true; drSt("fail", e); lvLost(); return false; }   /* #603 고치던 중에 뷰어 · 안 보임으로 바뀜 — 다시 보내지 않음 */
       try { console.warn("작성 중 내용 보내기 실패", tries + 1, e && (e.message || e)); } catch (er) {}
       if (tries < RETRY.length) { DRS.rt = DRS.rt || {}; DRS.rt[x.id] = setTimeout(function () { draftPut(x, tries + 1); }, RETRY[tries]); return false; }
       x._drFail = true; drSt("fail", e); return false;
@@ -456,6 +461,13 @@
     if (!drOk() || !x) return Promise.resolve({ ok: true, held: true, off: true });
     if (op === "free" && H.beacon && DRS.unloading) { H.beacon("obLock", { id: x.id, team: tname(x), op: "free", cid: RT.cid }); return Promise.resolve({ ok: true }); }
     return H.gate("obLock", { id: x.id, team: tname(x), op: op, cid: RT.cid }).then(function (r) { return r || { ok: false }; }, function () { return { ok: false, net: true }; });
+  }
+  var LVL = 0;
+  function lvLost() { if (Date.now() - LVL > 4000) H.toast("이 파트 업무는 보기만 할 수 있어요"); LVL = Date.now(); if (H.meAgain) H.meAgain(); }
+  /* 올리기 직전에 창구에 다시 물음(받은 파트만 — 본인 파트 · 마스터는 안 물음). 사진을 올리는 동안 같이 확인하므로 더 기다리지 않음 */
+  function lvStill(xs) {
+    if (!LV() || wide()) return Promise.resolve(); var mt = myTeam(), ts = {}; xs.forEach(function (x) { if (x.team && !(mt && mt.id === x.team)) ts[x.team] = x; });
+    return Promise.all(Object.keys(ts).map(function (k) { return lockOp(ts[k], "peek").then(function (r) { if (r && r.ok && r.view === true) { lvLost(); throw new Error("notpart"); } }); }));
   }
   function draftRetry() { var xs = M ? M.docs.filter(function (x) { return x._uns; }) : []; return Promise.all(xs.map(function (x) { return draftPut(x, RETRY.length); })); }   /* 손으로 [다시 저장] = 한 번만 */
   w.addEventListener("online", function () { if (M) draftRetry(); });
@@ -1175,7 +1187,7 @@
   function teamCard(t, q, isOpen, ceo, boss) {
     var all = RD().filter(function (x) { return x.team === t.id; }), docs = all.filter(function (x) { return hit(x, q); });
     if ((q || ST.mineOnly) && !docs.length) return { h: "", n: 0 };
-    if (q) isOpen = true; if (ST.mineOnly && !q) isOpen = !MC[t.id + "|@"]; var ro = ceo && ST.mineOnly;
+    if (q) isOpen = true; if (ST.mineOnly && !q) isOpen = !MC[t.id + "|@"]; var ro = ceo && (ST.mineOnly || !isCeo());   /* 보기 전용 칩 · 모양: '담당 업무만 보기'의 다른 파트 · 뷰어인 파트 */
     var rows = "";
     if (isOpen) {
       rows = all.length ? tableRows(docs, t.id, q, ceo) : '<div class="oa-tempty">아직 업무가 없어요.</div>';
@@ -1237,7 +1249,7 @@
       /* #518 '마스터만 보는 안내' 없앰(규칙은 그대로 동작) */
         '<div><span class="t">소속이 ○○파트 · ○○P</span><span class="v"><b>그 파트</b> 업무만 보여요.<br>‘영업개발P’도 영업개발파트로 읽어요.</span></div>' +
         '<div><span class="t">소속이 센터 · 추진단</span><span class="v">고객관리센터는 <b>마케팅파트</b>로 봐요.<br>하이브리드추진단은 <b>한 파트</b>로 봐요.</span></div>' +
-        '<div><span class="t">파트 목록</span><span class="v">9개 파트가 처음부터 다 있어요.<br>더 볼 파트는 <b>설정 › 온보딩북</b>에서 정해요.</span></div>' +
+        '<div><span class="t">파트 목록</span><span class="v">9개 파트가 처음부터 다 있어요.<br>더 볼 파트는 <b>설정 › 권한</b>에서 정해요.</span></div>' +
         '<div><span class="t">김문주 대표</span><span class="v">소속과 상관없이<br><b>9개 파트를 모두</b> 봐요.<br>보기만 해요.</span></div>' +
         '<div><span class="t">소속이 비어 있음</span><span class="v">목록 대신 이 글이 보여요.<br><b>“소속 파트가 비어 있어요.<br>소희수 프로에게 문의해 주세요.”</b></span></div></div></div>';
     } else if (!mine && grantedTeams().length) {
@@ -1246,7 +1258,7 @@
       scope = '<span class="ob-me-sub">받은 파트만 보여요.</span>';
       ST.none = !sd2.length;
       cntTxt = '파트 ' + gt.length + '개 · 세부 업무 ' + sd2.length + '개';
-      var gc = gt.map(function (t) { var c = teamCard(t, q, !!op2[t.id], OWN_EDIT_ONLY, false); gh += c.n; return c.h; }).join("");
+      var gc = gt.map(function (t) { var c = teamCard(t, q, !!op2[t.id], !canTeam(t.id), false); gh += c.n; return c.h; }).join("");
       body = q && !gh ? '<div class="oa-empty"><b>찾는 업무가 없어요</b><span>다른 단어로 검색해 보세요.</span><button type="button" class="ob-btn ob-b2" data-oa="qclr">검색어 지우기</button></div>' : gc;
     } else if (!mine) {
       /* #347 ③ 소속 글이 비어 있을 때만 */
@@ -1255,7 +1267,7 @@
       body = '<div class="oa-empty"><b>소속 파트가 비어 있어요.</b><span>소희수 프로에게 문의해 주세요.</span></div>';
     } else {
       /* #368 ① 일반 관리자: 내 파트 카드(업무 0개여도 늘) · #444 그 아래 '다른 파트' + 설정 › 온보딩북에서 받은 파트만(9개 파트 순서) — 테스트 동안은 받은 파트도 고침.
-         OWN_EDIT_ONLY(정식 오픈 전에 켬)면 받은 파트는 보기만. 영업개발파트 임시(SALES_ALL)는 지금처럼 모든 파트 */
+         #603 뷰어인 파트는 보기 전용 카드. 영업개발파트 임시(SALES_ALL)는 지금처럼 모든 파트 */
       var op = openSet(), wd = wide(), gv = (H.who() || {}).obv, gotAll = wd || gv === "*", got = Array.isArray(gv) ? gv.map(orgTeam) : [];
       var others = sorted(M.teams).filter(function (t) { return t.id !== mine.id && (gotAll || got.indexOf(orgTeam(t.name)) > -1); }).sort(function (a, b) { var ia = PARTS.indexOf(orgTeam(a.name)), ib = PARTS.indexOf(orgTeam(b.name)); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
       if (op[mine.id] === undefined) op[mine.id] = true;
@@ -1264,7 +1276,7 @@
       ST.none = !sd.length;
       cntTxt = '파트 ' + shown.length + '개 · 세부 업무 ' + sd.length + '개';
       var mc = teamCard(mine, q, !!op[mine.id], false, false), oh = 0;
-      var oc = others.map(function (t) { var c = teamCard(t, q, !!op[t.id], OWN_EDIT_ONLY, false); oh += c.n; return c.h; }).join("");
+      var oc = others.map(function (t) { var c = teamCard(t, q, !!op[t.id], !canTeam(t.id), false); oh += c.n; return c.h; }).join("");
       body = q && !mc.n && !oh ? '<div class="oa-empty"><b>찾는 업무가 없어요</b><span>다른 단어로 검색해 보세요.</span><button type="button" class="ob-btn ob-b2" data-oa="qclr">검색어 지우기</button></div>'
         : mc.h + (oc ? '<p class="oa-oth">다른 파트</p>' + oc : '');
     }
@@ -1324,9 +1336,31 @@
   function tabsOn() { return true; }   /* #591 ⑩ 대표님도 탭이 보임(보기만) */
   function tabsHtml() {
     if (!tabsOn()) return "";
-    var rv = rvCan(), t = ST.tab === "req" ? "req" : ST.tab === "rev" && rv ? "rev" : "list", bt = function (k, n) { return '<button type="button" role="tab" data-oa="tab" data-tab="' + k + '" aria-selected="' + (t === k) + '">' + n + '</button>'; };
-    return '<div class="obtab" role="tablist" aria-label="온보딩북 화면"><i class="obtab-i" aria-hidden="true"></i>' + bt("list", "업무 목록") + bt("req", "업무요청") + (rv ? bt("rev", "개발") : "")   /* #598 화면 이름 검수 → 개발(주소 · 코드 이름은 rev 그대로) */ + '</div>';   /* #596 ① 검수 담당 · 마스터에게만 3칸(틀 316) */
+    var rv = rvCan(), t = ST.tab === "req" ? "req" : ST.tab === "rev" && rv ? "rev" : "list", bt = function (k, n) { return '<button type="button" role="tab" data-oa="tab" data-tab="' + k + '" aria-selected="' + (t === k) + '"' + (rv && NB_L[k] ? ' aria-label="' + esc(nbLabel(k)) + '"' : '') + '>' + (rv ? '<span class="tl">' + n + '</span>' + (NB_L[k] ? nbHtml(k) : '') : n) + '</button>'; };
+    return '<div class="obtab' + (rv ? ' n3' : '') + '" role="tablist" aria-label="온보딩북 화면"><i class="obtab-i" aria-hidden="true"></i>' + bt("list", "업무 목록") + bt("req", "업무요청") + (rv ? bt("rev", "개발") : "")   /* #598 화면 이름 검수 → 개발(주소 · 코드 이름은 rev 그대로) */ + '</div>';   /* #596 ① 검수 담당 · 마스터에게만 3칸(틀 316) */
   }
+  /* #601 ③ ④ 탭 숫자(온보딩북 · 개발 권한이 있는 사람 · 마스터에게만 = 탭이 3칸일 때): 업무요청 = 개발로 넘어가지 않은 요청 · 개발 = 확인하지 않은 글(미확인 줄 개수). 검색 · 파트 칩과 상관없는 전체 수.
+     두 탭의 글을 미리 받지 않고 창구가 숫자 두 개만 줌(revCnt) · 글 목록 답에도 같이 옴(cnt) · 내가 바꾼 것은 답을 기다리지 않고 화면의 글로 바로 셈. 못 받으면 숫자만 안 보임 */
+  var NB = { req: null, rev: null, P: null, who: "" }, NB_L = { req: ["업무요청", "개발로 넘기지 않은 요청"], rev: ["개발", "확인하지 않은 글"] };
+  function nbN(k) { return NB.who === String((H.who() || {}).sabun || "") && NB[k] > 0 ? NB[k] : 0; }
+  function nbLabel(k) { var n = nbN(k); return NB_L[k][0] + (n ? ", " + NB_L[k][1] + " " + n + "건" : ""); }
+  function nbHtml(k) { var n = nbN(k); return '<span class="tnum" data-v="' + n + '" title="' + NB_L[k][1] + '" aria-hidden="true">' + (n > 99 ? "99+" : n) + '</span>'; }
+  function nbPut(k, n) {
+    var sb = String((H.who() || {}).sabun || ""); if (NB.who !== sb) { NB.who = sb; NB.req = NB.rev = null; } if (n == null || NB[k] === n) return; NB[k] = n;
+    var b = V && V.querySelector('.obtab.n3 [data-tab="' + k + '"]'), e = b && b.querySelector(".tnum"); if (!e || e.getAttribute("data-v") === String(n)) return;
+    var l = b.querySelector(".tl"), x0 = l.getBoundingClientRect().left, was = e.getAttribute("data-v");
+    e.setAttribute("data-v", n); e.textContent = n > 99 ? "99+" : n; b.setAttribute("aria-label", nbLabel(k));
+    if (V.hidden || !b.offsetParent) return;
+    var dx = x0 - l.getBoundingClientRect().left; if (Math.abs(dx) > .5) rqAn(l, [{ transform: "translateX(" + dx + "px)" }, { transform: "none" }], 220);   /* 숫자가 생기거나 없어지면(칸 수가 바뀌어도) 탭 글이 제자리로 */
+    if (n && !(was === "0" && H.reduce)) rqBump(e);
+  }
+  function nbTake(c) { if (!c || !rvCan()) return; nbPut("req", +c.q || 0); nbPut("rev", +c.v || 0); }
+  function nbLoad() {   /* 온보딩북에 들어올 때 · 업무 목록 탭으로 바꿀 때(다른 두 탭은 글 목록 답에 같이 옴) */
+    if (!rvCan() || !g76() || NB.P) return; NB.P = H.gate("revCnt").then(function (r) { NB.P = null; if (r && r.ok) nbTake(r.cnt); }, function () { NB.P = null; });
+  }
+  function nbReq() { if (rvCan() && RQ.d && (RQ.d.me || {}).rev && nbKnown()) nbPut("req", rqItems().filter(function (x) { return !x.done && !(x.rv && x.rv.st !== "draft"); }).length); }
+  function nbRev() { if (RV.d && nbKnown()) nbPut("rev", rvItems().filter(function (x) { return !(RV_COL[x.st] || 0); }).length); }
+  function nbKnown() { return g76() && NB.rev != null; }
   /* 고른 탭 판(.obtab-i) = 고른 탭 자리(두 탭 폭 100). 화면을 다시 그려도 미끄러지던 판 · 바뀌던 글자색은 그 시각에서 이어감 */
   function tabInd() {
     var box = V && V.querySelector(".obtab"), i = box && box.querySelector(".obtab-i"), b = box && box.querySelector('[aria-selected="true"]'); if (!i || !b) return;
@@ -1366,7 +1400,7 @@
     }
     var go = function () {
       RQ.tswT = 0; ST.tab = tab; RQ.force = true; ST.enter = false; draw(); rqOvSync();
-      if (tab === "req") { rqEnter(0); reqLoad(true); } else if (tab === "rev") { rqEnter(0); rvLoad(true); } else listEnter();
+      if (tab === "req") { rqEnter(0); reqLoad(true); } else if (tab === "rev") { rqEnter(0); rvLoad(true); } else { listEnter(); nbLoad(); }
     };
     if (H.reduce || !outs.length || !outs[0].animate) { go(); return; }
     if (!pend) Array.prototype.forEach.call(outs, function (e) { rqStop(e); e.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-6px)" }], { duration: 120, easing: "ease-in", fill: "forwards" }); });
@@ -1415,7 +1449,7 @@
       }));
   }
   /* 창구 답을 받아 둠 — 열어 둔 글이 그사이 없어졌으면 창을 닫음 */
-  function rqTake(r) { RQ.d = r; if (RQ.view && !rqItem(RQ.view)) rqViewClose(true); if (RQ.pf && !rqItems().some(function (x) { return x.part === RQ.pf; })) RQ.pf = ""; }
+  function rqTake(r) { RQ.d = r; nbTake(r.cnt); if (RQ.view && !rqItem(RQ.view)) rqViewClose(true); if (RQ.pf && !rqItems().some(function (x) { return x.part === RQ.pf; })) RQ.pf = ""; }
   function rqItems() { return (RQ.d && RQ.d.items) || []; }
   function rqItem(id) { return rqItems().filter(function (x) { return x.id === id; })[0] || null; }
   function rqMe() { return (RQ.d && RQ.d.me) || {}; }
@@ -1481,7 +1515,7 @@
   /* 업무요청 화면의 아래쪽(파트 고르기 · 두 줄)만 다시 그림 — 제목 · 탭 · 검색칸(한글을 치는 중일 수 있음)은 건드리지 않음 */
   /* opt.still = 움직임 없이 · opt.filter = 검색 · 파트 칩으로 거른 것(새로 보이는 카드는 8px 아래에서 0.22초 · 빠지는 카드는 바로) */
   function rqRepaint(opt) {
-    opt = opt || {};
+    opt = opt || {}; nbReq();
     var box = V && V.querySelector(".rq-wrap"), bar = V && V.querySelector(".rq-bar"); if (!box || !bar) { RQ.force = true; draw(); return; }
     var anim = !opt.still && !H.reduce && !!box.animate && !V.hidden, cols = box.querySelector(":scope > .rq-cols:not(.rq-skel)");
     /* 지워진 글(목록에 아예 없는 카드)은 먼저 0.97배로 옅어지고(0.16초) 그 뒤에 나머지를 옮김 — #594 ⑩ ⑬ */
@@ -1653,7 +1687,6 @@
   }
   /* 창 닫기: 창이 8px 아래 · 0.99배로 옅어짐 0.16초(ease-in · 좁은 화면은 아래로 0.2초) + (남는 창이 없으면) 어둠 0.16초 → 끝난 뒤에 치움 */
   function rqSheetOut(sh, last, after) {
-    gtSoon(560);   /* #597 창이 닫힌 뒤 그 화면에 아직 안 본 단계가 있으면 */
     if (RQ.outFin) RQ.outFin();
     if (!sh) { rqOvSync(); if (after) after(); return; }
     sh.classList.add("rq-bye");
@@ -1690,7 +1723,6 @@
     var sh = d.createElement("section"); sh.className = "rq-sheet rq-view"; sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); sh.setAttribute("aria-labelledby", "rqVT"); sh.tabIndex = -1;
     o.appendChild(sh); rqViewPaint(); rqOvSync();
     if (!was) rqDim(true); rqSheetIn(sh); sh.focus({ preventScroll: true });
-    gtSoon(480);   /* #597 ④ 검수 쓰기 · 검수 보기 버튼 */
   }
   function rqViewClose(silent) {
     if (!RQ.view) return;
@@ -1744,7 +1776,7 @@
      옮기기 = 누른 채 5px 넘게 끌면 진짜 사진이 1.03배로 떠서 손을 따라오고, 원래 자리에는 빈 자리(.rq-slot)만 남음. 빈 자리는 사진 위끝과 가장 가까운 '줄 사이'로 바로 옮겨 감
        (맨 위 · 줄바꿈 뒤 · 다른 사진의 위 · 아래 · 맨 아래 — 한 문단이 접힌 가운데에는 안 들어감). 놓으면 0.2초에 그 자리로. 글자는 한 글자도 안 바뀜(사진이 빠진 자리의 두 줄이 붙지 않게 줄바꿈을 둠).
      크기 = 손잡이를 끌면 비율 그대로 폭이 손을 따라 바뀜(120 ~ 칸 안쪽 폭 · 오른쪽 끝 8px 안이면 끝에 붙음) · 끄는 동안 크기 딱지 */
-  function edDef() { return w.matchMedia && w.matchMedia("(max-width:900px)").matches ? 260 : 360; }   /* 쓰는 칸에 처음 놓이는 폭: 360 · 900px 이하는 예전처럼 260(#591 ⑨ — 사진 옆을 눌러 커서를 둘 자리) */
+  function edDef() { return 360; }   /* #601 ⑥ 쓰는 칸에 처음 놓이는 폭 = 어느 화면에서나 360으로 저장 — 칸이 좁으면 CSS(max-width)가 보이는 폭만 칸까지 줄임(휴대폰에서 넣은 사진이 PC에서 작아지지 않게) */
   function edDw(g) { var df = edDef(); return g.dw || Math.min(df, g.w || df); }
   function edImIn() { return '<button type="button" class="x" contenteditable="false" data-rq="imgx" aria-label="사진 빼기" title="사진 빼기">' + svg(IC.x, 14, 2.8) + '</button><i class="rh" contenteditable="false" aria-hidden="true"></i><span class="rq-sz" contenteditable="false" aria-hidden="true"></span>'; }
   function edDesel() { var s = d.querySelector(".rq-ed .rq-im.rq-sel"); if (s) s.classList.remove("rq-sel"); return !!s; }
@@ -2206,7 +2238,7 @@
   function rvItems() { return (RV.d && RV.d.items) || []; }
   function rvItem(id) { return rvItems().filter(function (x) { return x.id === id; })[0] || null; }
   function rvMe() { return (RV.d && RV.d.me) || {}; }
-  function rvTake(r) { RV.d = r; if (RV.view && !rvItem(RV.view)) rvViewClose(true); }
+  function rvTake(r) { RV.d = r; nbTake(r.cnt); if (RV.view && !rvItem(RV.view)) rvViewClose(true); }
   function rvLoad(quiet) {
     rvGuard();
     if (RV.P) return RV.P;
@@ -2248,13 +2280,13 @@
   }
   function rvHtml() {
     if (RV.d) return rvColsHtml();
-    if (RV.err) return '<div class="oa-empty rq-fail"><b>' + (RV.err === "unknown" ? "사번 목록 코드를 새 버전(v75)으로 배포해야 돼요" : RV.err === "no" ? "검수 담당만 볼 수 있어요." : "개발 요청 글을 불러오지 못했어요.") + '</b>' + (RV.err === "fail" ? '<button type="button" class="ob-btn ob-b2" data-oa="rvretry">다시 시도</button>' : '') + '</div>';
+    if (RV.err) return '<div class="oa-empty rq-fail"><b>' + (RV.err === "unknown" ? "사번 목록 코드를 새 버전(v75)으로 배포해야 돼요" : RV.err === "no" ? "개발 페이지 권한이 있어야 볼 수 있어요." : "개발 요청 글을 불러오지 못했어요.") + '</b>' + (RV.err === "fail" ? '<button type="button" class="ob-btn ob-b2" data-oa="rvretry">다시 시도</button>' : '') + '</div>';
     var sk = function (n) { var h = '<div class="rq-col"><i class="rq-skh"></i>'; for (var i = 0; i < n; i++) h += '<i class="rq-skc"></i>'; return h + '</div>'; };
     return '<p class="rq-vh" role="status">개발 요청 글 불러오는 중…</p>' + (RV.sk ? '<div class="rq-cols rv-cols rq-skel" aria-hidden="true">' + sk(3) + sk(2) + sk(1) + '</div>' : '');
   }
   /* 아래쪽(세 줄)만 다시 그림 — 업무요청과 같은 식(rqPatch · rqFlip): 그대로인 카드는 그 요소 그대로 · 줄을 옮긴 카드는 날아감 · 지워진 카드는 먼저 옅어짐. 상태가 바뀐 카드는 딱지가 튐 */
   function rvRepaint(opt) {
-    opt = opt || {};
+    opt = opt || {}; nbRev();
     var box = V && V.querySelector(".rv-wrap"), bar = V && V.querySelector(".rv-bar"); if (!box || !bar) { RQ.force = true; draw(); return; }
     var anim = !opt.still && !H.reduce && !!box.animate && !V.hidden, cols = box.querySelector(":scope > .rq-cols:not(.rq-skel)");
     if (anim && cols && RV.d && !opt._g) {
@@ -2299,7 +2331,6 @@
     var sh = d.createElement("section"); sh.className = "rq-sheet rv-sheet rv-view"; sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); sh.setAttribute("aria-labelledby", "rvVT"); sh.tabIndex = -1;
     o.appendChild(sh); rvViewPaint(); rqOvSync();
     if (!was) rqDim(true); rqSheetIn(sh); sh.focus({ preventScroll: true });
-    gtSoon(480);   /* #597 ③ 창이 열려 움직임이 끝난 뒤 */
   }
   function rvViewClose(silent) {
     if (!RV.view) return;
@@ -2308,12 +2339,15 @@
     rqSheetOut(sh, !RV.w);
     if (b && b.focus && d.contains(b)) b.focus({ preventScroll: true });
   }
+  function rvEdt(e) { return e.eby ? '<span class="rv-edt">(' + esc(e.eby) + ' 수정)</span>' : ''; }   /* #601 ② 마지막에 고친 사람 */
   function rvLogHtml(x) {
-    return x.log.map(function (e) {
+    var ba = function (i) { return g76() ? '<span class="rv-ba"><button type="button" data-rv="ledit" data-i="' + i + '">수정</button><button type="button" class="bd" data-rv="ldel" data-i="' + i + '">삭제</button></span>' : ''; };
+    return x.log.map(function (e, i) {
+      if (e.k === "st") return '<div class="rv-ln mv">' + svg(RV_AR, 14, 2.6) + '<b>' + (RV_ST[e.t] || "") + '</b><span>' + esc(rqDay(e.at)) + ' · ' + esc(e.by) + '</span></div>';
       if (e.k === "go") return '<div class="rv-ln">' + svg(RV_AR, 14, 2.6) + '<b>개발 요청</b><span>' + esc(rqDay(e.at)) + ' · ' + esc(e.by) + '</span></div>';
       if (e.k === "ok") return '<div class="rv-ln ok">' + svg(RQ_CK, 14, 3) + '<b>확인 완료</b><span>' + esc(rqDay(e.at)) + ' · ' + esc(e.by) + '</span></div>';
-      if (e.k === "dev") return '<div class="rv-bk dev" data-t="' + esc(e.t) + '"><div class="rv-bk-h"><span class="rv-tg" data-t="' + esc(e.t) + '">' + (RV_ST[e.t] || "") + '</span><span class="rq-wn"><b>개발팀</b></span><span class="rq-dot"></span><span class="rq-tm">' + esc(rqDay(e.at)) + '</span>' + (e.t === "done" && e.dep ? '<span class="rv-dep">배포 ' + esc(e.dep) + '</span>' : '') + '</div><div class="rv-bk-b">' + rqBodyHtml(e.body) + '</div></div>';
-      return '<div class="rv-bk"><div class="rv-bk-h"><span class="rv-tg">' + (RV_NK[e.k] || "") + '</span>' + rqWho(e.by, e.rank) + '<span class="rq-dot"></span><span class="rq-tm">' + esc(rqDay(e.at)) + '</span></div><div class="rv-bk-b">' + rqBodyHtml(e.body) + '</div></div>';
+      if (e.k === "dev") return '<div class="rv-bk dev" data-t="' + esc(e.t) + '" data-i="' + i + '"><div class="rv-bk-h"><span class="rv-tg" data-t="' + esc(e.t) + '">' + (RV_ST[e.t] || "") + '</span><span class="rq-wn"><b>개발팀</b></span><span class="rq-dot"></span><span class="rq-tm">' + esc(rqDay(e.at)) + '</span>' + rvEdt(e) + (e.t === "done" && e.dep ? '<span class="rv-dep">배포 ' + esc(e.dep) + '</span>' : '') + ba(i) + '</div><div class="rv-bk-b">' + rqBodyHtml(e.body) + '</div></div>';
+      return '<div class="rv-bk" data-i="' + i + '"><div class="rv-bk-h"><span class="rv-tg">' + (RV_NK[e.k] || "") + '</span>' + rqWho(e.by, e.rank) + '<span class="rq-dot"></span><span class="rq-tm">' + esc(rqDay(e.at)) + '</span>' + rvEdt(e) + ba(i) + '</div><div class="rv-bk-b">' + rqBodyHtml(e.body) + '</div></div>';
     }).join("");
   }
   /* 연결된 요청 글(읽기만): 넓은 화면 = 오른쪽 칸(.rv-r) · 980px 이하 = 쓴 사람 줄 아래 접힌 줄(.rv-fold — 누르면 펼쳐짐) */
@@ -2330,16 +2364,33 @@
     return { side: '<aside class="rv-r" aria-label="연결된 요청 글">' + inn + '</aside>',
       fold: '<div class="rv-fold' + (open ? ' on' : '') + '"><button type="button" class="rv-fh" data-rv="fold" aria-expanded="' + !!open + '">' + svg(RV_LK, 14, 2.4) + '<span>요청 · ' + esc(q.title) + '</span>' + svg(RV_DN, 16, 2.6) + '</button><div class="rv-fb">' + inn + '</div></div>' };
   }
+  /* #601 ② (라) 상태 바꾸기: 맨 위 딱지 + 꺾쇠 → 메뉴(작성 중 · 개발 요청 · 보류 · 확인 완료 · 지금 상태에 체크). 질문 · 반영됨은 개발팀 답으로만 되므로 없음 */
+  function rvMnHtml(st) {
+    return '<span class="rv-sb"><button type="button" data-rv="stm" aria-haspopup="menu" aria-expanded="false" title="상태 바꾸기">' + rvStHtml(st) + svg(RV_DN, 14, 2.6) + '</button><span class="rv-mn" role="menu" aria-label="상태 바꾸기">' +
+      ["draft", "req", "hold", "ok"].map(function (s) { return '<button type="button" role="menuitemradio" aria-checked="' + (s === st) + '" data-rv="stv" data-s="' + s + '">' + rvStHtml(s) + svg(RQ_CK, 14, 3) + '</button>'; }).join("") + '</span></span>';
+  }
+  function rvMn(on) {   /* 열림 -6px 에서 0.16초 · 닫힘 0.11초 · 꺾쇠 180도(CSS). 돌려주는 값 = 바뀌었는지 */
+    var sh = rvVS(), sb = sh && sh.querySelector(".rv-sb"); if (!sb || sb.classList.contains("on") === !!on) return false;
+    var mn = sb.querySelector(".rv-mn"); sb.classList.toggle("on", !!on); sb.firstChild.setAttribute("aria-expanded", String(!!on)); rqStop(mn);
+    if (on) { sb.classList.add("mo"); rqAn(mn, [{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], 160); if (!rvMn.b) { rvMn.b = 1; d.addEventListener("mousedown", function (e) { if (!(e.target.closest && e.target.closest(".rv-sb"))) rvMn(false); }, true); } return true; }
+    var a = rqAn(mn, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-4px)" }], 110, 0, "ease-in", "forwards"), fin = function () { if (!sb.classList.contains("on")) { sb.classList.remove("mo"); rqStop(mn); } };
+    if (a) { a.onfinish = fin; setTimeout(fin, 180); } else fin(); return true;
+  }
+  function rvSetSt(t) {
+    var id = RV.view, x = rvItem(id); rvMn(false); if (!x || x.st === t) return;
+    var go = function () { var z = rvItem(id); if (!z || z.st === t) return; RV.col = RV_CK[RV_COL[t] || 0]; rvSend("revState", { id: id, t: t, seen: z.sig }).then(function () { H.toast("상태를 바꿨어요"); }, function () {}); };
+    if (t === "req") rvAskGo(go); else go();
+  }
   function rvViewPaint() {
     var sh = rvVS(), x = rvItem(RV.view); if (!sh) return; if (!x) { rvViewClose(true); return; }
     var me = rvMe(), st = x.st, top = sh.scrollTop, cmp = RV.cmp && RV.cmp.el, Q = rvReqHtml(x.rq, RV.fold === x.id);
     var b2 = function (a, t) { return '<button type="button" class="ob-btn ob-b2' + (a === "del" ? " del" : "") + '" data-rv="' + a + '">' + t + '</button>'; }, b1 = function (a, t, ic) { return '<button type="button" class="ob-btn ob-b1" data-rv="' + a + '">' + (ic || "") + t + '</button>'; };
-    var L = st === "draft" ? b2("edit", "수정") + b2("del", "삭제") : st === "req" ? '<span class="rv-hint">개발팀이 영업일 오전 9시에 읽어요.</span>' : "";
+    var L = (st === "draft" || g76() ? b2("edit", "수정") + b2("del", "삭제") : "") + (st === "req" ? '<span class="rv-hint">개발팀이 영업일 오전 9시에 읽어요.</span>' : "");   /* #601 ② 여섯 상태 모두 */
     var R = st === "draft" ? b1("go", "개발 요청") : st === "req" || st === "hold" ? b2("add", "추가") + (me.master ? b1("dev", "개발팀 답") : "") : st === "ask" ? b1("ans", "답하기") : st === "done" ? b2("re", "보완요청") + b1("ok", "확인 완료", svg(RQ_CK, 14, 3)) : b2("re", "보완요청");
     sh.setAttribute("data-id", x.id); sh.setAttribute("data-st", st); sh.setAttribute("data-link", x.rq ? "1" : "0");
     var html = '<button type="button" class="rv-q" data-rv="guide" aria-label="가이드 다시 보기" title="이 창 가이드를 다시 봐요"><i>?</i></button><button type="button" class="rq-x" data-rv="close" aria-label="닫기">' + svg(IC.x, 18, 2.4) + '</button><div class="rv-2"><div class="rv-l">' +
-      '<div class="rq-sh">' + rvStHtml(st) + (x.rq ? '<span class="rq-pt">' + esc(x.rq.part) + '</span>' : '<span class="rv-self">직접 추가</span>') + '</div>' +
-      '<h2 class="rq-sht" id="rvVT">' + esc(x.title) + '</h2><div class="rq-shm">' + rqWho(x.by, x.rank) + '<span class="rq-dot"></span><span class="rq-tm">' + esc(rqDay(x.at)) + '</span></div>' + Q.fold +
+      '<div class="rq-sh">' + (g76() ? rvMnHtml(st) : rvStHtml(st)) + (x.rq ? '<span class="rq-pt">' + esc(x.rq.part) + '</span>' : '<span class="rv-self">직접 추가</span>') + '</div>' +
+      '<h2 class="rq-sht" id="rvVT">' + esc(x.title) + '</h2><div class="rq-shm">' + rqWho(x.by, x.rank) + '<span class="rq-dot"></span><span class="rq-tm">' + esc(rqDay(x.at)) + '</span>' + rvEdt(x) + '</div>' + Q.fold +
       '<div class="rq-shb"><div class="rq-org">' + rqBodyHtml(x.body) + '</div>' + rvLogHtml(x) + '</div>' +
       (cmp ? '' : '<div class="rq-shf">' + L + '<span class="sp"></span>' + R + '</div>') + '</div>' + Q.side + '</div>';
     if (sh._h === html && !!cmp === !!sh.querySelector(".rq-cmp")) return;
@@ -2352,23 +2403,27 @@
       if (p1.n > p0.n) { var lastE = sh.querySelector(".rq-shb > :last-child"); if (lastE && lastE.classList.contains("rv-bk")) rqUp(lastE, 10, 240); else if (lastE && lastE.classList.contains("rv-ln")) rqUp(lastE, 6, 220); }   /* #596 ⑬ 기록 상자가 붙을 때 10px 아래에서 0.24초 */
       if ((p0.cmp && !p1.cmp) || p0.st !== p1.st) rqUp(sh.querySelector(".rq-shf"), 6, 200);
     }
-    if (p0 && p0.id === p1.id && (p0.st !== p1.st || p1.n !== p0.n || (p0.cmp && !p1.cmp))) gtSoon(750);   /* #597 ③ 창이 열린 채 상태가 바뀜 → 처음 보는 상태 단계(카드가 옮겨 가고 알림이 뜬 뒤) */
     if (fa) { var fb = sh.querySelector('[data-rv="' + fa + '"]'); if (fb) fb.focus({ preventScroll: true }); else sh.focus({ preventScroll: true }); }
-    if (cmp) { var okK = RV.cmp.k === "add" ? (st === "req" || st === "hold") : RV.cmp.k === "ans" ? st === "ask" : RV.cmp.k === "re" ? (st === "done" || st === "ok") : (st === "req" || st === "hold") && me.master; if (okK) sh.querySelector(".rv-l").appendChild(cmp); else RV.cmp = null; }
+    sh.setAttribute("data-compose", cmp ? "1" : "0");
+    if (cmp && RV.cmp.k === "edit") {   /* #601 ② (다) 고치는 칸은 그 상자 자리에 · 그사이 글이 바뀌었으면 닫음 */
+      var bx = x.sig === RV.cmp.sig ? sh.querySelector('.rq-shb > .rv-bk[data-i="' + RV.cmp.i + '"]') : null; if (bx) { bx.style.display = "none"; bx.parentNode.insertBefore(cmp, bx.nextSibling); } else RV.cmp = null;
+    } else if (cmp) { var okK = RV.cmp.k === "add" ? (st === "req" || st === "hold") : RV.cmp.k === "ans" ? st === "ask" : RV.cmp.k === "re" ? (st === "done" || st === "ok") : (st === "req" || st === "hold") && me.master; if (okK) sh.querySelector(".rv-l").appendChild(cmp); else RV.cmp = null; }
     if (!RV.cmp && cmp) { sh._h = ""; rvViewPaint(); return; }
     rqImgFill(sh); sh.scrollTop = top;
   }
   /* ---- 남기는 칸(추가 · 답 · 다시 요청 · 개발팀 답) — 업무요청의 보완요청 쓰는 칸과 같은 것 ---- */
-  function rvCmpOpen(k) {
+  function rvCmpOpen(k, i) {
     var x = rvItem(RV.view), sh = rvVS(); if (!x || !sh || RV.cmp) return;
+    var e0 = k === "edit" ? x.log[i] : null; if (k === "edit" && !e0) return;   /* #601 ② (다) 기록 고치기 — 머리 딱지는 그 상자 그대로 */
     var el = d.createElement("div"); el.className = "rq-cmp"; el.setAttribute("data-k", k); if (k === "dev") el.setAttribute("data-t", "done");
-    el.innerHTML = '<div class="rq-hh"><span class="rv-tg">' + RV_NK[k] + '</span>' + (k === "dev" ? '<span class="rv-ty" role="group" aria-label="답 종류"><i class="ind" aria-hidden="true"></i><button type="button" data-rv="ty" data-t="done" aria-pressed="true">반영됨</button><button type="button" data-rv="ty" data-t="ask" aria-pressed="false">질문</button><button type="button" data-rv="ty" data-t="hold" aria-pressed="false">보류</button></span>' : '') + '</div>' +
-      edHtml(k === "dev" ? RV_PH.done : RV_PH[k], k === "dev" ? "개발팀 답" : RV_PH[k]).replace('<span class="sp"></span>', (k === "dev" ? '<label class="rv-depw"><span>배포</span><input class="rv-depi" aria-label="배포 번호" placeholder="번호" inputmode="numeric" maxlength="4" autocomplete="off"></label>' : '') + '<span class="sp"></span>') +
-      '<div class="rq-bt"><span class="sp"></span><button type="button" class="ob-btn ob-b2" data-rv="ccancel">취소</button><button type="button" class="ob-btn ob-b1" data-rv="csave" disabled>남기기</button></div><p class="rq-er r" role="alert"></p>';
-    var C = RV.cmp = { el: el, busy: false, k: k, t: k === "dev" ? "done" : "" }, ed = el.querySelector(".rq-ed"), dp = el.querySelector(".rv-depi");
-    el._rev = 1;
+    el.innerHTML = '<div class="rq-hh"><span class="rv-tg"' + (e0 && e0.k === "dev" ? ' data-t="' + esc(e0.t) + '"' : '') + '>' + (e0 ? (e0.k === "dev" ? RV_ST[e0.t] || "" : RV_NK[e0.k]) : RV_NK[k]) + '</span>' + (k === "dev" ? '<span class="rv-ty" role="group" aria-label="답 종류"><i class="ind" aria-hidden="true"></i><button type="button" data-rv="ty" data-t="done" aria-pressed="true">반영됨</button><button type="button" data-rv="ty" data-t="ask" aria-pressed="false">질문</button><button type="button" data-rv="ty" data-t="hold" aria-pressed="false">보류</button></span>' : '') + '</div>' +
+      edHtml(k === "dev" ? RV_PH.done : e0 ? "내용" : RV_PH[k], k === "dev" ? "개발팀 답" : e0 ? "내용" : RV_PH[k]).replace('<span class="sp"></span>', (k === "dev" ? '<label class="rv-depw"><span>배포</span><input class="rv-depi" aria-label="배포 번호" placeholder="번호" inputmode="numeric" maxlength="4" autocomplete="off"></label>' : '') + '<span class="sp"></span>') +
+      '<div class="rq-bt"><span class="sp"></span><button type="button" class="ob-btn ob-b2" data-rv="ccancel">취소</button><button type="button" class="ob-btn ob-b1" data-rv="csave" disabled>' + (e0 ? "저장" : "남기기") + '</button></div><p class="rq-er r" role="alert"></p>';
+    var C = RV.cmp = { el: el, busy: false, k: k, t: k === "dev" ? "done" : "", i: i, sig: x.sig, b0: "" }, ed = el.querySelector(".rq-ed"), dp = el.querySelector(".rv-depi");
+    el._rev = 1; if (e0) { edFill(ed, e0.body); C.b0 = edText(ed).trim(); }
     rvViewPaint();
     edWire(el, x.id, function () { var b = el.querySelector('[data-rv="csave"]'); if (b && !C.busy) b.disabled = !edHas(ed) || edBusy(ed); var er = el.querySelector(".rq-er.r"); if (er && er.textContent && !C.busy) rqErr(er, ""); });
+    if (e0) rqImgFill(el);
     if (dp) dp.addEventListener("input", function () { var v = dp.value.replace(/\D/g, "").slice(0, 4); if (v !== dp.value) dp.value = v; });
     rqUp(el, 10, 240);
     ed.focus({ preventScroll: true }); if (el.scrollIntoView) el.scrollIntoView({ block: "nearest", behavior: H.reduce ? "auto" : "smooth" });
@@ -2381,7 +2436,7 @@
   function rvCmpDrop() { RV.cmp = null; rvViewPaint(); var sh = rvVS(); if (sh) sh.focus({ preventScroll: true }); }
   function rvCmpClose() {
     var C = RV.cmp; if (!C || C.busy) return; var ed = C.el.querySelector(".rq-ed");
-    if (!edHas(ed) && !edBusy(ed) && !ed.querySelector(".rq-im:not(.out)")) { rvCmpDrop(); return; }
+    if (C.k === "edit" ? edText(ed).trim() === C.b0 && !edBusy(ed) : !edHas(ed) && !edBusy(ed) && !ed.querySelector(".rq-im:not(.out)")) { rvCmpDrop(); return; }
     H.modal.ask({ title: "쓰던 글을 지울까요?", body: "닫으면 쓰던 글이 사라져요.", cancel: "계속 쓰기", ok: "지우기", danger: true, onOk: rvCmpDrop });
   }
   function rvCmpSave() {
@@ -2390,22 +2445,42 @@
     if (!edHas(ed) || edBusy(ed)) return;
     C.busy = true; ok.disabled = true; rqBusy(ok, true); rqErr(er, ""); el.querySelector('[data-rv="ccancel"]').disabled = true;
     var req = { id: id, k: C.k, body: body, seen: x.sig }; if (C.k === "dev") { req.t = C.t; if (C.t === "done" && dp && dp.value) req.dep = dp.value; }
-    H.gate("revNote", req).then(function (r) {
+    var edi = C.k === "edit"; if (edi) req = { id: id, i: C.i, body: body, seen: C.sig };
+    H.gate(edi ? "revLogEdit" : "revNote", req).then(function (r) {
       if (!r || !r.ok) throw new Error((r && r.error) || "fail");
       RV.cmp = null; rvTake(r);
+      if (edi) { if (RV.view) rvViewPaint(); rvRepaint(); var s9 = rvVS(); if (s9) { s9.focus({ preventScroll: true }); rqAn(s9.querySelector('.rq-shb > .rv-bk[data-i="' + C.i + '"]'), [{ opacity: .35 }, { opacity: 1 }], 320, 0, "ease"); } H.toast("저장했어요"); return; }
       if (RV.view) rvViewPaint();
       rvRepaint();
       var sh = rvVS(); if (sh) { sh.focus({ preventScroll: true }); var box = sh.querySelector(".rq-shb > :last-child"); if (box && box.scrollIntoView) box.scrollIntoView({ block: "nearest", behavior: H.reduce ? "auto" : "smooth" }); }
       H.toast(C.k === "add" ? "추가를 남겼어요" : C.k === "ans" ? "답을 남겼어요" : C.k === "re" ? "보완요청을 남겼어요" : "개발팀 답을 남겼어요");
     }).catch(function (e) {
       if (RV.cmp !== C) return;
-      if (String(e && e.message) === "stale" || String(e && e.message) === "state") { RV.cmp = null; H.toast("글이 바뀌어서 새로 불러왔어요."); RV.P = null; rvLoad(true); return; }
-      C.busy = false; rqBusy(ok, false); ok.disabled = false; el.querySelector('[data-rv="ccancel"]').disabled = false; rqErr(er, "남기지 못했어요. 다시 시도해 주세요.");
+      if (/^(stale|state|none)$/.test(String(e && e.message))) { RV.cmp = null; H.toast("글이 바뀌어서 새로 불러왔어요."); RV.P = null; rvLoad(true); return; }
+      C.busy = false; rqBusy(ok, false); ok.disabled = false; el.querySelector('[data-rv="ccancel"]').disabled = false; rqErr(er, edi ? "저장하지 못했어요. 다시 시도해 주세요." : "남기지 못했어요. 다시 시도해 주세요.");
     });
+  }
+  /* #601 ② (다) 기록 지우기: 확인 → 그 상자가 옅어지고(0.14초) 아래 것들이 올라옴(0.24초). 상태는 그대로 · 개발 요청 · 확인 완료 같은 줄은 못 지움 */
+  function rvLogDel(i) {
+    var id = RV.view, x = rvItem(id); if (!x || !x.log[i] || RV.cmp) return; var sig = x.sig;
+    H.modal.ask({ title: "이 글을 삭제할까요?", body: "삭제하면 되돌릴 수 없어요.", ok: "삭제", danger: true, onOk: function () {
+      var sh = rvVS(), bx = sh && sh.querySelector('.rq-shb > .rv-bk[data-i="' + i + '"]'), t0 = {};
+      rqNext0(function () { if (bx) { bx.style.pointerEvents = "none"; rqAn(bx, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.98)" }], 140, 0, "ease-in", "forwards"); } });
+      var tops = function () { return sh ? Array.prototype.map.call(sh.querySelectorAll(".rq-shb > *, .rv-l > .rq-shf"), function (e) { return e.getBoundingClientRect().top; }) : []; };
+      H.gate("revLogDel", { id: id, i: i, seen: sig }).then(function (r) {
+        if (!r || !r.ok) throw new Error((r && r.error) || "fail");
+        return new Promise(function (ok) { setTimeout(ok, 150); }).then(function () {
+          var a = tops(), k = bx ? Array.prototype.indexOf.call(bx.parentNode.children, bx) : -1; rvTake(r); if (RV.view) rvViewPaint(); rvRepaint();
+          if (k > -1) { a.splice(k, 1); var b = sh.querySelectorAll(".rq-shb > *, .rv-l > .rq-shf"); Array.prototype.forEach.call(b, function (e, q) { var dy = a[q] - e.getBoundingClientRect().top; if (Math.abs(dy) > .5) rqAn(e, [{ transform: "translateY(" + dy + "px)" }, { transform: "none" }], 240); }); }
+          H.toast("삭제했어요");
+        });
+      }).catch(function (e) { H.toast(/^(stale|state|none)$/.test(String(e && e.message)) ? "글이 바뀌어서 새로 불러왔어요." : "삭제하지 못했어요. 다시 시도해 주세요."); if (bx) { rqStop(bx); bx.style.pointerEvents = ""; } RV.P = null; rvLoad(true); });
+    } });
   }
   /* ---- 검수 남기기 · 수정 창 ---- id = 고칠 글 · rq = 새 글에 연결할 요청 글({ id, part, title, body, by, rank, at, log }) */
   function rvWriteOpen(id, rq) {
-    var x = id ? rvItem(id) : null; if (id && (!x || x.st !== "draft")) return;
+    var x = id ? rvItem(id) : null; if (id && (!x || (x.st !== "draft" && !g76()))) return;
+    var keep = !!x && x.st !== "draft";   /* #601 ② (나) 작성 중이 아닌 글: [취소] [저장] 둘뿐 · 저장해도 상태는 그대로 */
     if (RQ.outFin) RQ.outFin();
     var o = rqOv(), was = !o.hidden;
     if (RV.w) { rqOvSync(); var t0 = RV.w.el.querySelector(".rq-ti"); if (t0) t0.focus(); return; }
@@ -2414,21 +2489,21 @@
     sh.innerHTML = '<button type="button" class="rv-q" data-rv="guide" aria-label="가이드 다시 보기" title="이 창 가이드를 다시 봐요"><i>?</i></button><button type="button" class="rq-x" data-rv="wclose" aria-label="닫기">' + svg(IC.x, 18, 2.4) + '</button><div class="rv-2"><div class="rv-l">' +
       '<div class="rq-sh"><span class="rq-hh" id="rvWT">' + (x ? "개발 요청 수정" : "개발 요청") + '</span>' + (q ? '' : '<span class="rv-self">직접 추가</span>') + '</div>' +
       '<input class="rq-ti" id="rvT" maxlength="' + ((RV.d && RV.d.max && RV.d.max.t) || 60) + '" aria-label="제목" placeholder="제목" autocomplete="off" value="' + esc(x ? x.title : "") + '">' + Q.fold + edHtml("고칠 내용", "내용") +
-      '<div class="rq-shf"><span class="rq-hint">개발 요청을 누르면 개발팀이 읽어요.</span><span class="sp"></span><button type="button" class="ob-btn ob-b2" data-rv="wclose">취소</button><button type="button" class="ob-btn ob-b2" data-rv="wsave" disabled>임시 저장</button><button type="button" class="ob-btn ob-b1" data-rv="wgo" disabled>개발 요청</button></div><p class="rq-er r" role="alert"></p></div>' + Q.side + '</div>';
+      '<div class="rq-shf"><span class="rq-hint">' + (keep ? (x.st === "req" ? "개발팀은 고친 글로 읽어요." : "저장해도 상태는 그대로예요.") : "개발 요청을 누르면 개발팀이 읽어요.") + '</span><span class="sp"></span><button type="button" class="ob-btn ob-b2" data-rv="wclose">취소</button>' + (keep ? '<button type="button" class="ob-btn ob-b1" data-rv="wsave" disabled>저장</button>' : '<button type="button" class="ob-btn ob-b2" data-rv="wsave" disabled>임시 저장</button><button type="button" class="ob-btn ob-b1" data-rv="wgo" disabled>개발 요청</button>') + '</div><p class="rq-er r" role="alert"></p></div>' + Q.side + '</div>';
     var vs = rvVS(), swap = !!(vs && !vs.hidden); if (swap) sh.hidden = true;
     o.appendChild(sh); sh._rev = 1;
-    var W = RV.w = { id: id || "", req: q && !x ? q.id : "", el: sh, busy: false, t0: x ? x.title : "", b0: "", sig: x ? x.sig : "" }, ed = sh.querySelector(".rq-ed"), ti = sh.querySelector(".rq-ti");
+    var W = RV.w = { id: id || "", req: q && !x ? q.id : "", el: sh, busy: false, keep: keep, t0: x ? x.title : "", b0: "", sig: x ? x.sig : "" }, ed = sh.querySelector(".rq-ed"), ti = sh.querySelector(".rq-ti");
     if (x) edFill(ed, x.body);
     var chk = function () { var off = !(ti.value.trim() && edHas(ed)) || edBusy(ed); if (!W.busy) Array.prototype.forEach.call(sh.querySelectorAll('[data-rv="wsave"], [data-rv="wgo"]'), function (b) { b.disabled = off; }); var er = sh.querySelector(".rq-er.r"); if (er && er.textContent && !W.busy) rqErr(er, ""); };
     edWire(sh, id || "", chk); ti.addEventListener("input", chk); ti.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); ed.focus(); } });
     W.b0 = edText(ed).trim(); rqImgFill(sh);
-    var show = function () { if (RV.w !== W) return; if (vs) vs.hidden = true; sh.hidden = false; rqOvSync(); if (!was) rqDim(true); rqSheetIn(sh); ti.focus({ preventScroll: true }); gtSoon(480);   /* #597 ② */ };
+    var show = function () { if (RV.w !== W) return; if (vs) vs.hidden = true; sh.hidden = false; rqOvSync(); if (!was) rqDim(true); rqSheetIn(sh); ti.focus({ preventScroll: true }); };
     if (swap) rqSwap(vs, show); else show();
   }
   function rvWriteDirty() { var W = RV.w; if (!W) return false; var ed = W.el.querySelector(".rq-ed"), ti = W.el.querySelector(".rq-ti"); return ti.value.trim() !== String(W.t0).trim() || edText(ed).trim() !== W.b0 || edBusy(ed); }
   function rvWriteDrop() {
     var W = RV.w; if (!W) return; RV.w = null; var vs = rvVS();
-    if (vs) { W.el.classList.add("rq-bye"); rqSwap(W.el, function () { W.el.remove(); vs.hidden = false; rqOvSync(); rqSheetIn(vs); vs.focus({ preventScroll: true }); gtSoon(480); }); return; }
+    if (vs) { W.el.classList.add("rq-bye"); rqSwap(W.el, function () { W.el.remove(); vs.hidden = false; rqOvSync(); rqSheetIn(vs); vs.focus({ preventScroll: true }); }); return; }
     rqSheetOut(W.el, true); var nb = V && V.querySelector(".rq-new"); if (nb) nb.focus({ preventScroll: true });
   }
   function rvWriteClose() {
@@ -2446,13 +2521,13 @@
       if (!r || !r.ok) { var e0 = new Error((r && r.error) || "fail"); e0.r = r; throw e0; }
       var id = r.added || r.saved || "", was = W.id; rvTake(r); RV.w = null;
       if (was) { RV.view = ""; RV.cmp = null; RV.back = null; var vs = rvVS(); if (vs) vs.remove(); }
-      RV.q = ""; var qi = d.getElementById("rvQ"); if (qi) qi.value = ""; RV.col = go ? "dev" : "todo";
+      RV.q = ""; var qi = d.getElementById("rvQ"); if (qi) qi.value = ""; if (!W.keep) RV.col = go ? "dev" : "todo";
       rqSheetOut(sh, true);
       rqNext0(function () {
         if (rvOn()) rvRepaint();
         var c = V.querySelector('.rv-c[data-id="' + id + '"]');
         if (c) { if (was && !go) rqAn(c, [{ opacity: .35 }, { opacity: 1 }], 320, 0, "ease"); c.focus({ preventScroll: true }); }
-        H.toast(go ? "개발팀에 요청했어요" : "임시 저장했어요");
+        H.toast(go ? "개발팀에 요청했어요" : W.keep ? "저장했어요" : "임시 저장했어요");
       });
     }).catch(function (e) {
       if (RV.w !== W) return;
@@ -2472,12 +2547,12 @@
   function rvGo(id) { var x = rvItem(id); if (!x || x.st !== "draft") return; rvAskGo(function () { var z = rvItem(id); if (!z) return; RV.col = "dev"; rvSend("revGo", { id: id, seen: z.sig }).then(function () { H.toast("개발팀에 요청했어요"); }, function () {}); }); }
   function rvOk(id) { var x = rvItem(id); if (!x || x.st !== "done") return; RV.col = "end"; rvSend("revOk", { id: id, seen: x.sig }).then(function () { H.toast("확인 완료로 바꿨어요"); }, function () {}); }
   function rvDel(id) {
-    var x = rvItem(id); if (!x || x.st !== "draft") return;
-    H.modal.ask({ title: "개발 요청 글을 삭제할까요?", body: "삭제하면 되돌릴 수 없어요.", ok: "삭제", danger: true, onOk: function () {
+    var x = rvItem(id); if (!x || (x.st !== "draft" && !g76())) return;
+    H.modal.ask({ title: "개발 요청 글을 삭제할까요?", body: (RV_COL[x.st] === 1 ? "개발팀이 진행 중인 글이에요. " : "") + "삭제하면 되돌릴 수 없어요.", ok: "삭제", danger: true, onOk: function () {
       var z = rvItem(id); if (!z) return;
       RV.d.items = rvItems().filter(function (k) { return k.id !== id; });   /* 화면 먼저(확인 → 창 닫힘 → 카드가 옅어짐) · 창구가 못 지우면 되돌림 */
       rqNext0(function () { if (RV.view === id) rvViewClose(); rqNext0(function () { if (rvOn()) rvRepaint(); var nb = V.querySelector(".rq-new"); if (nb) nb.focus({ preventScroll: true }); }); });
-      rvSend("revDel", { id: id, seen: z.sig }).then(function () { H.toast("개발 요청 글을 삭제했어요"); }, function () {});
+      rvSend("revDel", { id: id, seen: z.sig }).then(function () { H.toast("삭제했어요"); }, function () {});
     } });
   }
   /* 업무요청 글에서 [검수 쓰기] · [검수 보기]: 검수 탭으로 넘어가서(탭 바꾸는 움직임 그대로) 쓰는 창(두 칸) 또는 그 글 보기 창 */
@@ -2492,13 +2567,17 @@
     var dup = rvItems().filter(function (z) { return z.req === j.write.id; })[0];
     if (dup) { H.toast("이미 개발 요청 글이 있어요."); rvViewOpen(dup.id); } else rvWriteOpen("", j.write);
   }
-  function rvEscape() { if (RV.w) { rvWriteClose(); return; } if (RV.cmp) { rvCmpClose(); return; } rvViewClose(); }
+  function rvEscape() { if (rvMn(false)) { var b9 = rvVS(); if (b9) b9 = b9.querySelector(".rv-sb > button"); if (b9) b9.focus({ preventScroll: true }); return; } if (RV.w) { rvWriteClose(); return; } if (RV.cmp) { rvCmpClose(); return; } rvViewClose(); }
   function rvAct(a, b, e) {
     if (a === "close") { rvViewClose(); return; }
     if (a === "guide") { gtAgainWin(); return; }   /* #597 ⑥ 창 오른쪽 위 [?] */
     if (a === "fold") { var f = b.closest(".rv-fold"), on = !f.classList.contains("on"); f.classList.toggle("on", on); b.setAttribute("aria-expanded", String(on)); if (RV.view) RV.fold = on ? RV.view : ""; if (on) { rqImgFill(f); rqUp(f.querySelector(".rv-fb"), 6, 200); } return; }
     if (a === "edit") { rvWriteOpen(RV.view); return; }
     if (a === "del") { rvDel(RV.view); return; }
+    if (a === "stm") { rvMn(b.getAttribute("aria-expanded") !== "true"); return; }   /* #601 ② */
+    if (a === "stv") { rvSetSt(b.getAttribute("data-s")); return; }
+    if (a === "ledit") { rvCmpOpen("edit", +b.getAttribute("data-i")); return; }
+    if (a === "ldel") { rvLogDel(+b.getAttribute("data-i")); return; }
     if (a === "go") { rvGo(RV.view); return; }
     if (a === "ok") { rvOk(RV.view); return; }
     if (a === "add" || a === "ans" || a === "re" || a === "dev") { rvCmpOpen(a); return; }
@@ -2518,7 +2597,7 @@
       var to = RV_CK.indexOf(b.dataset.col) > -1 ? b.dataset.col : "todo"; if (to === RV.col) return true;
       var cur = V.querySelector('.rv-cols:not(.rq-skel) .rv-col[data-k="' + RV.col + '"]'), seg = V.querySelector(".rv-seg"); RV.col = to;
       if (seg) { seg.setAttribute("data-col", to); Array.prototype.forEach.call(seg.querySelectorAll("button"), function (z) { z.setAttribute("aria-pressed", String(z.getAttribute("data-col") === to)); }); }
-      var go = function () { RV.colT = 0; if (cur) rqStop(cur); rvRepaint({ still: true }); var n = 0, vh = innerHeight; Array.prototype.forEach.call(V.querySelectorAll('.rv-cols .rv-col[data-k="' + to + '"] > :not(.rq-colh)'), function (c) { if (c.offsetParent && c.getBoundingClientRect().top <= vh) rqUp(c, 14, 360, 50 * n++); }); gtSoon(800);   /* #597 좁은 화면: 줄을 바꿔서 처음 보이게 된 것(카드 · 연결 줄) */ };
+      var go = function () { RV.colT = 0; if (cur) rqStop(cur); rvRepaint({ still: true }); var n = 0, vh = innerHeight; Array.prototype.forEach.call(V.querySelectorAll('.rv-cols .rv-col[data-k="' + to + '"] > :not(.rq-colh)'), function (c) { if (c.offsetParent && c.getBoundingClientRect().top <= vh) rqUp(c, 14, 360, 50 * n++); }); };
       clearTimeout(RV.colT);
       if (H.reduce || !cur || !cur.animate) go(); else { rqStop(cur); cur.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-6px)" }], { duration: 120, easing: "ease-in", fill: "forwards" }); RV.colT = setTimeout(go, 120); }
       return true;
@@ -2543,9 +2622,9 @@
 
   /* ===== #597 검수 가이드 — 목록 · 쓰는 창 · 글 보기 창(상태마다) · 업무요청 화면(검수 담당 · 마스터에게만) =====
      모양 · 움직임은 OBTour 그대로. 단계마다 이름을 따로 기억(창구 tourSet 은 이름에 영어 소문자만 받음):
-     저절로 뜰 때는 '지금 화면에 있고 아직 안 본 단계'만 모아 띄우고, 끝내거나 건너뛰면 그 단계만 봤음으로 적음.
-     다시 보기(맨 위 바 [?] · 창 오른쪽 위 [?])는 지금 화면에 있는 단계 전부(봤어도) — 라이트 · 다크, 가이드 다시 보기 두 단계만 빠짐 */
-  var GTT = 0, GTN = 0;
+     #601 ① 저절로 뜨는 때는 딱 두 번 — 개발 탭에 처음 들어왔을 때(revtab) · 업무요청 탭에 처음 들어왔을 때(rqrvmark). 그 화면의 단계를 하나라도 본 계정은 본 것으로 침 · 봤음은 뜨는 순간 적음.
+     그 뒤로는(글 보기 창 · 쓰는 창은 처음부터) [?]를 눌러야만 뜸 — 지금 화면에 있는 단계 전부 */
+  var GTT = 0, GTN = 0, GT_L = /^(rev|rvw|rvv|rvs)/, GT_Q = /^rqrv/;
   function gtSab() { return String((H.who() || {}).sabun || ""); }
   function gtVis(el) { return el && el.getClientRects().length && (el.offsetWidth || el.offsetHeight) ? el : null; }
   /* 여러 요소를 한 구멍으로: 묶은 네모를 돌려주는 가짜 요소(엔진은 자리 · 보임 · 스크롤만 물어봄). more = 구멍 여백에 더할 값 · clip = 그 요소의 보이는 범위 안으로 자름 */
@@ -2562,7 +2641,7 @@
   function gtCtx() {
     if (!V || V.hidden || !canDraw() || !rvCan() || (w.OBEdit && w.OBEdit.isOpen())) return "";
     if (ST.tab === "rev") return RV.w ? "write" : RV.view ? "view" : "list";
-    if (ST.tab === "req") return RQ.w ? "" : RQ.view ? "rqview" : "rqlist";
+    if (ST.tab === "req") return RQ.w || RQ.view ? "" : "rqlist";
     return "";
   }
   function gtBusy(ctx) {
@@ -2573,17 +2652,17 @@
     if (ctx === "rqlist") return !RQ.d || RQ.sk || !!(RQ.ov && !RQ.ov.hidden);
     if (ctx === "view") return !rvVS() || !rvItem(RV.view);
     if (ctx === "write") return !RV.w || RV.w.busy || RV.w.el.hidden;
-    if (ctx === "rqview") return !rqVS();
     return false;
   }
-  function gtSteps(ctx) {
+  function gtSteps(ctx, again) {
     var S = [], add = function (nm, el, side, title, text, x) { var s = { nm: nm, el: el, side: side, title: title, text: text }; if (x) Object.keys(x).forEach(function (k) { s[k] = x[k]; }); S.push(s); };
     var first = function (sel, root) { return Array.prototype.filter.call((root || V).querySelectorAll(sel), gtVis)[0] || null; };
+    var tab = function (k) { return function () { return gtVis(V.querySelector('.obtab [data-tab="' + k + '"]')); }; }, num = function (k) { return function () { return gtVis(V.querySelector('.obtab [data-tab="' + k + '"] .tnum:not([data-v="0"])')) || tab(k)(); }; };
     if (ctx === "list") {
-      var tab = function (k) { return function () { return gtVis(V.querySelector('.obtab [data-tab="' + k + '"]')); }; };
       /* 줄 머리 위끝 ~ 첫 카드 아래끝(카드가 없으면 빈 상자까지) · 구멍 여백 10. 980px 이하(세 줄 가운데 하나만 보임)에서 안 보이는 줄은 위쪽 고르는 칸의 그 버튼 */
       var col = function (k) { return function () { var c = gtVis(V.querySelector('.rv-cols:not(.rq-skel) .rv-col[data-k="' + k + '"]')); return c ? gtBox([c.querySelector(".rq-colh"), c.querySelector(".rv-c") || c.querySelector(".rq-none")], 2) : gtVis(V.querySelector('.rv-seg [data-col="' + k + '"]')); }; };
       add("revtab", tab("rev"), "bottom", "개발", "온보딩북에서 고칠 것을 남기는 곳이에요.");
+      if (g76()) add("revnum", num("rev"), "bottom", "확인할 글", nbN("rev") ? "아직 확인하지 않은 글이\n몇 건인지 보여요." : "확인하지 않은 글이 있으면\n여기에 숫자가 보여요.");   /* #601 ⑤ 숫자가 0이면 탭 전체 */
       add("revnew", function () { return gtVis(V.querySelector('[data-oa="rvnew"]')); }, "bottom", "개발 요청", "고치고 싶은 내용을 남길 수 있어요.");
       add("revreqtab", tab("req"), "bottom", "업무요청에서 개발 요청", "업무요청 페이지를 열고\n[개발 요청]을 눌러도 돼요.");
       add("revtodo", col("todo"), "right", "미확인", "검수가 필요한 글이에요.", { lg: [["ask", "질문", "개발팀 질문에 답해 주세요"], ["done", "반영됨", "고친 내용을 확인해 주세요"], ["draft", "작성 중", "다 쓰고 개발 요청을 눌러 주세요"]] });   /* #598 ⑥ 상태 목록 = 딱지 모양 · 글은 #599 */
@@ -2591,6 +2670,7 @@
       add("revend", col("end"), "left", "완료", "완료된 건들이지만\n보완요청을 할 수 있어요.");
       add("revcard", function () { return first(".rv-cols:not(.rq-skel) .rv-c"); }, "right", "글 열기", "카드를 누르면\n글과 기록이 열려요.");
       add("revlink", function () { return first(".rv-cols:not(.rq-skel) .rv-c .rv-lk"); }, "bottom", "연결된 요청", "업무요청 페이지에서 넘어온 글이에요.\n없으면 직접 추가한 글이에요.");
+      if (!again) add("again", function () { return gtVis(d.getElementById("barGd")); }, "bottom", "가이드 다시 보기", "설명을 다시 보고 싶으면 눌러 주세요.\n글을 열면 창 안에도 있어요.");   /* #601 ⑤ 처음 저절로 뜰 때만 */
     } else if (ctx === "write") {
       var ws = function () { return RV.w ? RV.w.el : null; }, wq = function (sel) { return function () { var sh = ws(); return sh ? gtVis(sh.querySelector(sel)) : null; }; };
       add("revreq", function () { var sh = ws(); return sh ? gtVis(sh.querySelector(".rv-r")) || gtVis(sh.querySelector(".rv-fold .rv-fh")) : null; }, "left", "요청 글", "요청 내용을 옆에 두고\n쓸 수 있어요.");
@@ -2598,58 +2678,54 @@
       add("rvwbody", wq(".rq-ed"), "right", "고칠 내용", "어디를 어떻게 바꿀지 적어 주세요.\n개발팀은 이 글대로 고쳐요.");
       add("rvwpic", wq('.rq-tools [data-rq="pic"]'), "bottom", "사진", "화면을 찍어 넣으면 더 정확해요.\n붙여넣거나 끌어다 놓아도 돼요.");
       add("rvwsave", wq('[data-rv="wsave"]'), "top", "임시 저장", "쓰는 중이면 눌러 주세요.\n개발팀은 아직 읽지 않아요.");
-      add("rvwgo", wq('[data-rv="wgo"]'), "top", "개발 요청", "다 썼으면 눌러 주세요.\n누른 뒤에는 추가만 할 수 있어요.");
+      add("rvwgo", wq('[data-rv="wgo"]'), "top", "개발 요청", "다 썼으면 눌러 주세요.\n누른 뒤에도 고치거나 지울 수 있어요.");
     } else if (ctx === "view") {
       var x = rvItem(RV.view), st = x ? x.st : "", vq = function (sel) { return function () { var sh = rvVS(); return sh ? gtVis(sh.querySelector(sel)) : null; }; };
       var lastBox = function (t) { return function () { var sh = rvVS(); if (!sh) return null; var a = sh.querySelectorAll('.rq-shb > .rv-bk.dev[data-t="' + t + '"]'); return a.length ? gtVis(a[a.length - 1]) : null; }; };
-      add("rvvst", vq(".rv-l > .rq-sh .rv-st"), "bottom", "상태", "이 글이 어디까지 왔는지 보여요.");
+      add("rvvst", function () { return vq(".rv-l > .rq-sh .rv-sb > button")() || vq(".rv-l > .rq-sh .rv-st")(); }, "bottom", "상태", "이 글이 어디까지 왔는지 보여요." + (g76() ? "\n누르면 상태를 바꿀 수 있어요." : ""));
       add("revreq", function () { var sh = rvVS(); return sh ? gtVis(sh.querySelector(".rv-r")) || gtVis(sh.querySelector(".rv-fold .rv-fh")) : null; }, "left", "요청 글", "업무요청 페이지에서 넘어온 글이에요.\n옆에 두고 볼 수 있어요.");
       add("rvvlog", function () { var sh = rvVS(); return sh ? gtBox(Array.prototype.slice.call(sh.querySelectorAll(".rq-shb > .rv-ln, .rq-shb > .rv-bk")), 0, sh) : null; }, "right", "기록", "개발 요청, 개발팀 답, 추가한 글이\n차례로 쌓여요.");
-      if (st === "draft") add("rvsdraft", vq('.rq-shf [data-rv="go"]'), "top", "개발 요청", "눌러야 개발팀이 읽어요.\n그 전에는 고치거나 지울 수 있어요.");
+      add("rvvedit", function () { var sh = rvVS(); return sh && g76() ? gtBox([sh.querySelector('.rq-shf [data-rv="edit"]'), sh.querySelector('.rq-shf [data-rv="del"]')], 0, sh) : null; }, "top", "수정 · 삭제", "누가 쓴 글이든\n언제든 고치거나 지울 수 있어요.");   /* #601 ⑤ */
+      if (st === "draft") add("rvsdraft", vq('.rq-shf [data-rv="go"]'), "top", "개발 요청", "눌러야 개발팀이 읽어요.\n안 누르면 작성 중으로 남아요.");
       else if (st === "req") add("rvsreq", vq('.rq-shf [data-rv="add"]'), "top", "추가", "더 시킬 것이 생기면 남겨 주세요.\n개발팀은 영업일 오전 9시에 읽어요.");
       else if (st === "ask") { add("rvsaskbox", lastBox("ask"), "right", "질문", "개발팀이 고치다가\n물어본 내용이에요."); add("rvsaskbtn", vq('.rq-shf [data-rv="ans"]'), "top", "답하기", "답을 남기면\n개발팀이 다시 읽어요."); }
       else if (st === "hold") add("rvshold", lastBox("hold"), "right", "보류", "까닭이 있어 기다리는 글이에요.\n더 알릴 것은 [추가]로 남겨 주세요.");
       else if (st === "done") { add("rvsdonebox", lastBox("done"), "right", "반영됨", "개발팀이 고친 내용이에요.\n사이트에서 직접 확인해 주세요."); add("rvsdoneok", vq('.rq-shf [data-rv="ok"]'), "top", "확인 완료", "잘 고쳐졌으면 눌러 주세요.\n글이 완료로 가요."); add("rvsdonere", vq('.rq-shf [data-rv="re"]'), "top", "보완요청", "덜 고쳐졌으면\n다시 고칠 내용을 남겨 주세요."); }
       else if (st === "ok") add("rvsok", vq('.rq-shf [data-rv="re"]'), "top", "보완요청", "완료된 글도 고칠 것이 생기면\n보완요청을 할 수 있어요.");
     } else if (ctx === "rqlist") {
-      add("rqrvmark", function () { return first(".rq-cols:not(.rq-skel) .rq-c .rv-mk"); }, "bottom", "개발 표시", "개발 요청을 한 글이에요.\n지금 상태가 같이 보여요.", { solo: true });
-    } else if (ctx === "rqview") {
-      var rb = function () { var sh = rqVS(); return sh ? gtVis(sh.querySelector('[data-rq="rvw"]')) : null; }, b0 = rb(), see = !!b0 && /보기/.test(b0.textContent);
-      if (see) add("rqrvview", rb, "top", "개발 요청 보기", "이 요청으로 남긴 글이\n개발 탭에서 열려요.", { solo: true });
-      else add("rqrvwrite", rb, "top", "개발 요청", "이 요청을 어떻게 고칠지\n개발팀에 남길 수 있어요.", { solo: true });
+      if (g76()) add("rqrvnum", num("req"), "bottom", "넘기지 않은 요청", nbN("req") ? "아직 개발로 넘기지 않은 요청이\n몇 건인지 보여요." : "개발로 넘기지 않은 요청이 있으면\n여기에 숫자가 보여요.");   /* #601 ⑤ 업무요청 3단계 */
+      add("rqrvgo", function () { return Array.prototype.filter.call(V.querySelectorAll(".rq-cols:not(.rq-skel) .rq-c:not(.rqd)"), function (c) { return gtVis(c) && !c.querySelector(".rv-mk"); })[0] || null; }, "right", "개발로 넘기기", "글을 열고 [개발 요청]을 누르면\n개발로 넘어가요.");
+      add("rqrvmark", function () { return first(".rq-cols:not(.rq-skel) .rq-c .rv-mk"); }, "bottom", "개발 표시", "개발 요청을 한 글이에요.\n지금 상태가 같이 보여요.");
     }
     return S;
   }
   /* again = 다시 보기(지금 화면에 있는 단계 전부). 돌려주는 값 = 띄웠는지 */
   function gtRun(ctx, again) {
     if (!w.OBTour || !ctx || w.OBTour.isOn()) return false;
-    var sab = gtSab(), inwin = ctx === "write" || ctx === "view" || ctx === "rqview";
-    var all = gtSteps(ctx).filter(function (s) { return s.el(); }), S = again ? all : all.filter(function (s) { return !w.OBTour.seen(s.nm, sab); });
-    if (!S.length) return false;
-    var tail = !again && ctx === "list" ? w.OBTour.tail().filter(function (s) { return s.once === "again" && s.el() && !w.OBTour.seen(s.once, sab); }) : [];   /* #598 ④ 라이트 · 다크 단계는 이 가이드에서 뺌 */
-    var n = S.length + tail.length, names = S.map(function (s) { return s.nm; }), back = d.activeElement;
-    var steps = S.map(function (s) { var o = { el: s.el, keep: true, side: s.side, title: s.title, text: s.text, inwin: inwin }; if (s.lg) o.lg = s.lg; if (s.solo && n === 1) o.solo = true; if (!again) o.once = s.nm; return o; }).concat(tail);
+    var sab = gtSab(), inwin = ctx === "write" || ctx === "view";
+    var S = gtSteps(ctx, again).filter(function (s) { return s.el(); }); if (!S.length) return false;
+    var n = S.length, back = d.activeElement;
+    var steps = S.map(function (s) { var o = { el: s.el, keep: true, side: s.side, title: s.title, text: s.text, inwin: inwin }; if (s.lg) o.lg = s.lg; return o; });
+    w.OBTour.mark(ctx === "rqlist" ? ["rqrvmark"] : ctx === "list" ? ["revtab"] : [], sab);   /* 봤음은 뜨는 순간 적음(중간에 창을 닫아도 다시 안 뜨게) */
     w.OBTour.start("rev", steps, { sabun: sab, noName: true, last: n > 1 && (ctx === "list" || ctx === "write") ? "시작하기" : "확인",
       onEnd: function () {
-        if (again) w.OBTour.mark(names, sab);
-        var sh = ctx === "write" ? (RV.w && RV.w.el) : ctx === "view" ? rvVS() : ctx === "rqview" ? rqVS() : null;   /* 가이드가 끝나면 초점을 창으로(Esc · Tab 이 창에서 이어지게) */
+        var sh = ctx === "write" ? (RV.w && RV.w.el) : ctx === "view" ? rvVS() : null;   /* 가이드가 끝나면 초점을 창으로(Esc · Tab 이 창에서 이어지게) */
         if (sh && d.contains(sh)) { var ti = ctx === "write" ? sh.querySelector(".rq-ti") : null; (back && back !== sh && sh.contains(back) ? back : ti || sh).focus({ preventScroll: true }); }   /* 쓰던 자리(또는 누른 [?])로 */
-        gtSoon(700);   /* 그사이 생긴 것(상태가 바뀜 · 창이 닫힘)이 있으면 이어서 */
       } });
     return w.OBTour.isOn();
   }
   /* 저절로: ms 뒤에 지금 화면을 보고 띄움. 다른 가이드 · 확인 창 · 크게 보기 · 남기는 칸 · 뼈대가 있는 동안은 기다렸다가(0.6초마다 · 15초까지) 닫힌 뒤에 */
   function gtSoon(ms) { if (!w.OBTour || !H || !rvCan()) return; clearTimeout(GTT); GTN = 0; GTT = setTimeout(gtTick, ms == null ? 700 : ms); }
   function gtTick() {
-    GTT = 0; var ctx = gtCtx(); if (!ctx) return;
+    GTT = 0; var ctx = gtCtx(); if (ctx !== "list" && ctx !== "rqlist") { if ((ST.tab === "rev" || ST.tab === "req") && ++GTN < 25) GTT = setTimeout(gtTick, 600); return; }   /* #601 ① 저절로 뜨는 것은 두 탭의 목록에서만 */
     var wait = function () { if (++GTN < 25) GTT = setTimeout(gtTick, 600); };
     if (w.OBTour.isOn() || gtBusy(ctx)) return wait();
-    tourRemote().then(function () { if (GTT) return; if (gtCtx() !== ctx || w.OBTour.isOn() || gtBusy(ctx)) return wait(); gtRun(ctx, false); });
+    tourRemote().then(function () { if (GTT || w.OBTour.seenAny(ctx === "list" ? GT_L : GT_Q, gtSab())) return; if (gtCtx() !== ctx || w.OBTour.isOn() || gtBusy(ctx)) return wait(); gtRun(ctx, false); });
   }
   /* 맨 위 바 [?]: 검수 목록 = ①을 처음부터 · 업무요청 탭 = 검수 담당 · 마스터에게 '검수 표시'(담당이 아닌 사람은 예전처럼 아무 일도 없음) */
   function gtAgain() {
     if (!rvCan() || (RQ.ov && !RQ.ov.hidden)) return;
-    clearTimeout(GTT); GTT = 0; gtRun(ST.tab === "rev" ? "list" : "rqlist", true);
+    clearTimeout(GTT); GTT = 0; gtRun(ST.tab === "rev" ? "list" : "rqlist", true);   /* #601 [?]로 볼 때는 '가이드 다시 보기' 단계가 빠짐 */
   }
   function gtAgainWin() { clearTimeout(GTT); GTT = 0; gtRun(RV.w ? "write" : "view", true); }
 
@@ -2714,7 +2790,7 @@
   function edLoad() {
     if (w.OBEdit) return Promise.resolve();
     return EDL || (EDL = new Promise(function (ok, no) {
-      ["assets/onboard.css?v=20261230c", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
+      ["assets/onboard.css?v=20261230d", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
       var sc = d.createElement("script"); sc.src = "assets/ob-edit.js?v=" + SELF_V; sc.onload = ok; sc.onerror = function () { EDL = null; no(new Error("load")); }; d.head.appendChild(sc);
     }));
   }
@@ -2838,14 +2914,14 @@
       ST.tab = tab9; rqGuard(); rvGuard(); if (tab9 === "req") RQ.err = ""; if (tab9 === "rev") RV.err = "";   /* 받아 둔 글은 그대로 보여 주고 뒤에서 다시 받음 · 쓰던 창도 다른 메뉴에 갔다 와도 남김 */
       ST.enter = true; ST.enterAt = 0;   /* #467 처음 들어올 때 움직임(다른 메뉴 → 온보딩북 · 새로고침 · 주소로 열기) */
       if (!M) V.innerHTML = '<div class="oa-wait">온보딩북 불러오는 중…</div>';
-      (M ? refresh() : load()).then(function () { if (canDraw() || V.querySelector(".oa-wait:not(.ed)")) { RQ.force = true; draw(); rqOvSync(); if (ST.tab === "req" && tabsOn()) reqLoad(true); else if (ST.tab === "rev" && rvCan()) rvLoad(true); } rtStart(); verWatch(); setTimeout(reLock, 1500);   /* #482 예전 열쇠로 잠긴 파일 · 사진 다시 잠그기(뒤에서) */ Promise.all([people().catch(function () {}), roster()]).then(function () { PART = {}; if (canDraw()) draw(); }); }, function (e) {
+      (M ? refresh() : load()).then(function () { if (canDraw() || V.querySelector(".oa-wait:not(.ed)")) { RQ.force = true; draw(); rqOvSync(); if (ST.tab === "req" && tabsOn()) reqLoad(true); else if (ST.tab === "rev" && rvCan()) rvLoad(true); else nbLoad(); } rtStart(); verWatch(); setTimeout(reLock, 1500);   /* #482 예전 열쇠로 잠긴 파일 · 사진 다시 잠그기(뒤에서) */ Promise.all([people().catch(function () {}), roster()]).then(function () { PART = {}; if (canDraw()) draw(); }); }, function (e) {
         V.innerHTML = '<div class="oa-wait">' + (e && e.message === "nokey" ? "온보딩북 열쇠가 없어서 열 수 없어요. 사번으로 다시 로그인해 주세요." : "온보딩북을 불러오지 못했어요. 새로고침해 주세요.") + '</div>';
       });
     },
     /* #454 설정 › 내 계정 › 내선번호 = #427과 같은 값(담당자 목록에서 '나' 줄의 번호) */
     myTel: function (hooks) { if (!H) H = hooks; return load().then(function () { return people(); }).then(function () { var p = (PEOPLE || []).filter(isMe)[0]; return p ? { ok: true, tel: p.tel || "" } : { ok: false, tel: "" }; }); },
     setMyTelNow: function (tel) { var p = (PEOPLE || []).filter(isMe)[0]; if (!p) return Promise.reject(new Error("notme")); return setMyTel(p, tel); },
-    _m: function () { return M; }, redraw: function () { if (M && canDraw()) draw(); },   /* #444 받은 파트가 바뀌면 */ _reset: function () { M = null; ST.open = null; },
+    _m: function () { return M; }, redraw: function () { if (!M || !canDraw()) return; if (ST.tab === "rev" && !rvCan()) { location.hash = "#/onboarding"; return; } RQ.force = true; draw(); if (ST.tab === "list") nbLoad(); },   /* #444 · #603 권한이 바뀌면(탭 · 카드 · 보기 전용까지 다시) */ _reset: function () { M = null; ST.open = null; },
     /* #319 ① [미리 보기] — 같은 사이트의 자료실 화면(index.html?obpv=1)이 이 창에서 초안을 받아 그대로 그림(저장소 · 창구에는 안 감) */
     _pv: function () {
       if (!M || !H) return null;
@@ -2872,6 +2948,11 @@
   /* 사용자 12-14 16:31 '가이드를 본 건 계정으로 기억' — 창구(사번별) 기록 + 이 브라우저 */
   var REMOTE = {}, SAVER = null;
   function seen(name, sabun) { if (REMOTE[name]) return true; try { return !!localStorage.getItem(key(name, sabun)); } catch (e) { return false; } }
+  function seenAny(re, sabun) {   /* #601 ① 이름이 이 꼴인 것을 하나라도 봤는지(계정 기록 · 이 브라우저) */
+    if (Object.keys(REMOTE).some(function (k) { return re.test(k); })) return true;
+    try { var tl = ":" + (sabun || ""), hd = "sc-ob-tour:"; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i) || ""; if (k.indexOf(hd) === 0 && k.slice(-tl.length) === tl && re.test(k.slice(hd.length))) return true; } } catch (e) {}
+    return false;
+  }
   function mark(name, sabun) { try { localStorage.setItem(key(name, sabun), "1"); } catch (e) {} if (!REMOTE[name] && SAVER) SAVER(name); REMOTE[name] = 1; }
   var ARROW = '<svg viewBox="0 0 60 60" width="60" height="60" aria-hidden="true"><path d="M8 30h34M30 14l16 16-16 16" fill="none" stroke="#10131F" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 30h34M30 14l16 16-16 16" fill="none" stroke="#FFD84D" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function start(name, steps, opt) {
@@ -3032,7 +3113,7 @@
       lg: [["y", "올라가는 중이에요. 1~2분 걸려요."], ["g", "올라갔어요. 이제 RC도 볼 수 있어요."], ["r", "실패했어요. 쓴 내용은 그대로 있어요.\n소희수 프로에게 알려 주세요."]] };
   }
   var AGAIN = null;
-  w.OBTour = { remote: function (m, saver) { REMOTE = m || {}; SAVER = saver || null; }, start: start, seen: seen, stop: function () { stop(true); }, isOn: function () { return !!CUR; },
+  w.OBTour = { remote: function (m, saver) { REMOTE = m || {}; SAVER = saver || null; }, start: start, seen: seen, seenAny: seenAny, stop: function () { stop(true); }, isOn: function () { return !!CUR; },
     tail: tail, saveStep: saveStep, setAgain: function (fn) { AGAIN = fn; }, again: function () { if (AGAIN) AGAIN(); },
     mark: function (names, sabun) { (names || []).forEach(function (n) { mark(n, sabun); }); } };   /* #597 다시 보기로 본 단계도 봤음으로 */
 })(window);

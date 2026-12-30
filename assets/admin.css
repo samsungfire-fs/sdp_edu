@@ -775,8 +775,8 @@ body:not(.authed) .fab{display:none}
 .k-cb input:checked{background:var(--k-ac); box-shadow:none}
 .k-cb input:checked::after{transform:rotate(-45deg) translate(1px,-1px) scale(1)}
 .k-cb input:focus-visible{outline:3px solid #5BC2E7; outline-offset:2px}
-.k-sw{position:relative; width:46px; height:28px; border-radius:8px; background:var(--k-sw); flex:none; border:0; padding:0; cursor:pointer; transition:background 200ms ease}
-.k-sw::after{content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:5px; background:#FFFFFF; transition:transform 200ms cubic-bezier(.16,1,.3,1)}
+.k-sw{position:relative; width:46px; height:28px; border-radius:999px; background:var(--k-sw); flex:none; border:0; padding:0; cursor:pointer; transition:background 200ms ease}
+.k-sw::after{content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:999px; background:#FFFFFF; transition:transform 200ms cubic-bezier(.16,1,.3,1)}
 .k-sw::before{display:none}
 .k-sw[aria-checked="true"]{background:var(--k-ac)}
 .k-sw[aria-checked="true"]::after{transform:translateX(18px)}
@@ -1295,7 +1295,10 @@ body:not(.authed) .abar .abrand{display:block}
 @media (hover:hover) and (pointer:fine){ .t-undo:hover{background:rgba(255,255,255,.24)} }
 [data-theme="dark"] .toast.act{background:#EEEEF4; color:#0B0B10; box-shadow:0 12px 32px rgba(0,0,0,.5)}
 [data-theme="dark"] .toast .t-ok{color:#1E9E5A}
-[data-theme="dark"] .t-undo{background:rgba(15,17,21,.08); color:#2F55F0}
+[data-theme="dark"] .t-undo{background:rgba(15,17,21,.08); color:#3F49E6}
+/* #604 다크 알림 글(되돌리기 없는 것)도 되돌리기 있는 알림과 같은 밝은 알약 */
+[data-theme="dark"] .toast{background:#EEEEF4; color:#0B0B10; box-shadow:0 12px 32px rgba(0,0,0,.5)}
+[data-theme="dark"] .toast svg:not(.t-spin){color:#1E9E5A}
 /* 편집 칸이 열려 있으면 토스트를 저장 줄 위로 */
 body:has(.admin.is-edit) .toast{bottom:calc(112px + env(safe-area-inset-bottom, 0px))}
 @media (max-width:980px){ body.sheet-open .toast{bottom:calc(84px + env(safe-area-inset-bottom, 0px)); z-index:40} }
@@ -1384,6 +1387,8 @@ body:has(.admin.is-edit) .toast{bottom:calc(112px + env(safe-area-inset-bottom, 
 .sch-t small{font-size:12px; color:var(--k-t2); font-weight:600; white-space:nowrap}
 .bb.p.er{background:var(--k-er)}
 @media (hover:hover) and (pointer:fine){ .bb.p.er:not(:disabled):hover{background:var(--k-er); filter:brightness(.92)} }
+/* #604 다크 삭제 버튼: 옅은 빨강에 흰 글이라 안 보이던 것 */
+[data-theme="dark"] .bb.p.er,[data-theme="dark"] .oa-mw.oe-del .bb.p.er,[data-theme="dark"] .bb.p.er:not(:disabled):hover{background:#D92D20; color:#FFFFFF}
 .sch-scrim{position:fixed; inset:0; z-index:62; background:transparent}
 .sch-pop{position:fixed; z-index:63; width:400px; max-width:calc(100vw - 32px); max-height:calc(100dvh - 32px); overflow:auto; background:var(--k-s1); border-radius:18px; padding:20px 20px 16px; box-shadow:0 24px 56px -16px rgba(18,18,26,.35), 0 0 0 1px var(--k-ln); display:flex; flex-direction:column; gap:10px; animation:k52-pop 200ms cubic-bezier(.16,1,.3,1)}
 .sch-pop.sheet{left:0 !important; right:0; top:auto !important; bottom:0; margin:0 auto; width:390px; max-width:100%; border-radius:22px 22px 0 0; padding-bottom:calc(16px + env(safe-area-inset-bottom, 0px)); animation:m9-up10 240ms cubic-bezier(.16,1,.3,1)}
@@ -2683,6 +2688,8 @@ body{overflow-x:clip}
 /* #443 영업개발파트가 아닌 관리자: [온보딩북] [설정](내 계정만) */
 body.ob-only #barNav [data-view]:not([data-view="onboarding"]):not([data-view="settings"]),body.ob-only #bnav [data-view]:not([data-view="onboarding"]):not([data-view="settings"]),body.ob-only #barUpd{display:none!important}
 body.ob-only #setNav .nav-g:not(:first-child){display:none!important}
+/* #603 ① 페이지 권한이 없는 메뉴는 안 보임(글자 = admin.js pgCan) */
+body[data-nopg~="c"] [data-view="courses"]:is(#barNav *,#bnav *),body[data-nopg~="a"] [data-view="analytics"]:is(#barNav *,#bnav *),body[data-nopg~="m"] [data-view="members"]:is(#barNav *,#bnav *),body[data-nopg~="t"] #setNav .nav-g:has([data-set="notice"]){display:none!important}
 
 /* #372 ① 맨 위 바 [? 가이드 다시 보기] — '사이트 반영' 왼쪽 · 온보딩북 탭일 때만 */
 .bar-gd{display:none; align-items:center; gap:8px; height:40px; padding:0 14px 0 10px; border:0; border-radius:10px; background:rgba(255,255,255,.14); color:#FFFFFF; font:inherit; font-weight:800; font-size:14px; white-space:nowrap; cursor:pointer; flex:none}
@@ -2695,7 +2702,7 @@ body.authed[data-view="onboarding"] .bar-gd{display:inline-flex}
 @media (max-width:1280px){ .bar-gd{width:32px; height:32px; padding:0; justify-content:center} .bar-gd .bar-gd-t{display:none} }
 body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
 /* #438 · #440 · #442 마스터 설정 › 온보딩북 — 본사 직원 파트별 카드 + 드롭다운(보드 P-Admin-Settings-Onboard) */
-.pv2 .op-sum{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:6px 0 16px}
+.pv2 .op-sum{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:6px 0 16px}
 .pv2 .op-sum button{all:unset; box-sizing:border-box; cursor:pointer; display:flex; flex-direction:column; gap:6px; padding:16px 20px; border-radius:16px; background:var(--k-s1); box-shadow:inset 0 0 0 1px var(--k-ln); transition:box-shadow .16s ease, transform .12s ease}
 .pv2 .op-sum button:active{transform:scale(.98)}
 .pv2 .op-sum button:focus-visible{outline:2px solid var(--k-ac); outline-offset:2px}
@@ -2724,13 +2731,13 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
 .pv2 .k-pill.er2{background:var(--k-erb); color:var(--k-er)}
 .pv2 .op-pb{border-radius:0 0 18px 18px}
 .pv2 .op-pb[hidden]{display:none}
-/* #587 ⑦ 칸 8개(이름 · 사번 · 소속 파트 · 볼 수 있는 파트 · 바꾼 날 · 비밀번호 · 마지막 접속 · 버튼) — 1920에서 앞 다섯 칸 자리는 예전 그대로 */
-.pv2 .op-r{display:grid; grid-template-columns:minmax(140px,200px) minmax(92px,110px) minmax(150px,220px) minmax(160px,360px) minmax(56px,80px) minmax(84px,96px) minmax(92px,104px) minmax(160px,1fr); align-items:center; gap:16px; min-height:58px; padding:9px 20px; box-shadow:inset 0 1px 0 var(--k-ln); font-size:15px; color:var(--k-t1); position:relative}
+/* #603 ⑦ 칸 6개(이름 · 사번 · 소속 파트 · 비밀번호 · 마지막 접속 · 버튼) — 볼 수 있는 파트 · 바꾼 날은 권한 페이지로 */
+.pv2 .op-r{display:grid; grid-template-columns:minmax(140px,200px) minmax(92px,110px) minmax(200px,280px) minmax(84px,120px) minmax(92px,104px) minmax(160px,1fr); align-items:center; gap:16px; min-height:58px; padding:9px 20px; box-shadow:inset 0 1px 0 var(--k-ln); font-size:15px; color:var(--k-t1); position:relative}
 .pv2 .op-r.th{min-height:40px; padding-top:0; padding-bottom:0; font-size:12.5px; color:var(--k-t3)}
 .pv2 .op-r .nm{display:flex; align-items:baseline; gap:8px; min-width:0}
 .pv2 .op-r .nm>span:first-child{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .pv2 .op-r .rk{font-size:13px; color:var(--k-t3); flex:none}
-.pv2 .op-r .sb,.pv2 .op-r .dt,.pv2 .op-r .la{font-size:13.5px; color:var(--k-t2); font-variant-numeric:tabular-nums}
+.pv2 .op-r .sb,.pv2 .op-r .la{font-size:13.5px; color:var(--k-t2); font-variant-numeric:tabular-nums}
 .pv2 .op-r .la{white-space:nowrap}
 .pv2 .op-r .la.mu{color:var(--k-t3)}
 .pv2 .op-r .pw{display:flex; align-items:center; min-width:0}
@@ -2747,7 +2754,6 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
 .pv2 .op-sel.open{box-shadow:inset 0 0 0 1.5px var(--k-ac)}
 .pv2 .op-sel.open>svg{transform:rotate(180deg)}
 .pv2 .op-sel:focus-visible{outline:2px solid var(--k-ac); outline-offset:2px}
-.pv2 .op-mst{display:flex; align-items:center; gap:8px; font-size:14px; color:var(--k-t2); height:40px}
 .pv2 .op-mn{position:absolute; top:46px; left:0; width:320px; z-index:30; background:var(--k-s1); border-radius:14px; box-shadow:0 12px 32px rgba(10,20,60,.16), inset 0 0 0 1px var(--k-ln2); padding:6px; display:flex; flex-direction:column; gap:1px; transform-origin:top left}
 [data-theme="dark"] .pv2 .op-mn{box-shadow:0 14px 36px rgba(0,0,0,.5), inset 0 0 0 1px var(--k-ln2)}
 .pv2 .op-mn.up{top:auto; bottom:46px; transform-origin:bottom left}
@@ -2809,18 +2815,15 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
 .pv2 .op-r .op-c{z-index:2}
 .pv2 .op-r .op-c:has(.op-mn){z-index:40}
 @keyframes opFade{from{opacity:1}to{opacity:0}}
-/* #587 보드 없는 폭(1430px 미만 — 보드 값으로는 여덟 칸이 한 줄에 안 들어감): 1281 ~ 1429 = 칸을 좁혀 한 줄 그대로(버튼 칸은 '한 번 더 누르면 초기화'가 들어가는 152 고정 — 줄마다 칸 자리가 같게) ·
-   1280 이하 = 앞 다섯 칸은 예전 좁은 화면 값 그대로, 비밀번호 · 마지막 접속 · 버튼은 둘째 줄로 */
-@media (max-width:1429px){ .pv2 .op-r{grid-template-columns:minmax(104px,160px) 86px minmax(120px,.8fr) minmax(130px,1fr) 50px 84px 92px 152px; gap:12px} }
-@media (max-width:1280px){ .pv2 .op-r{grid-template-columns:160px 96px minmax(0,.8fr) minmax(0,1fr) 64px; gap:8px 12px} .pv2 .op-r.th>span:nth-child(n+6){display:none} .pv2 .op-r .pw{grid-column:1} .pv2 .op-r .la{grid-column:2/4} .pv2 .op-r .op-x{grid-column:4/-1}
+/* 좁은 화면: 1280 이하 = 앞 세 칸을 좁힘(왼쪽 메뉴가 그대로인 980 까지 한 줄) · 980 이하는 메뉴가 위로 가서 넓어짐 · 760 이하는 카드처럼 */
+@media (max-width:1280px){ .pv2 .op-r{grid-template-columns:minmax(96px,160px) 86px minmax(96px,1fr) 84px 92px 152px; gap:10px}
   .pv2 .op-add-r{grid-template-columns:repeat(4,minmax(0,1fr))} .pv2 .op-add-m{grid-column:1/4} }
 @media (max-width:760px){
-  .pv2 .op-sum{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pv2 .op-sum{gap:8px} .pv2 .op-sum button{padding:14px 14px 16px}
   .pv2 .op-r.th{display:none}
   .pv2 .op-r{grid-template-columns:minmax(0,1fr) auto; gap:8px 12px}
   .pv2 .op-r .sb{grid-row:1; grid-column:2}
-  .pv2 .op-r .op-c,.pv2 .op-r .op-mst{grid-column:1/-1}
-  .pv2 .op-r .dt{display:none}
+  .pv2 .op-r .op-c{grid-column:1/-1}
   .pv2 .op-r .op-x:empty{display:none}
   .pv2 .op-r .op-x{grid-column:1/-1}
   .pv2 .op-r .pw{grid-column:1} .pv2 .op-r .la{grid-column:2; text-align:right}
@@ -2875,8 +2878,8 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
 .svs, .upd, .bar-site, .bar-gd, .bar-ic, .bar-nav a, .btn-main, .btn-sub, .btn-soft, .btn-line, .btn-add, .lb2, #app .lrow .ed-btn, .asearch, .asort select, .vfilter, .vfilter button, .k-btn, .ob-btn, .oa-fb, .ob-srch, .chip, .chips, .srch, .sel2, .k-sel, .hqb, .schb, .schl, .tagp, .seg{border-radius:999px !important}
 .k-av{display:none !important}   /* 이름 앞 동그라미 없음(회원 상세 패널도) */
 /* 기본(주) 버튼 = 그라데이션 알약 */
-.btn-main:not([disabled]), .btn-add:not([disabled]), .k-btn:not(.k-btn2):not(.k-btn3):not([disabled]):not(.k-danger), .ob-btn.ob-b1:not([disabled]){background:linear-gradient(135deg,#4F5BFF,#8A5CFF); color:#FFFFFF; box-shadow:0 12px 24px -14px rgba(79,91,255,.9)}
-[data-theme="dark"] .btn-main:not([disabled]), [data-theme="dark"] .btn-add:not([disabled]), [data-theme="dark"] .k-btn:not(.k-btn2):not(.k-btn3):not([disabled]):not(.k-danger), [data-theme="dark"] .ob-btn.ob-b1:not([disabled]){background:linear-gradient(135deg,#5A66FF,#9466FF)}
+.btn-main:not([disabled]), .btn-add:not([disabled]), .k-btn:not(.k-btn2):not(.k-btn3):not(.k-btn-er):not([disabled]):not(.k-danger), .ob-btn.ob-b1:not([disabled]){background:linear-gradient(135deg,#4F5BFF,#8A5CFF); color:#FFFFFF; box-shadow:0 12px 24px -14px rgba(79,91,255,.9)}
+[data-theme="dark"] .btn-main:not([disabled]), [data-theme="dark"] .btn-add:not([disabled]), [data-theme="dark"] .k-btn:not(.k-btn2):not(.k-btn3):not(.k-btn-er):not([disabled]):not(.k-danger), [data-theme="dark"] .ob-btn.ob-b1:not([disabled]){background:linear-gradient(135deg,#5A66FF,#9466FF)}
 
 @media (min-width:1280px){
   .abar .awrap{height:88px; padding-left:44px; padding-right:44px; gap:18px; max-width:none}
@@ -3130,7 +3133,7 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
 }
 
 /* #481 ④ 설정 › 온보딩북 — 교육 자료실은 모든 파트라는 작은 글 */
-.spage[data-page="obperm"] .op-note{display:inline-block; margin-top:4px; font-size:13px; color:var(--k-t3)}
+
 
 /* #483 ① 설정 화면 끝선(판 모양은 그대로, 머리 카드 없음) — 왼쪽 메뉴 아이콘 · 묶음 이름 왼쪽 끝 = 바 `관리자 페이지` 왼쪽 끝(1800~ 44 · 1280 ~ 1799 30),
    오른쪽 내용 카드 위끝 = 첫 묶음 이름 위끝 */
@@ -3159,6 +3162,7 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
 .pv2 .nav-i[data-set="me"]{--ic:#4F5BFF}
 .pv2 .nav-i[data-set="notice"]{--ic:#0D9488}
 .pv2 .nav-i[data-set="obperm"]{--ic:#2563EB}
+.pv2 .nav-i[data-set="perm"]{--ic:#0891B2}
 .pv2 .nav-i[data-set="admins"]{--ic:#16A34A}
 .pv2 .nav-i[data-set="roster"]{--ic:#EA7A00}
 .pv2 .nav-i[data-set="update"]{--ic:#7C3AED}
@@ -3167,6 +3171,7 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
 [data-theme="dark"] .pv2 .nav-i[data-set="me"]{--ic:#8A91FF}
 [data-theme="dark"] .pv2 .nav-i[data-set="notice"]{--ic:#2DD4BF}
 [data-theme="dark"] .pv2 .nav-i[data-set="obperm"]{--ic:#60A5FA}
+[data-theme="dark"] .pv2 .nav-i[data-set="perm"]{--ic:#22D3EE}
 [data-theme="dark"] .pv2 .nav-i[data-set="admins"]{--ic:#4ADE80}
 [data-theme="dark"] .pv2 .nav-i[data-set="roster"]{--ic:#FFA94D}
 [data-theme="dark"] .pv2 .nav-i[data-set="update"]{--ic:#A78BFA}
@@ -3215,39 +3220,94 @@ body.ob-only.authed .bnav{grid-template-columns:1fr 1fr}
 }
 @media (max-width:560px){ #app .ed-body > .fs,#app .ed-body > .ed-end{padding-right:max(0px, calc(16px - var(--sbg, 0px)))} }
 
-/* ===== #596 ⑪ 설정 › 사원 명단 — 검수 담당 한 줄(요약 칸 아래 · 검색 줄 위 · 보드 P-Admin-Settings-Onboard) ===== */
-.pv2 .op-sum:has(+ .op-rv:not([hidden])){margin-bottom:0}   /* 줄 사이 20은 .spage 의 gap 20 이 만듦 */
-.pv2 .op-rv{position:relative; display:flex; align-items:center; gap:12px; min-height:68px; padding:16px 20px; box-sizing:border-box; border-radius:16px; background:var(--k-s1); box-shadow:inset 0 0 0 1px var(--k-ln); margin:0}
-.pv2 .op-rv[hidden]{display:none}
-.pv2 .op-rv-t{font-size:16px; font-weight:800; color:var(--k-t1); white-space:nowrap}
-.pv2 .op-rv-d{font-size:13.5px; color:var(--k-t2); white-space:nowrap}
-.pv2 .op-rv-l{margin-left:auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; min-width:0}
-.pv2 .op-rv-0{font-size:13.5px; color:var(--k-t3); white-space:nowrap}
-.pv2 .op-rv-c{display:inline-flex; align-items:center; gap:4px; height:36px; padding:0 6px 0 14px; box-sizing:border-box; border-radius:999px; background:var(--k-acs); color:var(--k-act); font-size:14.5px; line-height:1; white-space:nowrap}
-.pv2 .op-rv-c.rvnew{animation:opRvIn .18s cubic-bezier(.23,1,.32,1) both}
-.pv2 .op-rv-c i{font-style:normal; font-size:12.5px; opacity:.72; margin-left:2px}
-.pv2 .op-rv-c button{all:unset; box-sizing:border-box; cursor:pointer; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; margin-left:2px; transition:background-color .14s ease, transform .12s ease}
-.pv2 .op-rv-c button:hover{background:color-mix(in srgb, var(--k-act) 14%, transparent)}
-.pv2 .op-rv-c button:active{transform:scale(.9)}
-.pv2 .op-rv-c button:focus-visible, .pv2 .op-rv-add:focus-visible, .pv2 .op-rv-pop button:focus-visible{outline:2px solid var(--k-ac); outline-offset:2px}
-.pv2 .op-rv-add{all:unset; position:relative; display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 14px 0 11px; box-sizing:border-box; border-radius:999px; box-shadow:inset 0 0 0 1.5px var(--k-ln2); color:var(--k-t1); font-size:14.5px; line-height:1; cursor:pointer; white-space:nowrap; transition:box-shadow .16s ease, transform .12s ease}
-.pv2 .op-rv-add:hover{box-shadow:inset 0 0 0 1.5px var(--k-ac)}
-.pv2 .op-rv-add:active{transform:scale(.97)}
-.pv2 .op-rv-add svg{transition:transform .18s cubic-bezier(.23,1,.32,1)}
-.pv2 .op-rv-add[aria-expanded="true"]{box-shadow:inset 0 0 0 2px var(--k-ac)}
-.pv2 .op-rv-add[aria-expanded="true"] svg{transform:rotate(45deg)}
-.pv2 .op-rv-pop{position:absolute; z-index:5; right:20px; top:calc(100% - 8px); width:248px; max-height:320px; overflow-y:auto; padding:8px; box-sizing:border-box; border-radius:16px; background:var(--k-s1); box-shadow:inset 0 0 0 1px var(--k-ln), 0 18px 40px -12px rgba(16,16,40,.28); display:flex; flex-direction:column; gap:2px}
-.pv2 .op-rv-pop[hidden]{display:none}
-.pv2 .op-rv-pop.rvshow{animation:opRvPop .16s cubic-bezier(.23,1,.32,1) both}
-.pv2 .op-rv-pop .cap{font-size:12.5px; color:var(--k-t3); padding:6px 12px 6px}
-.pv2 .op-rv-pop .rvnone{font-size:13.5px; color:var(--k-t3); padding:8px 12px 10px}
-.pv2 .op-rv-pop button{all:unset; box-sizing:border-box; cursor:pointer; display:flex; align-items:baseline; gap:8px; height:40px; line-height:40px; padding:0 12px; border-radius:10px; font-size:14.5px; color:var(--k-t1); transition:background-color .12s ease; flex:none}
-.pv2 .op-rv-pop button i{font-style:normal; font-size:12.5px; color:var(--k-t3)}
-.pv2 .op-rv-pop button:hover{background:var(--k-s2)}
-.pv2 .op-rv-pop button:active{background:var(--k-acs)}
-@keyframes opRvIn{from{opacity:0; transform:scale(.92)} to{opacity:1; transform:none}}
-@keyframes opRvPop{from{opacity:0; transform:translateY(-6px)} to{opacity:1; transform:none}}
-@media (max-width:980px){ .pv2 .op-rv{flex-wrap:wrap; row-gap:10px} }
-@media (max-width:640px){ .pv2 .op-rv-l{margin-left:0; width:100%; justify-content:flex-start} .pv2 .op-rv-pop{left:20px; right:auto} }
-@media (prefers-reduced-motion:reduce){ .pv2 .op-rv-c.rvnew, .pv2 .op-rv-pop.rvshow{animation:none} .pv2 .op-rv-add svg{transition:none} }
-
+/* ===== #603 설정 › 권한 (보드 P-Admin-Settings-Perm) ===== */
+.spage[data-page="perm"] .pm-w{margin-top:6px}
+.pv2 .pm [hidden]{display:none!important}
+.pv2 .pm{position:relative;display:grid;grid-template-columns:400px minmax(0,1fr);gap:24px;align-items:stretch}
+.pv2 .pm-box{background:var(--k-s1);border-radius:20px;box-shadow:inset 0 0 0 1px var(--k-ln)}
+.pv2 .pm-l{display:flex;flex-direction:column;height:0;min-height:100%;padding:20px 0 12px;box-sizing:border-box}
+.pv2 .pm-ls{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 12px;scrollbar-width:thin;scrollbar-color:var(--k-ln2) transparent}
+.pv2 .pm-s{display:flex;flex-direction:column;gap:10px;padding:0 20px 8px}
+.pv2 .pm-q{display:flex;align-items:center;gap:10px;height:46px;padding:0 16px;border-radius:999px;box-shadow:inset 0 0 0 1.5px var(--k-ln2);color:var(--k-t2)}
+.pv2 .pm-q:focus-within{box-shadow:inset 0 0 0 2px var(--k-ac)}
+.pv2 .pm-q input{flex:1;min-width:0;height:100%;border:0;padding:0;background:transparent;font:inherit;font-size:15px;color:var(--k-t1);outline:none}
+.pv2 .pm-q input::placeholder{color:var(--k-t3)}
+.pv2 .pm-f{position:relative;display:flex;align-items:center;height:44px;border-radius:12px;background:var(--k-s2);color:var(--k-t1)}
+.pv2 .pm-f select{appearance:none;-webkit-appearance:none;width:100%;height:100%;border:0;border-radius:12px;padding:0 40px 0 16px;background:transparent;color:inherit;font:inherit;font-size:14.5px;cursor:pointer}
+.pv2 .pm-f select option{background:var(--k-s1);color:var(--k-t1)}
+.pv2 .pm-f svg{position:absolute;right:14px;pointer-events:none}
+.pv2 .pm-g{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;font-size:13px;color:var(--k-t2);position:sticky;top:0;z-index:1;background:var(--k-s1)}
+.pv2 .pm-gr+.pm-gr{margin-top:6px}
+.pv2 .pm-p{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:7px;width:100%;height:48px;padding:0 12px;border-radius:12px;cursor:pointer;color:var(--k-t1);font-size:16px;transition:background-color .16s ease,color .16s ease,transform .16s cubic-bezier(0.23,1,0.32,1)}
+.pv2 .pm-p i{font-style:normal;font-size:13px;color:var(--k-t2)}
+.pv2 .pm-p .c{margin-left:auto;font-size:13.5px;color:var(--k-t2);font-variant-numeric:tabular-nums}
+.pv2 .pm-p[aria-pressed="true"]{background:var(--k-acs);color:var(--k-act)}
+.pv2 .pm-p[aria-pressed="true"] i,.pv2 .pm-p[aria-pressed="true"] .c{color:var(--k-act)}
+.pv2 .pm-p:active{transform:scale(.99)}
+.pv2 .pm-p:focus-visible,.pv2 .pm-b:focus-visible,.pv2 .pm-f select:focus-visible{outline:2px solid var(--k-ac);outline-offset:1px}
+.pv2 .pm-no{display:flex;height:96px;align-items:center;justify-content:center;font-size:15px;color:var(--k-t2)}
+.pv2 .pm-r{padding:24px}
+.pv2 .pm-h{display:flex;align-items:center;gap:8px;min-height:44px;margin-bottom:20px}
+.pv2 .pm-h .nm{font-size:22px;color:var(--k-t1)}
+.pv2 .pm-h .rk{font-size:15px;color:var(--k-t2)}
+.pv2 .pm-h .pm-rs{margin-left:auto;height:40px;min-height:0;padding:0 18px;font-size:14.5px}
+.pv2 .pm-h .pm-rs.off{visibility:hidden}
+.pv2 .pm-c{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.pv2 .pm-z{display:flex;flex-direction:column;gap:10px;min-height:0;padding:16px;box-sizing:border-box;border-radius:16px;background:var(--k-s2);box-shadow:inset 0 0 0 1.5px transparent;transition:box-shadow .16s ease,background-color .16s ease}
+.pv2 .pm-z.over{box-shadow:inset 0 0 0 2px var(--k-ac);background:var(--k-acs)}
+.pv2 .pm-zh{display:flex;align-items:center;gap:8px;height:32px;padding:0 4px;font-size:17px;color:var(--k-t1)}
+.pv2 .pm-zh .n{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:24px;padding:0 8px;box-sizing:border-box;border-radius:999px;background:var(--k-s1);color:var(--k-t2);font-size:13.5px;font-variant-numeric:tabular-nums}
+.pv2 .pm-z[data-z="1"] .pm-zh .n{background:var(--k-acs);color:var(--k-act)}
+.pv2 .pm-z[data-z="1"].over .pm-zh .n{background:var(--k-s1)}
+.pv2 .pm-k{display:flex;align-items:center;gap:14px;height:72px;padding:0 16px 0 18px;box-sizing:border-box;border-radius:14px;background:var(--k-s1);box-shadow:0 0 0 1px var(--k-ln);color:var(--k-t1);cursor:grab;user-select:none}
+.pv2 .pm-k>svg{flex:none;color:var(--k-t2)}
+.pv2 .pm-z[data-z="1"] .pm-k>svg{color:var(--k-ac)}
+.pv2 .pm-k .tx{min-width:0;display:flex;flex-direction:column;gap:3px}
+.pv2 .pm-k b{font-size:16px;line-height:1.35;font-weight:400!important}
+.pv2 .pm-k span.d{font-size:13.5px;line-height:1.4;color:var(--k-t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv2 .pm-b{margin-left:auto;flex:none;height:36px;padding:0 14px;border:0;border-radius:999px;background:var(--k-acs);color:var(--k-act);font:inherit;font-size:14px;cursor:pointer;transition:transform .16s cubic-bezier(0.23,1,0.32,1),background-color .16s ease}
+.pv2 .pm-z[data-z="1"] .pm-b{background:transparent;color:var(--k-t1);box-shadow:inset 0 0 0 1.5px var(--k-ln2)}
+.pv2 .pm-b:active{transform:scale(.96)}
+.pv2 .pm-k.lift{position:relative;z-index:9;cursor:grabbing;box-shadow:0 0 0 1px var(--k-ln),0 18px 36px -14px rgba(16,16,40,.35)}
+.pv2 .pm-e{display:none;align-items:center;justify-content:center;height:72px;border-radius:14px;box-shadow:inset 0 0 0 1.5px var(--k-ln2);font-size:14.5px;color:var(--k-t2)}
+.pv2 .pm-z[data-n="0"] .pm-e{display:flex}
+.pv2 .pm[data-m="1"] .pm-b{display:none}
+.pv2 .pm[data-m="1"] .pm-k{cursor:default}
+.pv2 .pm-t{display:flex;align-items:baseline;gap:12px;margin:0 0 14px;font-size:18px;line-height:1.4;color:var(--k-t1)}
+.pv2 .pm-t span{font-size:14px;color:var(--k-t2)}
+.pv2 .pm-c+.pm-t{margin-top:36px}
+.pv2 .pmo-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;row-gap:8px}
+.pv2 .pmo-r{display:flex;align-items:center;gap:12px;height:60px;padding:0 10px 0 18px;box-sizing:border-box;border-radius:14px;background:var(--k-s2);font-size:16px;color:var(--k-t1);white-space:nowrap}
+.pv2 .pmo-r.hd{background:transparent;box-shadow:inset 0 0 0 1.5px var(--k-ln2)}
+.pv2 .pmo-r .own{margin-left:auto;margin-right:8px;font-size:14px;color:var(--k-act)}
+.pv2 .pmo-s{position:relative;margin-left:auto;display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--k-s1);box-shadow:inset 0 0 0 1px var(--k-ln)}
+.pv2 .pmo-s button{position:relative;z-index:1;width:68px;height:32px;padding:0;border:0;border-radius:9px;background:transparent;font:inherit;font-size:14px;color:var(--k-t2);cursor:pointer;transition:color .16s ease,transform .16s cubic-bezier(0.23,1,0.32,1)}
+.pv2 .pmo-s button:active{transform:scale(.96)}
+.pv2 .pmo-s button:focus-visible{outline:2px solid var(--k-ac);outline-offset:1px}
+.pv2 .pmo-s i{position:absolute;left:4px;top:4px;width:68px;height:32px;border-radius:9px;background:var(--k-s2);transition:transform .22s cubic-bezier(0.23,1,0.32,1),background-color .22s ease,opacity .16s ease}
+.pv2 .pmo-s[data-v="v"] i{transform:translateX(72px);background:var(--k-acs)}
+.pv2 .pmo-s[data-v="e"] i{transform:translateX(144px);background:#4F5BFF}
+.pv2 .pmo-s[data-v="x"] i{opacity:0}
+.pv2 .pmo-s[data-v="n"] button[data-s="n"]{color:var(--k-t1)}
+.pv2 .pmo-s[data-v="v"] button[data-s="v"]{color:var(--k-act)}
+.pv2 .pmo-s[data-v="e"] button[data-s="e"]{color:#fff}
+.pv2 .pm[data-m="1"] .pmo-s{display:none}
+.pv2 .pmo-r .mst{display:none;margin-left:auto;margin-right:8px;font-size:14px;color:var(--k-act)}
+.pv2 .pm[data-m="1"] .pmo-r .mst{display:inline}
+.pv2 .pm[data-m="1"] .pmo-r.hd.all{display:none}
+@media (hover:hover) and (pointer:fine){ .pv2 .pmo-s button:hover{color:var(--k-t1)}.pv2 .pmo-s[data-v="e"] button[data-s="e"]:hover{color:#fff} }
+@media (max-width:640px){ .pv2 .pmo-s button,.pv2 .pmo-s i{width:56px}.pv2 .pmo-s[data-v="v"] i{transform:translateX(60px)}.pv2 .pmo-s[data-v="e"] i{transform:translateX(120px)} }
+@media (hover:hover) and (pointer:fine){ .pv2 .pm-p:not([aria-pressed="true"]):hover{background:var(--k-s2)} }
+@media (max-width:1700px){ .pv2 .pm{grid-template-columns:320px minmax(0,1fr)} }
+@media (max-width:1560px){ .pv2 .pm-k span.d{display:none}.pv2 .pm-k{height:64px}.pv2 .pm-z{min-height:0} }
+@media (max-width:1560px){ .pv2 .pmo-g{grid-template-columns:minmax(0,1fr)} }
+@media (min-width:1081px) and (max-width:1240px){ .pv2 .pm{grid-template-columns:260px minmax(0,1fr)} .pv2 .pm-c{grid-template-columns:minmax(0,1fr); gap:12px} .pv2 .pm-s{padding:0 14px 8px} }   /* 보드에 없는 폭: 왼쪽 메뉴까지 있어 두 묶음이 나란히 못 들어감 → 위아래로 */
+@media (max-width:1080px){ .pv2 .pm{grid-template-columns:minmax(0,1fr)}.pv2 .pm-c{grid-template-columns:minmax(0,1fr)}.pv2 .pm-z{min-height:0}.pv2 .pm-l{height:auto;min-height:0}.pv2 .pm-ls{max-height:340px} }
+.pv2 .pm-t span{word-break:keep-all}
+.pv2 .pm-k.fly{position:relative;z-index:8}
+.pv2 .pmo-s[data-v="x"] button{color:var(--k-t2)}
+[data-theme="dark"] .pv2 .pm-k.lift{box-shadow:0 0 0 1px var(--k-ln2),0 18px 36px -14px rgba(0,0,0,.7)}
+@media (hover:none),(pointer:coarse){ .pv2 .pm-k{cursor:default} }
+@media (max-width:1080px){ .pv2 .pm-ls{position:relative} .pv2 .pm-r{padding:20px 16px} .pv2 .pm-t{flex-wrap:wrap; row-gap:2px} }
+@media (max-width:640px){ .pv2 .pm-h{flex-wrap:wrap} .pv2 .pmo-r{padding-left:14px; gap:8px} }
+@media (prefers-reduced-motion:reduce){ .pv2 .pm-p,.pv2 .pm-b,.pv2 .pm-z,.pv2 .pmo-s i,.pv2 .pmo-s button{transition:none} }

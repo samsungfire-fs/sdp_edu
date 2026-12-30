@@ -164,7 +164,7 @@
     var g = meta.g || {}, doc = meta.doc || {}, team = meta.team || {}, no = pubNo(doc, meta.all), kk = esc(g.name || "") + (no ? ' · ' + no : ''), pg = (doc.pages || [])[i] || { blocks: [], imgs: [] }, root = (opt && opt.root) || "";
     var head = i === 0
       ? '<div class="ob-dh1"><img src="' + root + CI + '" alt="삼성화재금융서비스"><span class="r">삼성화재금융서비스 온보딩북 · 업무 안내서<span class="ob-int">사내 업무용</span></span></div>' +
-        '<div class="ob-dk">' + kk + '</div><div class="ob-dt">' + esc(doc.title || "") + '</div>' + (doc.desc ? '<div class="ob-dd">' + esc(doc.desc) + '</div>' : '') +
+        '<div class="ob-dk">' + kk + '</div><div class="ob-dt">' + esc(doc.title || "") + '</div>' + (doc.desc ? '<div class="ob-dd">' + esc(doc.desc) + '</div>' : '<div class="ob-dd ob-dde" aria-hidden="true">&nbsp;</div>') +   /* #604 ② 한 줄 설명이 비어도 그 높이(25)를 비움 — 편집 화면과 글 · 사진 자리가 같게 */
         '<div class="ob-dinfo"><span class="l">담당 파트</span><span class="v">' + esc(team.name || "—") + '</span><span class="l">담당자</span><span class="v">' + ownerHtml(doc, "ob-ext") + '</span>' +
         '<span class="l">마지막 수정</span><span class="v n">' + day(doc.updated) + '</span><span class="l">문서 번호</span><span class="v n">' + docNo(g, doc, meta.all) + '</span></div>'
       : '';

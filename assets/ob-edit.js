@@ -4491,7 +4491,7 @@
     /* #549 ③ 이름이 정해지면 제목 옆 연필 칩만 버튼(글자는 그냥 글자 — 골라서 복사할 수 있음) · 이름이 없을 때는 제목 전체 */
     var tb = E.doc.title ? dt.querySelector(".oe-pc") : dt; dt.classList.toggle("oe-named", !!E.doc.title);
     if (tb) { tb.dataset.oe = "title"; tb.tabIndex = 0; tb.setAttribute("role", "button"); tb.setAttribute("aria-label", "세부 업무 이름 고치기"); tb.title = "이름 고치기"; tb.removeAttribute("aria-hidden"); }
-    var dd = page.querySelector(".ob-dd");
+    var dd = page.querySelector(".ob-dd"); if (dd && dd.classList.contains("ob-dde")) { dd.remove(); dd = null; }   /* 빈 자리(#604) 대신 안내 글 */
     if (!dd) { dt.insertAdjacentHTML("afterend", '<div class="ob-dd oe-ped oe-hint" data-oe="desc" title="눌러서 한 줄 설명 적기">' + DESC_PH + '</div>'); dd = page.querySelector(".ob-dd"); }
     else { dd.classList.add("oe-ped"); dd.dataset.oe = "desc"; dd.title = "눌러서 한 줄 설명 고치기"; }
     dd.insertAdjacentHTML("beforeend", pcHtml());
