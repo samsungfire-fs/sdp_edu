@@ -122,18 +122,29 @@
   var BOXC = { blue: 1, green: 1, orange: 1, pink: 1, gray: 1 };
   function boxC(b, def) { return BOXC[b && b.color] ? b.color : def; }
   /* #509 목록 항목 글이 모두 굵게면 번호 · 점도 굵게(li.lb) — 저장하지 않고 글 굵기로 그때 계산 */
-  function liBoldOne(li) {
-    var w0 = d.createTreeWalker(li, NodeFilter.SHOW_TEXT, null), n, any = false;
+  /* 12-30 개발 요청 — 색도 같이: 항목 글이 모두 파랑(tc-b) · 빨강(tc-r)이면 번호 · 점도 그 색(li.lcb · li.lcr). 하위 목록의 글은 그 항목 것이 아니라서 빼고 봄 */
+  function liFmt(li) {
+    var w0 = d.createTreeWalker(li, NodeFilter.SHOW_TEXT, null), n, any = false, ab = true, ac = null;
     while ((n = w0.nextNode())) {
       if (!n.data.replace(/[\s\u200b\u00a0]/g, "")) continue;
-      var p = n.parentNode, sub = false, bold = false;
-      while (p && p !== li) { if (p.tagName === "UL" || p.tagName === "OL") { sub = true; break; } if (!bold && (p.tagName === "B" || p.tagName === "STRONG" || (p.classList && p.classList.contains("ob-b")))) bold = true; if (p.classList && p.classList.contains("ob-n")) { bold = false; break; } p = p.parentNode; }
-      if (sub) continue; any = true; if (!bold) return false;
+      var p = n.parentNode, sub = false, bold = null, col = "";
+      while (p && p !== li) {
+        if (p.tagName === "UL" || p.tagName === "OL") { sub = true; break; }
+        var cl = p.classList; if (bold === null) { if (cl && cl.contains("ob-n")) bold = false; else if (p.tagName === "B" || p.tagName === "STRONG" || (cl && cl.contains("ob-b"))) bold = true; }
+        if (!col && cl) col = cl.contains("tc-b") ? "b" : cl.contains("tc-r") ? "r" : ""; p = p.parentNode;
+      }
+      if (sub) continue; any = true; if (!bold) ab = false; if (ac === null) ac = col; else if (ac !== col) ac = "";
+      if (!ab && !ac) break;
     }
-    return any;
+    return { b: any && ab, c: any ? ac || "" : "" };
   }
-  function liBold(root) { if (!root) return; Array.prototype.forEach.call(root.querySelectorAll(".ob-ul li, .ob-ol li"), function (li) { var on = liBoldOne(li); if (li.classList.contains("lb") !== on) li.classList.toggle("lb", on); }); }
-  function liBoldHtml(h) { if (!/(<b>|<strong>|ob-b)/.test(h)) return h; var t = d.createElement("div"); t.innerHTML = '<ul class="ob-ul">' + h + '</ul>'; liBold(t); return t.firstChild.innerHTML; }
+  function liBold(root) {
+    if (!root) return;
+    Array.prototype.forEach.call(root.querySelectorAll(".ob-ul li, .ob-ol li"), function (li) {
+      var f = liFmt(li), k = li.classList; [["lb", f.b], ["lcb", f.c === "b"], ["lcr", f.c === "r"]].forEach(function (x) { if (k.contains(x[0]) !== x[1]) k.toggle(x[0], x[1]); });
+    });
+  }
+  function liBoldHtml(h) { if (!/(<b>|<strong>|ob-b|tc-b|tc-r)/.test(h)) return h; var t = d.createElement("div"); t.innerHTML = '<ul class="ob-ul">' + h + '</ul>'; liBold(t); return t.firstChild.innerHTML; }
   function blockHtml(b) {
     var al = b.al === "c" ? " ob-al-c" : b.al === "r" ? " ob-al-r" : "";
     switch (b.t) {
@@ -588,7 +599,7 @@
   function roman(n) { var v = [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1], s = ["m", "cm", "d", "cd", "c", "xc", "l", "xl", "x", "ix", "v", "iv", "i"], o = ""; v.forEach(function (x, i) { while (n >= x) { o += s[i]; n -= x; } }); return o; }
   function markers(box) {
     Array.prototype.forEach.call(box.querySelectorAll(".ob-ul li, .ob-ol li"), function (li) {
-      var t = getComputedStyle(li).listStyleType, n = 1, p = li; while ((p = p.previousElementSibling)) if (p.tagName === "LI") n++;
+      var t = getComputedStyle(li).listStyleType, n = (li.parentNode && +li.parentNode.getAttribute("start")) || 1, p = li; while ((p = p.previousElementSibling)) if (p.tagName === "LI") n++;   /* 12-30 3.부터 시작하는 목록이 PDF에서는 1.로 나오던 것 */
       var m = el("span", "ob-mk");
       if (t === "decimal") m.textContent = n + ".";
       else if (t === "lower-alpha" || t === "lower-latin") m.textContent = String.fromCharCode(96 + ((n - 1) % 26) + 1) + ".";

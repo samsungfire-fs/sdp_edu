@@ -378,20 +378,22 @@
     }
     var x = M.docs.filter(function (q) { return q.id === z.id; })[0];
     if (!x) { if (!M.groups.some(function (g) { return g.id === o.gid; })) return false; x = o; delete x.vers; M.docs.push(x); if (x.cv) cvBase(x); }
-    else CONTENT.forEach(function (k) { if (o[k] === undefined) delete x[k]; else x[k] = clone(o[k]); });
+    else { Object.defineProperty(x, "_pgWas", { value: x.pages, enumerable: false, configurable: true, writable: true }); CONTENT.forEach(function (k) { if (o[k] === undefined) delete x[k]; else if (JSON.stringify(x[k]) !== JSON.stringify(o[k])) x[k] = clone(o[k]); }); }   /* 12-30 받은 내용이 같으면 그대로 둠 — 같은 내용이라도 새것으로 갈아 끼우면 열려 있는 편집 화면의 사진이 '붙은 글'을 잃어 글을 지우거나 늘릴 때 제자리에 남았음 · _pgWas = 갈기 전 쪽(편집 화면이 되돌릴 때만 씀 · 저장 · 복사에는 안 들어감) */
     x._drAt = z.at; x._drBy = z.by; x._drMine = !!z.mine; x._eds = z.eds || []; DRS.sent[x.id] = JSON.stringify(draftBody(x)); synSet(x);
     return true;
   }
   /* 서버의 작성 중 내용을 받아 모델에(skip = 지금 내가 고치는 세부 업무) — 바뀐 id 목록 */
   function draftPull(skip, only) {
     if (!drOk() || !M) return Promise.resolve([]);
+    /* ⛔ 12-30 글 유실 막기: 이 창에서 고친 글을 보내는 중이거나(busy) 아직 안 보냈거나, 목록을 부른 뒤에 보내기가 끝난 세부 업무는 받아 오지 않음 — 방금 고친 글 위에 한 발 늦은 예전 글이 덮일 수 있음(고치고 바로 다른 업무에 갔다 돌아올 때) */
+    var t0 = Date.now(), hot = function (x) { return !!(DRS.busy[x.id] || (DRS.last && DRS.last[x.id] >= t0) || (SYN[x.id] !== undefined && !sameBody(x.id + "|y", SYN[x.id], body(x)))); };
     return draftList().then(function () {
       var need = Object.keys(DR).filter(function (id) {
         if (id === skip || (only && only !== id)) return false;
         var x = M.docs.filter(function (q) { return q.id === id; })[0];
-        return !(x && (x._uns || x._drAt === DR[id].at));
+        return !(x && (x._uns || x._drAt === DR[id].at || hot(x)));
       });
-      var gone = M.docs.filter(function (x) { return x._drAt && !DR[x.id] && x.id !== skip && (!only || only === x.id) && !x._uns; });   /* 남이 버리거나 저장한 것 → 저장소 최신본으로 */
+      var gone = M.docs.filter(function (x) { return x._drAt && !DR[x.id] && x.id !== skip && (!only || only === x.id) && !x._uns && !hot(x); });   /* 남이 버리거나 저장한 것 → 저장소 최신본으로 */
       var p0 = !gone.length ? Promise.resolve() : readRemote().then(function (f) {
         remember(clone(f.m));
         gone.forEach(function (x) { delete x._drAt; delete x._drBy; delete x._eds; delete x._drMine; delete DRS.sent[x.id]; var o = f.m.docs.filter(function (z) { return z.id === x.id; })[0];
@@ -402,7 +404,7 @@
       if (!need.length) return gone.map(function (x) { return x.id; });
       return H.gate("obDraftGet", { ids: need.slice(0, 30) }).then(function (r) {
         var list = (r && r.ok && r.drafts) || [], key = H.key(), got = [];
-        return list.reduce(function (p, z) { return p.then(function () { return openK(JSON.parse(z.data)).then(function (o) { if (applyDraft(z, o)) got.push(z.id); }).catch(function () {}); }); }, Promise.resolve()).then(function () { stash(); return got.concat(gone.map(function (x) { return x.id; })); });
+        return list.reduce(function (p, z) { return p.then(function () { return openK(JSON.parse(z.data)).then(function (o) { var x8 = M.docs.filter(function (q) { return q.id === z.id; })[0]; if (x8 && (x8._uns || hot(x8))) return; if (applyDraft(z, o)) got.push(z.id); }).catch(function () {}); }); }, Promise.resolve()).then(function () { stash(); return got.concat(gone.map(function (x) { return x.id; })); });
       });
       });
     }).catch(function () { return []; });
@@ -433,7 +435,7 @@
     DRS.busy[x.id] = 1;
     return SC.box.lock(b, H.key(), "").then(function (enc) { return H.gate("obDraftPut", { id: x.id, team: tname(x), base: remoteVer(x.id), data: enc, cid: RT.cid, seen: x._drAt || "" }); }).then(function (r) {
       if (!r || !r.ok) { var e = new Error((r && r.error) || "fail"); e.by = r && r.by; e.msg = r && r.msg; throw e; }
-      var z = r.draft || { id: x.id, by: me(), at: now(), eds: [me()], mine: true }; DRS.sent[x.id] = sig; SYN[x.id] = syn; DR[x.id] = z; x._drAt = z.at; x._drBy = z.by; x._drMine = true; x._eds = z.eds || []; x._uns = false; x._drFail = false; drSt("ok"); return true;
+      var z = r.draft || { id: x.id, by: me(), at: now(), eds: [me()], mine: true }; DRS.sent[x.id] = sig; SYN[x.id] = syn; DR[x.id] = z; x._drAt = z.at; x._drBy = z.by; x._drMine = true; x._eds = z.eds || []; x._uns = false; x._drFail = false; drSt("ok"); (DRS.last = DRS.last || {})[x.id] = Date.now(); return true;
     }).catch(function (e) {
       x._uns = true; stash();
       if (e && e.message === "stale") { delete DRS.busy[x.id]; delete DRS.again[x.id]; OTH[x.id] = OTH[x.id] || 1; if (ed0 && ed0.isOpen() && ed0.curId() === x.id && ed0.other) ed0.other(); return false; }   /* 창구 v72: 다른 창이 먼저 저장함 */
@@ -2712,7 +2714,7 @@
   function edLoad() {
     if (w.OBEdit) return Promise.resolve();
     return EDL || (EDL = new Promise(function (ok, no) {
-      ["assets/onboard.css?v=20261230a", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
+      ["assets/onboard.css?v=20261230b", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
       var sc = d.createElement("script"); sc.src = "assets/ob-edit.js?v=" + SELF_V; sc.onload = ok; sc.onerror = function () { EDL = null; no(new Error("load")); }; d.head.appendChild(sc);
     }));
   }

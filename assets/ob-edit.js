@@ -434,7 +434,7 @@
     if (E && E.xs) { E.xs = null; xsPaint(); }   /* #583 */
     var box = d.getElementById("oePgs"); if (!box) return; if (isC()) { covDraw(); if (E.ro) setRo(true); return; }   /* #557 */
     box.innerHTML = "";
-    E.doc.pages.forEach(function (pg, i) { box.appendChild(pageEl(i)); });
+    E.doc.pages.forEach(function (pg, i) { var pe8 = pageEl(i); box.appendChild(pe8); Array.prototype.forEach.call(pe8.querySelector(".oe-flow").children, function (c) { c._rp = i; }); });   /* _rp = 저장된 쪽(12-30 여는 동안만 씀) */
     sizePages(); E.doc.pages.forEach(function (pg, i) { var p = box.children[i].querySelector(".ob-page"); w.OBP.wrap(p, pg); gapSeen(i); ancDerive(i); });
     if (w.OBP.liBold) w.OBP.liBold(box); numPages(); if (!E.noTh) drawThumbs(); fillEd(box); thWatch(box); if (E.selId) { if (!imgOf(E.selPi, E.selId)) E.selId = null; imgPaint(); }
     if (E.ro) setRo(true);
@@ -609,7 +609,7 @@
   /* 사진에 밀린 블록 = 첫 줄이 상자 위(안쪽 여백 뺌)보다 3 넘게 아래(줄 상자 어림의 오차 1을 넘는 값) */
   function pushedBy(b, fl) { var cs = getComputedStyle(b), pt = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.borderTopWidth) || 0); return lineTop(b, fl) - (b.offsetTop + pt) > 3; }
   function hasShim(f) { return Array.prototype.some.call(f.children, function (c) { return c.classList.contains("ob-shim") && c.offsetWidth > 0 && c.offsetHeight > 0; }); }
-  /* 12-30 개발 요청(엄희원 프로) — 나눈 쪽(brk)이라도 보통 글로 시작하면 앞 쪽에서 밀려 내려온 글이 그 쪽 맨 위로 들어가고 그 쪽 글 · 사진이 같이 내려감.
+  /* 12-30 개발 요청 — 나눈 쪽(brk)이라도 보통 글로 시작하면 앞 쪽에서 밀려 내려온 글이 그 쪽 맨 위로 들어가고 그 쪽 글 · 사진이 같이 내려감.
      소제목(H3)으로 시작하는 쪽은 새 단원으로 보고 예전(#505)대로 안 섞음(앞에 이어지는 쪽을 새로). 글이 없는 쪽(빈 쪽 · 사진만 있는 쪽)도 예전대로.
      BOWN = 나눈 쪽 → 그 쪽에 원래 있던 블록들. 그 첫 블록보다 앞에 있는 것이 '밀려 들어온 글'(그 사이에 새로 친 줄 포함) — 앞 쪽에 자리가 나면 그것만 도로 올라가고 원래 글은 안 올라감(나눈 표시 그대로) */
   var BOWN = new WeakMap();
@@ -677,17 +677,17 @@
           }
           if (take) {
             var back = all8[take] || null; for (var k1 = 0; k1 < take; k1++) fl.appendChild(nbs[k1]);
-            var imgN = pgImgs(i + 1).length > 0; if (imgN) { ancInto(i); ancPass(i); }
+            var imgN = pgImgs(i + 1).length > 0; if (imgN) ancInto(i); if (imgN || pgImgs(i).length) ancPass(i, true);
             /* #581 당긴 뒤 실제로 들어갔는지 확인 — 이 쪽 사진 때문에 줄이 밀려 안 들어간 묶음은 바로 제자리로(예전엔 아래 넘김이 되돌렸는데, 이제 넘김이 새 쪽을 만들 수 있어서 여기서 되돌림 · 빈 쪽을 없앴다 다시 만드는 일 없게) */
             while (ends.length) {
-              var lpd = nbs[ends[ends.length - 1] - 1]; if (fl.offsetTop + lpd.offsetTop + lpd.offsetHeight <= lim + 0.5 && !(imgN && ancOverAny(i))) break;
+              var lpd = nbs[ends[ends.length - 1] - 1]; if (fl.offsetTop + lpd.offsetTop + lpd.offsetHeight <= lim + 0.5 && !(imgN && ancOverAny(i)) && !ancSkip(i, nbs.slice(0, ends[ends.length - 1]))) break;
               for (var kb = ends[ends.length - 1] - 1, k8 = ends.length > 1 ? ends[ends.length - 2] : 0; kb >= k8; kb--) { nxp.insertBefore(nbs[kb], back); back = nbs[kb]; }
-              ends.pop(); if (imgN) { ancInto(i + 1); ancPass(i); }   /* 돌려보낸 글에 붙은 사진도 같이 돌아감 */
+              ends.pop(); if (imgN) ancInto(i + 1); if (imgN || pgImgs(i).length) ancPass(i, true);   /* 돌려보낸 글에 붙은 사진도 같이 돌아감 */
             }
             take = ends.length ? ends[ends.length - 1] : 0;
             fl._noPull = take ? null : memo5;
             if (take) { tried = true; pulled = true; }
-            if (take) { var ph8 = binBlks(fl)[0]; if (ph8 && ph8._ph8 && !ph8.textContent) ph8.remove(); }
+            if (take) { var ph8 = binBlks(fl)[0]; if (ph8 && ph8._ph8 && !ph8.textContent && !(keep && ph8.contains(keep.sc))) ph8.remove(); }
             if (take && bk8) { if (take >= bn8) BOWN.delete(nxp.closest(".oe-pw")); if (!binBlks(nxp).length) { var np8 = newP(); np8._ph8 = true; nxp.appendChild(np8); } }
           }
           if (take && !bk8 && emptyFlow(nxp) && !realN(E.doc.pages[i + 1])) { var npw2 = nxp.closest(".oe-pw"); Array.prototype.slice.call(nxp.children).forEach(function (c) { c.remove(); }); npw2.remove(); E.doc.pages.splice(i + 1, 1); sizePages(); numPages(); refreshHeadsQuick(); if ((E.cur || 0) >= flows().length) E.cur = flows().length - 1; i--; continue; }
@@ -715,14 +715,11 @@
         /* 사진: 넘어가는 사진은 다음 쪽 맨 위(from = 원래 붙은 블록 — 자리가 나면 돌아옴). 다음 쪽에 원래 맨 위에 있던 사진은 넘어온 글 · 사진 다음으로(prev = 원래 자리 — 넘어온 것이 떠나면 되돌림) */
         var hasI = spI.length || pgImgs(i + 1).length || pgImgs(i).length, tops = [];
         if (hasI) {
-          tops = pgImgs(i + 1).filter(function (m9) { var a9 = ANC.get(m9); return ancIs(m9) && a9 && !a9.a && !a9.side; });
+          tops = topsOf(i + 1);
           var y9 = spI.length ? spI[0].y : 0;
           spI.forEach(function (m9) { var a9 = ANC.get(m9); ancMove(m9, i, i + 1); a9.from = a9.a; a9.g0 = a9.g; a9.a = null; a9.g = 1 + (m9.y - y9); a9.ix = -1; a9.prev = null; });
           var pusher = mvB.length ? mvB[mvB.length - 1] : spI.length ? spI[spI.length - 1] : null;
-          var ty9 = tops.reduce(function (n9, t9) { return Math.min(n9, t9.y); }, 1e9);
-          if (pusher) tops.forEach(function (t9) { var a9 = ANC.get(t9);
-            if (a9.from && a9.from === pusher && a9.g0 != null) { a9.a = pusher; a9.g = a9.g0; a9.from = null; a9.prev = null; return; }   /* 12-30 먼저 넘어와 있던 사진의 원래 글이 따라 넘어옴 = 원래대로 다시 붙음(간격 그대로 · 돌아갈 때도 같이) */
-            a9.prev = { a: null, g: a9.g }; a9.a = pusher; a9.g = GT582 + (t9.y - ty9); });   /* 여러 장이면 서로의 간격 그대로 */
+          if (pusher) topsPush(tops, pusher);
           if (spI.length) w.OBP.wrap(pageOf(i), E.doc.pages[i]);
           ancInto(i + 1); ancPass(i + 1);
         }
@@ -733,7 +730,7 @@
           if (own8) BOWN.delete(bi8);
           Array.prototype.slice.call(fN.children).forEach(function (c) { if (!c.classList.contains("ob-shim")) c.remove(); });
           mvB.forEach(function (b9) { fN.appendChild(b9); });
-          if (!mvB.length && spI.length) fN.appendChild(newP());   /* 사진만 넘어간 새 쪽에도 글 쓸 빈 줄 */
+          if (!mvB.length && spI.length) { var np9 = newP(); np9._ph8 = true; fN.appendChild(np9); }   /* 사진만 넘어간 새 쪽에도 글 쓸 빈 줄 */
           spI.forEach(function (m9) { ancMove(m9, i + 2, i + 1); });
           if (ph0) next.appendChild(ph0);   /* 사진만 있던 쪽의 빈 줄 자리는 그대로 */
           if (hasI) { ancInto(i + 1); ancPass(i + 1); ancInto(i + 2); ancPass(i + 2); }
@@ -744,7 +741,7 @@
       while (nx2 && !brkAt(nx2) && g2++ < 20) {
         var bb = blks(), lb = bb[bb.length - 1], fb = Array.prototype.filter.call(nx2.children, function (c) { return !c.classList.contains("ob-shim"); })[0];
         if (bb.length < 2 || !lb || !fb || !glued(lb, fb)) break;
-        lb.setAttribute("data-spill", "1"); nx2.insertBefore(lb, fb); moved = true;
+        lb.setAttribute("data-spill", "1"); var tp7 = topsOf(i + 1); nx2.insertBefore(lb, fb); topsPush(tp7, lb); moved = true;
       }
       /* #400 ③ (나) 소제목 묶음(소제목 ~ 다음 소제목 전)이 쪽 높이 55% 이하면 쪽에서 갈리지 않게 통째로 다음 쪽 */
       if (nx2 && !brkAt(nx2)) {
@@ -754,7 +751,8 @@
           if (hi > 0) {
             var cont = []; for (var q2 = 0; q2 < nb3.length && nb3[q2].tagName !== "H3"; q2++) cont.push(nb3[q2]);
             var lastC = cont[cont.length - 1], hNow = b3[b3.length - 1].offsetTop + b3[b3.length - 1].offsetHeight - lineTop(b3[hi], fl), hNext = lastC ? lastC.offsetTop + lastC.offsetHeight - lineTop(cont[0], nx2) : 0;   /* #581 A 첫 줄 위부터 */
-            if (hNow + hNext <= lim * 0.55) { for (var q3 = b3.length - 1; q3 >= hi; q3--) { b3[q3].setAttribute("data-spill", "1"); nx2.insertBefore(b3[q3], nb3[0] || null); nb3.unshift(b3[q3]); } moved = true; }
+            if (hNow + hNext <= lim * 0.55) { topsPush(topsOf(i + 1), b3[b3.length - 1]);   /* 12-30 묶음째 넘어갈 때도 다음 쪽 맨 위 사진은 넘어온 글 다음으로(예전엔 사진이 맨 위에 남아 그 글보다 앞에 왔음) */
+              for (var q3 = b3.length - 1; q3 >= hi; q3--) { b3[q3].setAttribute("data-spill", "1"); nx2.insertBefore(b3[q3], nb3[0] || null); nb3.unshift(b3[q3]); } moved = true; }
           }
         }
       }
@@ -834,7 +832,10 @@
       if (E.ro) roOff();
       if (A.unsent && doc._uns) { A.othSet(id, A.othGet(id) || 1); other(); }   /* 못 보낸 글이 있는데 다른 창이 그 사이 고쳤는지 */
       var b0 = A.body(doc);
-      if (!E.touched && A.draftPull) A.draftPull(null, id).then(function (ids) { if (E && E.doc && E.doc.id === id && !E.touched && ids.indexOf(id) > -1) { if (A.body(E.doc) !== b0) drawKeep(function () { head(); reflow(); }); else head(); }   /* #551 ③ 받은 내용이 같으면 다시 안 그림 · 다르면 보던 자리 그대로 */ if (E) { saveSync(); dotsSync(); }   /* 남이 고친 글을 받아오면 [업로드] 버튼도 같이(보드 OB-Draft-States 둘째 칸) */ });
+      if (!E.touched && A.draftPull) A.draftPull(null, id).then(function (ids) {
+        if (E && E.doc === doc && E.touched && ids.indexOf(id) > -1 && doc._pgWas && doc.pages !== doc._pgWas) doc.pages = doc._pgWas;   /* 12-30 받는 사이에 이미 고치기 시작했으면 화면의 쪽 · 사진을 그대로(받은 것으로 갈면 사진이 화면과 다른 쪽 · 자리로 저장될 수 있음) */
+        if (E && E.doc && E.doc.id === id) ancMiss();
+        if (E && E.doc && E.doc.id === id && !E.touched && ids.indexOf(id) > -1) { if (A.body(E.doc) !== b0) drawKeep(function () { head(); reflow(); }); else head(); }   /* #551 ③ 받은 내용이 같으면 다시 안 그림 · 다르면 보던 자리 그대로 */ if (E) { saveSync(); dotsSync(); }   /* 남이 고친 글을 받아오면 [업로드] 버튼도 같이(보드 OB-Draft-States 둘째 칸) */ });
     });
   }
   /* ⛔ 12-23 같은 사번의 다른 창 · 다른 PC에서 이 세부 업무를 고쳤을 때 — 돌려주는 값 = 이 창의 글을 보내도 되는지 */
@@ -1740,19 +1741,27 @@
       if (keep && old && ANCY.get(m) === m.y && old.side === (m.wrap !== "line") && (!old.a || !old.a.nodeType || old.a.isConnected)) return;
       if (m.wrap === "line") { for (var i = 0; i < geo.length; i++) if (geo[i].bot <= y + 1) { a = geo[i].b; ix = i; } g = a ? y - geo[ix].bot : y - ft; }   /* 사진 위끝보다 위에서 끝나는 마지막 블록 */
       else { var best = 1e9; for (var j = 0; j < geo.length; j++) { if (geo[j].lt == null) geo[j].lt = ft + lineTop(geo[j].b, fl); var dd = Math.abs(geo[j].lt - y); if (dd < best) { best = dd; a = geo[j].b; ix = j; } } g = a ? y - geo[ix].lt : y - ft; }   /* 사진 위끝과 첫 줄이 가장 가까운 문단 */
-      ANC.set(m, { a: a, g: g, ix: ix, side: m.wrap !== "line", from: old && old.from && !a ? old.from : null }); ANCY.set(m, m.y); if (keep) ANCF.add(m);
+      ANC.set(m, { a: a, g: g, ix: ix, pv: ix > -1 ? bs.slice(0, ix + 1) : null, nx: ix > -1 ? bs[ix + 1] || null : null, mid: m.wrap === "line" && bs[ix + 1] && ft + lineTop(bs[ix + 1], fl) < y - 1 ? bs[ix + 1] : null, side: m.wrap !== "line", from: old && old.from && !a ? old.from : null }); ANCY.set(m, m.y); if (keep) ANCF.add(m);
     });
     bs.forEach(function (b) { KNOWN.add(b); });
   }
   /* fresh = 사진 자리를 지금 글 자리로 다시 놓은 뒤에 정함 — 쪽 머리 높이 · 글꼴이 그린 뒤에 바뀌면 사진 자리(float)가 예전 글 자리 기준으로 남아 있어 붙은 블록의 자리가 틀리게 재짐 */
   function ancDeriveAll(fresh) { if (!E || !E.doc || isC()) return; flows().forEach(function (f, i) { var P = E.doc.pages[i]; if (fresh && P && (P.imgs || []).some(ancIs)) w.OBP.wrap(pageOf(i), P); ancDerive(i); }); }
+  /* 12-30 붙은 글이 없는 사진이 있으면 지금 자리로 정함 */
+  function ancMiss() { if (!E || !E.doc || isC()) return; flows().forEach(function (f, i) { var L = pgImgs(i).filter(function (m) { return ancIs(m) && !ANC.get(m); }); if (L.length) ancDerive(i, false, L); }); }
   function ancCaretB() { var r = sel(), n = r && r.startContainer, f = n && flowOf(n); if (!f) return null; var el = n.nodeType === 1 ? n : n.parentNode; while (el && el.parentNode !== f) el = el.parentNode; return el || null; }
   /* 사진 한 장의 붙은 블록을 지금 글에 맞춤: 지워졌으면 그 자리의 새 블록(목록으로 바꾸기처럼 바뀐 것) 또는 그 위 블록(없으면 쪽 맨 위) ·
      글 사이 사진 바로 위 블록 뒤에 새 블록이 생겼고 커서가 그 안이면(위 문단 끝에서 Enter · 붙여넣기) 새 블록 뒤로 = 새 줄은 사진 위. 아래 문단 맨 앞 Enter(커서는 아래 문단)는 그대로 = 빈 줄은 사진 아래 */
   function ancFix(an, fl, bs, cb) {
     if (an.a && !an.a.nodeType) return;
-    if (an.a && !an.a.isConnected) { var nb = bs[an.ix]; an.a = nb && !KNOWN.has(nb) ? nb : (an.ix > 0 ? bs[Math.min(an.ix, bs.length) - 1] || null : null); if (!an.a) { an.g = an.side ? an.g : Math.min(an.g, GT582); if (!an.side && !an.from && flows()[0] !== fl && (!brkAt(fl) || BOWN.has(fl.closest(".oe-pw")))) an.from = fl; } }   /* 12-30 이어지는 쪽 맨 위 줄을 지워 사진이 맨 위가 되면, 앞 쪽에 자리가 날 때 앞 쪽 글 다음으로 올라가게 */
-    if (!an.side && an.a && an.a.parentNode === fl && cb) {
+    if (an.a && !an.a.isConnected) {
+      /* 12-30 여러 줄을 한꺼번에 지우면 순서 번호(ix)로는 사진 아래 글에 잘못 붙어 글이 사진 앞으로 갔음 → 붙어 있던 블록 앞의 블록들(pv) 가운데 남아 있는 가장 가까운 것으로. 그 바로 뒤가 새 블록이면(목록으로 바꾸기처럼 바뀐 것) 그것 */
+      var pv8 = (an.pv || []).slice(0, -1), p8 = null, i8 = pv8.length - 1; while (i8 >= 0 && !pv8[i8].isConnected) i8--; if (i8 >= 0) p8 = pv8[i8];
+      if (p8 && p8.parentNode !== fl) p8 = null;
+      var nb = bs[p8 ? bs.indexOf(p8) + 1 : 0]; an.a = nb && !KNOWN.has(nb) ? nb : p8;
+      if (!an.a) { an.g = an.side ? an.g : Math.min(an.g, GT582); if (!an.side && !an.from && flows()[0] !== fl && (!brkAt(fl) || BOWN.has(fl.closest(".oe-pw")))) an.from = fl; }   /* 이어지는 쪽 맨 위 줄을 지워 사진이 맨 위가 되면, 앞 쪽에 자리가 날 때 앞 쪽 글 다음으로 올라가게 */
+    }
+    if (!an.side && an.a && an.a.parentNode === fl && cb && !(an.nx && (!an.nx.isConnected || an.nt != null && an.nx.textContent !== an.nt))) {   /* 12-30 nx = 바로 뒤에 있던 블록. 그것이 없어지거나 글이 줄고 새 블록이 왔으면 '바뀐 것'(목록 풀기 · 제목으로 · 목록 가운데서 나뉨)이지 위 문단 끝 Enter가 아님 */
       var i = bs.indexOf(an.a), j = i; while (j + 1 < bs.length && !KNOWN.has(bs[j + 1])) j++;
       if (j > i) { for (var k = i + 1; k <= j; k++) if (bs[k] === cb) { an.a = bs[j]; break; } }
     }
@@ -1767,7 +1776,20 @@
   /* 그 쪽 사진을 위에서부터 붙은 블록에 맞춤. 바뀐 게 있으면 true.
      먼저 지금 배치에서 모두 재 보고(대부분은 여기서 끝 — 줄 수가 안 바뀐 글자 입력), 하나라도 다르면 위에서부터 한 장씩 다시 놓음:
      아직 안 놓은 사진의 자리는 빼고 글을 흘린 뒤(예전 자리가 글을 밀어 붙은 블록의 자리를 틀리게 하므로) 그 사진의 자리를 정하고 → 다음 사진 */
-  function ancPass(pi) {
+  function ancPass(pi, keepGap) {
+    var any = ancPass0(pi); if (keepGap || (!E.live && !E.ancLive) || E.rf || (E.dragL && E.dragL.length)) return any;   /* 사진을 끄는 동안은 다른 사진의 간격을 건드리지 않음(Esc로 취소하면 그대로여야 함) */
+    /* 12-30 사진 뒤에 오는 글이 사진 위 빈틈(붙은 글과의 간격이 큰 곳)으로 들어가면 차례가 바뀜 → 그 사진의 간격을 16으로 줄이고 다시 맞춤 */
+    for (var n8 = 0; n8 < 6; n8++) {
+      var fl = flows()[pi], hit = null; if (!fl || isC()) return any; var bs = null, ft = 0;
+      pgImgs(pi).some(function (m) {
+        var an = ANC.get(m); if (!ancIs(m) || !an || an.side || m.hole || an.g <= 40) return false; if (an.a && (!an.a.nodeType || an.a.parentNode !== fl)) return false;
+        if (!bs) { bs = ancBlocks(fl); ft = ancTop(fl); } var nb = bs[an.a ? bs.indexOf(an.a) + 1 : 0]; if (!nb || nb === an.mid || ft + lineTop(nb, fl) >= m.y - 1) return false;   /* mid = 처음부터 사진이 가운데 들어 있던 문단(문단 중간에 놓은 사진)은 그대로 */ hit = an; return true;
+      });
+      if (!hit) return any; hit.g = GT582; ancPass0(pi); any = true;
+    }
+    return any;
+  }
+  function ancPass0(pi) {
     var fl = flows()[pi], pg = pageOf(pi), P = E.doc.pages[pi]; if (!fl || !pg || isC() || !P) return false;
     var bs = ancBlocks(fl), list = pgImgs(pi).filter(function (m) { return ancIs(m) && ANC.get(m); });
     if (!list.length) { bs.forEach(function (b) { KNOWN.add(b); }); return false; }
@@ -1783,7 +1805,7 @@
     }
     var here = list.filter(function (m) { var an = ANC.get(m); return !an.a || (an.a.nodeType ? an.a.parentNode === fl : P.imgs.indexOf(an.a) > -1); });   /* 붙은 블록이 다른 쪽에 있는 사진 = 쪽 넘김이 옮김(ancInto) */
     var tgt = function (m) { var y = Math.round(ancY(ANC.get(m), fl)); return Math.max(0, Math.min(PH - m.h, y)); };
-    if (here.some(function (m) { return tgt(m) !== m.y; })) {
+    if (mv8.length || here.some(function (m) { return tgt(m) !== m.y; })) {   /* 12-30 막 넘어온 사진은 y가 우연히 같아도 글이 피할 자리를 꼭 다시 놓음(안 그러면 글이 사진 위에 겹침) */
       var rest = P.imgs.filter(function (m) { return here.indexOf(m) < 0; }), done = [], fixed = rest.filter(function (z) { return z.wrap !== "over"; }), y5 = new Map(); P.imgs.forEach(function (z) { y5.set(z, mv8.indexOf(z) > -1 ? NaN : z.y); });
       here.forEach(function (m) {
         w.OBP.wrap(pg, { imgs: rest.concat(done) });
@@ -1799,7 +1821,7 @@
       });
       w.OBP.wrap(pg, P);
     }
-    here.forEach(function (m) { var an = ANC.get(m); an.ix = an.a && an.a.nodeType ? bs.indexOf(an.a) : -1; });
+    here.forEach(function (m) { var an = ANC.get(m); an.ix = an.a && an.a.nodeType ? bs.indexOf(an.a) : -1; an.pv = an.ix > -1 ? bs.slice(0, an.ix + 1) : null; an.nx = an.ix > -1 ? bs[an.ix + 1] || null : null; an.nt = an.nx ? an.nx.textContent : null; });
     bs.forEach(function (b) { KNOWN.add(b); });
     return any;
   }
@@ -1816,17 +1838,37 @@
     var fl = flows()[pi], hit = [], n = flows().length;
     for (var j = 0; j < n; j++) {
       pgImgs(j).slice().forEach(function (m) {
-        var an = ANC.get(m); if (!an || !ancIs(m) || !an.a) return;
+        var an = ANC.get(m); if (!an || !ancIs(m)) return;
+        /* 12-30 앞 쪽으로 당겨 봤다가 안 들어가 글이 제자리로 돌아왔으면 붙은 것도 그대로 되돌림(예전엔 붙은 글을 잃고 쪽 맨 위에 남아 그 글보다 앞에 왔음) */
+        if (!an.a && an.pb && an.pb.a.parentNode === flows()[j]) { an.a = an.pb.a; an.g = an.pb.g; an.prev = an.pb.prev; an.from = an.pb.from; an.pb = null; if (hit.indexOf(j) < 0) hit.push(j); return; }
+        if (!an.a) return;
         var gone = an.a.nodeType ? an.a.parentNode !== flows()[j] : pgImgs(j).indexOf(an.a) < 0;
-        if (gone && an.prev) { an.a = an.prev.a; an.g = an.prev.g; an.prev = null; if (hit.indexOf(j) < 0) hit.push(j); return; }
+        /* 12-30 붙어 있던 글이 앞 쪽으로 돌아간 때만 원래 자리(쪽 맨 위)로 — 뒤쪽으로 더 밀린 때도 되돌려서 사진이 그 글보다 앞에 남았음 */
+        var ja = gone && an.a.nodeType ? flows().indexOf(an.a.parentNode) : -1;
+        if (gone && an.prev && an.a.nodeType && !an.a.isConnected) return;
+        if (gone && an.prev && !(ja > j)) { an.pb = an.a.nodeType ? { a: an.a, g: an.g, prev: an.prev, from: an.from } : null; an.a = an.prev.a; an.g = an.prev.g; an.prev = null; if (hit.indexOf(j) < 0) hit.push(j); return; }
         if (j !== pi && an.a.nodeType && an.a.parentNode === fl) { ancMove(m, j, pi); if (hit.indexOf(j) < 0) hit.push(j); }
       });
     }
     hit.forEach(function (j) { if (j !== pi && pageOf(j)) { w.OBP.wrap(pageOf(j), E.doc.pages[j]); } });
     return hit.length > 0;
   }
+  /* 그 쪽 맨 위(붙은 글 없음)에 있는 글 사이 사진들 · 앞 쪽 글이 그 쪽 앞으로 들어오면 그 글(pusher) 다음으로 */
+  function topsOf(pi) { return pgImgs(pi).filter(function (m) { var a = ANC.get(m); return ancIs(m) && a && !a.a && !a.side; }); }
+  function topsPush(tops, pusher) {
+    var ty9 = tops.reduce(function (n9, t9) { return Math.min(n9, t9.y); }, 1e9);
+    tops.forEach(function (t9) { var a9 = ANC.get(t9); a9.pb = null;
+      if (a9.from && a9.from === pusher && a9.g0 != null) { a9.a = pusher; a9.g = a9.g0; a9.from = null; a9.prev = null; return; }   /* 12-30 먼저 넘어와 있던 사진의 원래 글이 따라 넘어옴 = 원래대로 다시 붙음(간격 그대로 · 돌아갈 때도 같이) */
+      a9.prev = { a: null, g: a9.g }; a9.a = pusher; a9.g = GT582 + (t9.y - ty9); });   /* 여러 장이면 서로의 간격 그대로 */
+  }
   function ancLimY(pi) { var pin = flows()[pi].parentNode; return pin.offsetTop + pin.clientHeight; }
   function ancBot(m) { return m.y + m.h + w.OBP.capH(m); }
+  /* 12-30 앞 쪽으로 당긴 글이, 원래 그 글보다 앞에 있던 사진(글 사이)의 위 빈틈으로 들어갔는지 — 그러면 글과 사진 차례가 바뀌므로 당기지 않음 */
+  function ancSkip(pi, bl) {
+    if (!E.live && bl.every(function (b) { return b._rp === pi; })) return false;   /* 문서를 여는 동안: 글꼴이 늦게 와서 잠깐 넘어갔던 글은 저장된 쪽 · 자리로 그대로 돌아옴(열기만 했는데 모습이 바뀌면 안 됨) */
+    var fl = flows()[pi], ft = ancTop(fl), L = pgImgs(pi).filter(function (m) { var an = ANC.get(m); return ancIs(m) && an && !an.side && !m.hole && bl.indexOf(an.a) < 0 && !(an.a && !an.a.nodeType && bl.indexOf((ANC.get(an.a) || {}).a) > -1); });
+    return L.length > 0 && bl.some(function (b) { var y = ft + lineTop(b, fl); return L.some(function (m) { return y < m.y; }); });
+  }
   function ancOverAny(pi) { var lim = ancLimY(pi); return ancHere(pi).some(function (m) { return ancBot(m) > lim + 0.5 && m.h + w.OBP.capH(m) < flows()[pi].parentNode.clientHeight; }); }
   /* 쪽 아래를 넘은 사진: 글 사이 = 그 사진부터(붙은 블록 다음 글 포함) 다음 쪽으로 · 글 옆 = 붙은 문단부터 한 묶음으로. 쪽보다 큰 사진 · 쪽 맨 위 사진 · 맨 앞 문단의 글 옆 사진은 그대로 */
   function ancOver(pi, bs) {
@@ -1849,7 +1891,7 @@
     ancHere(pi).forEach(function (m) { var an = ANC.get(m); if (!an.side && an.a === last) base = Math.max(base, ancBot(m)); });   /* 마지막 블록 아래에 이미 있는 글 사이 사진 다음 */
     var an0 = ANC.get(list[0]), gap = last && an0.from === last && an0.g0 != null && base === lb5 ? an0.g0 : last || base > ft ? GT582 : 1;   /* 원래 붙어 있던 블록 다음으로 돌아가면 원래 간격 그대로 */
     if (list.some(function (m) { return base + gap + (m.y - y0) + m.h + w.OBP.capH(m) > lim + 0.5; })) return true;
-    list.forEach(function (m) { var y = Math.round(base + gap + (m.y - y0)); ancMove(m, pi + 1, pi); m.y = y; ancPut(pi, m); ANC.set(m, { a: last, g: last ? y - lb5 : y - ft, ix: last ? bs.length - 1 : -1, side: false, from: null }); });
+    list.forEach(function (m) { var y = Math.round(base + gap + (m.y - y0)); ancMove(m, pi + 1, pi); m.y = y; ancPut(pi, m); ANC.set(m, { a: last, g: last ? y - lb5 : y - ft, ix: last ? bs.length - 1 : -1, pv: last ? bs.slice() : null, side: false, from: null }); });
     w.OBP.wrap(pageOf(pi), E.doc.pages[pi]); w.OBP.wrap(pageOf(pi + 1), E.doc.pages[pi + 1]);
     return false;
   }
@@ -3461,7 +3503,10 @@
         e.preventDefault(); var pL = newP(); b.parentNode.insertBefore(pL, b.nextSibling); caretIn(pL); changed(true); return;
       }
       if (b && b.tagName === "H3") {   /* 제목 끝에서 Enter → 본문 줄 */
-        var off = caretOff(b); if (off >= b.textContent.length) { e.preventDefault(); var p = newP(); b.parentNode.insertBefore(p, b.nextSibling); caretIn(p); changed(true); return; }
+        var off = caretOff(b), rh = sel();
+        /* 12-30 소제목 맨 앞에서 Enter = 위에 '본문' 빈 줄(예전엔 빈 소제목 줄이 생겼는데 빈 소제목은 저장하지 않아서, 다시 열면 그 줄들이 없어져 글만 위로 가고 사진은 그 자리에 남아 차례가 바뀌었음) */
+        if (off === 0 && rh && rh.collapsed && b.textContent.trim()) { e.preventDefault(); b.parentNode.insertBefore(newP(), b); caretSet(b, 0); changed(true); return; }
+        if (off >= b.textContent.length) { e.preventDefault(); var p = newP(); b.parentNode.insertBefore(p, b.nextSibling); caretIn(p); changed(true); return; }
       }
       if (b && b.classList.contains("ob-call")) {
         if (el.closest(".ct")) { e.preventDefault(); var cx = b.querySelector(".oe-cx"); caretIn(cx, true); return; }
@@ -3498,6 +3543,29 @@
         changed(true); tbState(); return;
       }
     }
+    if (e.key === "Delete" && b && !e.isComposing && !mod && !e.shiftKey && /^(P|H3|UL|OL)$/.test(b.tagName)) {
+      var r8 = sel(), fl8 = flowOf(b), pi8 = flows().indexOf(fl8), bs8 = binBlks(fl8), nx8 = flows()[pi8 + 1];
+      var li8 = (b.tagName === "UL" || b.tagName === "OL") ? Array.prototype.slice.call(b.querySelectorAll("li")).pop() : null, el8 = li8 || b;
+      if (nx8 && r8 && r8.collapsed && bs8[bs8.length - 1] === b && el8.contains(r8.startContainer) && atEnd(el8, r8)) {
+        e.preventDefault();
+        var top8 = function (pi, want) { return pgImgs(pi).some(function (m) { var a = ANC.get(m); return ancIs(m) && !m.hole && a && !a.side && (want ? a.a === want : !a.a); }); };
+        if (!top8(pi8, b) && !top8(pi8 + 1, null)) joinUp(pi8 + 1, true);   /* 바로 다음이 사진이면 그대로(글이 사진을 건너뛰어 앞으로 오지 않게) */
+        return;
+      }
+    }
+    /* 12-30 개발 요청 — 바로 위가 사진(글 사이)인 글의 맨 앞에서 Backspace · 바로 아래가 사진인 글의 맨 끝에서 Delete: 글이 사진을 건너뛰어 합쳐지지 않게(차례가 바뀜). 빈 줄이면 그 줄만 지움 */
+    if ((e.key === "Backspace" || e.key === "Delete") && b && !e.isComposing && !mod && /^(P|H3|UL|OL)$/.test(b.tagName)) {
+      var r9 = sel(), bk9 = e.key === "Backspace", fl9 = flowOf(b), pi9 = flows().indexOf(fl9), bs9 = fl9 ? binBlks(fl9) : [], k9 = bs9.indexOf(b), ls9 = b.tagName === "UL" || b.tagName === "OL", li9 = ls9 ? (bk9 ? b.firstElementChild : Array.prototype.slice.call(b.querySelectorAll("li")).pop()) : null, el9 = li9 || b;
+      if (r9 && r9.collapsed && k9 > -1 && el9.contains(r9.startContainer) && (bk9 ? caretOff(el9) === 0 : atEnd(el9, r9))) {
+        var up9 = bk9 ? (k9 > 0 ? bs9[k9 - 1] : null) : b, hit9 = function (pi, a) { return pgImgs(pi).some(function (m) { var an = ANC.get(m); return ancIs(m) && !m.hole && an && !an.side && an.a === a; }); };
+        var pic9 = bk9 ? hit9(pi9, up9) || (k9 === 0 && pi9 > 0 && hit9(pi9 - 1, binBlks(flows()[pi9 - 1]).pop())) : hit9(pi9, b) || (k9 === bs9.length - 1 && pi9 + 1 < flows().length && hit9(pi9 + 1, null));
+        if (pic9) {
+          var nx9 = bk9 ? b : bs9[k9 + 1], em9 = nx9 && nx9.tagName === "P" && !nx9.textContent.trim() && !nx9.querySelector("img") && bs9.length > 1;
+          e.preventDefault(); if (!em9) return;
+          var go9 = bk9 ? (bs9[k9 + 1] || up9) : null; nx9.remove(); if (go9) caretIn(go9.tagName === "UL" || go9.tagName === "OL" ? (go9 === up9 ? go9.lastElementChild : go9.firstElementChild) : go9, go9 === up9); changed(true); return;
+        }
+      }
+    }
     /* 12-22 사용자 — 쪽 맨 앞(첫 블록 맨 앞)에서 Backspace = 앞 쪽 끝으로 올림(앞 쪽 끝 빈 줄이 있으면 그 줄부터 지움). 앞 쪽에 자리가 없으면 넘침 규칙대로 다시 내려감 */
     if (e.key === "Backspace" && b && !e.isComposing && /^(P|H3|UL|OL)$/.test(b.tagName)) {
       var r4 = sel(), fl4 = flowOf(b), fs4 = flows(), pi4 = fs4.indexOf(fl4);
@@ -3506,23 +3574,7 @@
       var at0 = r4 && r4.collapsed && (li4 ? (li4.contains(r4.startContainer) && caretOff(li4) === 0) : caretOff(b) === 0);
       if (pi4 > 0 && first4 === b && at0) {
         e.preventDefault();
-        var pf = fs4[pi4 - 1], pb = Array.prototype.filter.call(pf.children, function (c) { return !c.classList.contains("ob-shim"); }), pl4 = pb[pb.length - 1];
-        if (pl4 && pl4.tagName === "P" && !pl4.textContent.trim() && !pl4.querySelector("img") && pb.length > 1) { pl4.remove(); pl4 = null; }   /* 12-30 빈 줄이 있으면 그 줄 하나만 지움(예전엔 그 위 글과도 합쳐져 한 번에 두 줄이 지워짐) */
-        var pw4 = fl4.closest(".oe-pw"), cut8 = !pl4; if (pw4 && !brkBack(fl4)) pw4.removeAttribute("data-brk");   /* #505 ① 쪽 나누기 지우기 = 앞 쪽과 이어짐(워드처럼) */
-        var bEmpty = !li4 && !b.textContent.trim() && !b.querySelector("img");
-        if (cut8) { caretSet(li4 || b, 0); }
-        else if (bEmpty && pl4) {   /* #505 빈 줄이면 그 줄을 지우고 앞 쪽 끝으로(예전엔 빈 줄이 앞 쪽에 안 들어가 다시 내려와 커서가 그 자리에 갇힘) */
-          b.remove(); var tl = (pl4.tagName === "UL" || pl4.tagName === "OL") ? (pl4.querySelector("li:last-child") || pl4) : pl4; caretIn(tl, true);
-        } else if (!li4 && pl4 && /^(P|H3)$/.test(pl4.tagName) && /^(P|H3)$/.test(b.tagName)) {   /* #505 글 줄 + 글 줄 = 한 줄로 합침(같은 쪽 안 Backspace와 같게) */
-          var lb4 = pl4.lastChild; if (lb4 && lb4.nodeName === "BR") lb4.remove();
-          var off4 = pl4.textContent.length; while (b.firstChild) { if (b.firstChild.nodeName === "BR" && !b.firstChild.nextSibling) { b.firstChild.remove(); break; } pl4.appendChild(b.firstChild); }
-          b.remove(); if (!pl4.firstChild) pl4.innerHTML = "<br>"; caretSet(pl4, off4);
-        } else {
-          b.setAttribute("data-spill", "1");
-          pf.appendChild(b);
-          if (li4) caretSet(li4, 0); else caretSet(b, 0);
-        }
-        ancNow(); reflow(); var cr4 = sel();   /* 12-30 글이 바뀐 것이므로 사진은 붙은 글을 따라감(예전엔 여기서 붙을 글을 지금 자리로 다시 정해 다른 문단에 붙었음) */ E.cur = Math.max(0, flows().indexOf(flowOf(cr4 && cr4.startContainer))); changed(true); return;
+        joinUp(pi4, false); return;
       }
     }
     if (e.key === "Backspace" && b && b.tagName === "TABLE" === false) {
@@ -3530,12 +3582,45 @@
       if (b.tagName === "P" && !b.textContent && caretOff(b) === 0) { var pv = b.previousElementSibling; if (pv && (pv.tagName === "HR" || pv.tagName === "TABLE" || pv.classList.contains("ob-call") || pv.classList.contains("ob-path"))) { e.preventDefault(); if (pv.tagName === "HR") { pv.remove(); } else { b.remove(); var tgt = pv.tagName === "TABLE" ? pv.querySelector("tr:last-child > :last-child") : pv.querySelector(".oe-cx,.oe-px"); if (tgt) caretIn(tgt, true); } changed(true); return; } }
     }
   }
+  /* 쪽 맨 앞 Backspace · 쪽 맨 끝 Delete(12-30 개발 요청 — 예전엔 쪽 끝에서 Delete를 눌러도 아무 일이 없었음) = pi4쪽 첫 블록을 앞 쪽 끝과 이음. del이면 커서는 누른 자리(앞 글 끝) 그대로 */
+  function atEnd(el, r) { var q = d.createRange(); q.selectNodeContents(el); q.setStart(r.startContainer, r.startOffset); return !q.toString().replace(/\u200B/g, "") && !q.cloneContents().querySelector("img,table,ul li,ol li"); }
+  function joinUp(pi4, del) {
+    var fs4 = flows(), fl4 = fs4[pi4], b = binBlks(fl4)[0]; if (!b) return;
+    var li4 = (b.tagName === "UL" || b.tagName === "OL") ? b.firstElementChild : null, r0 = del ? sel() : null, back0 = r0 ? { n: r0.startContainer, o: r0.startOffset } : null;
+    var pf = fs4[pi4 - 1], pb = Array.prototype.filter.call(pf.children, function (c) { return !c.classList.contains("ob-shim"); }), pl4 = pb[pb.length - 1];
+    if (pl4 && pl4.tagName === "P" && !pl4.textContent.trim() && !pl4.querySelector("img") && pb.length > 1) { pl4.remove(); pl4 = null; }   /* 12-30 빈 줄이 있으면 그 줄 하나만 지움(예전엔 그 위 글과도 합쳐져 한 번에 두 줄이 지워짐) */
+    var pw4 = fl4.closest(".oe-pw"), cut8 = !pl4; if (pw4 && !brkBack(fl4) && !(del && cut8)) pw4.removeAttribute("data-brk");   /* #505 ① 쪽 나누기 지우기 = 앞 쪽과 이어짐(워드처럼) */
+    var bEmpty = !li4 && !b.textContent.trim() && !b.querySelector("img");
+    if (cut8) { caretSet(li4 || b, 0); }
+    else if (bEmpty && pl4) {   /* #505 빈 줄이면 그 줄을 지우고 앞 쪽 끝으로(예전엔 빈 줄이 앞 쪽에 안 들어가 다시 내려와 커서가 그 자리에 갇힘) */
+      b.remove(); var tl = (pl4.tagName === "UL" || pl4.tagName === "OL") ? (pl4.querySelector("li:last-child") || pl4) : pl4; caretIn(tl, true);
+    } else if (!li4 && pl4 && /^(P|H3)$/.test(pl4.tagName) && /^(P|H3)$/.test(b.tagName)) {   /* #505 글 줄 + 글 줄 = 한 줄로 합침(같은 쪽 안 Backspace와 같게) */
+      var lb4 = pl4.lastChild; if (lb4 && lb4.nodeName === "BR") lb4.remove();
+      var off4 = pl4.textContent.length; while (b.firstChild) { if (b.firstChild.nodeName === "BR" && !b.firstChild.nextSibling) { b.firstChild.remove(); break; } pl4.appendChild(b.firstChild); }
+      b.remove(); if (!pl4.firstChild) pl4.innerHTML = "<br>"; caretSet(pl4, off4);
+    } else {
+      b.setAttribute("data-spill", "1");
+      pf.appendChild(b);
+      if (li4) caretSet(li4, 0); else caretSet(b, 0);
+    }
+    if (back0 && back0.n.isConnected) { try { var nr0 = d.createRange(); nr0.setStart(back0.n, Math.min(back0.o, back0.n.nodeType === 3 ? back0.n.length : back0.n.childNodes.length)); nr0.collapse(true); var s0 = w.getSelection(); s0.removeAllRanges(); s0.addRange(nr0); } catch (e) {} }
+    ancNow(); reflow(); var cr4 = sel(); E.cur = Math.max(0, flows().indexOf(flowOf(cr4 && cr4.startContainer))); changed(true);
+  }
+  /* 12-30 문단을 소제목 · 목록과 합치면 브라우저가 글자 크기(16px) · 굵기를 글에 박아 둠 — 저장할 때는 빠지므로 편집 화면에서만 작게 보이다가 다시 열거나 자료실에서는 커져서, 줄 수가 달라지고 사진이 글과 어긋났음 → 합친 바로 그때 뺌(색 · 형광펜은 그대로) */
+  function stripFs(b) {
+    Array.prototype.forEach.call(b.querySelectorAll("[style]"), function (n) {
+      if (n.tagName === "COL" || /^(TD|TH|TABLE|IMG)$/.test(n.tagName)) return;
+      ["font-size", "font-weight", "font-family", "font-style", "line-height", "letter-spacing", "text-wrap-mode", "text-wrap", "white-space", "white-space-collapse", "word-break", "overflow-wrap", "text-align", "display"].forEach(function (k) { n.style.removeProperty(k); });
+      if (!n.getAttribute("style")) n.removeAttribute("style");
+    });
+  }
   function onInput(e) {
     if (!E) return;
     var f = e.target.closest && e.target.closest(".oe-flow"); if (!f) return;
     if (E.comp) { dirty(); return; }
     if (E.pend && E.pend.node && E.pend.node.parentNode && E.pend.node.data.replace(/\u200B/g, "").length) pendDrop(true);   /* #389 쓴 글자가 들어오면 보이지 않는 칸은 지움(서식은 그 묶음에 남음) */
     var c = cur(), b = c && c.b;
+    if (b && /^delete/.test(e.inputType || "")) stripFs(b);
     if (b && b.classList.contains("ob-path")) { var pxn = b.querySelector(".oe-px"); if (pxn) pathNorm(pxn); }   /* 단계 칸 모양이 깨지면 다시 맞춤 */
     /* 자동 목록: 줄 맨 앞 '1. ' · '- ' · '* ' */
     if (b && b.tagName === "P" && e.inputType === "insertText" && e.data === " ") {
@@ -4746,7 +4831,7 @@
     if (E.ro) { E.ro = null; clearInterval(E.roT); var ed0 = d.getElementById("obEd"); if (ed0) ed0.classList.remove("oe-ro"); }
     var lite = anim === "swap" && doc && E.doc && E.doc.team === doc.team && E.view && d.getElementById("obEd") && E.view.contains(d.getElementById("obEd")) && !d.querySelector("#obEd.oe-empty") && d.getElementById("oePgs");
     var prevDoc = E.doc; WC.ti = null; WC.tl = null; WC.drag = null; WC.sel = []; WC.mq = false; clearTimeout(WC.lt); if (isC(doc) || isC(prevDoc)) E.needDl = true;
-    E.touched = false;
+    E.touched = false; E.ancLive = false;   /* 12-30 앞 문서를 고치던 표시가 남은 채 다른 문서를 열면, 새로 연 문서의 사진에 붙을 글이 안 정해져 그 뒤로 글을 지우거나 늘려도 사진이 제자리에 남아 글과 차례가 바뀌거나 겹쳤음 */
     E.doc = doc || null; E.bsel = null; if (doc) E.team = doc.team; E.cur = 0; E.hist = []; E.hi = -1; E.slash = null; E.cell = null; E.pdel = null; E.ed = null; E.ownErr = false; E.reverted = false; E.selId = null; E.selPi = null; E.srcs = {};
     if (lite) return mountLite(doc, prevDoc, pk0);
     var view = E.view, dlY = (d.querySelector("#oeDl .oe-dll") || {}).scrollTop || 0;
