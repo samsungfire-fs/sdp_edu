@@ -1162,6 +1162,9 @@ body #obView .ob-gh,body #obView .ob-gh .gn{font-weight:700}
    자기만의 흐름 상자(flow-root)는 float와 겹칠 수 없어 사진 아래(글 옆 사진이면 옆)로 감. 새 규칙으로 넘치는 쪽(data-gapold)은 예전대로 ===== */
 .ob-flow > .ob-p:empty{display:flow-root;min-width:40px}   /* 최소 폭이 있어야 폭 0으로 사진 옆에 끼지 않음 */
 .ob-page[data-gapold] .ob-flow > .ob-p:empty{display:block;min-width:0}
+/* 12-30 목록의 빈 줄도 같게 — 예전엔 사진 바로 아래 번호 앞에서 Enter를 치면 빈 번호 줄이 사진 뒤에 숨어 글이 안 내려가는 것처럼 보였음 */
+.ob-flow > .ob-ul li:empty,.ob-flow > .ob-ol li:empty{display:flow-root list-item;min-width:40px}
+.ob-page[data-gapold] .ob-flow > .ob-ul li:empty,.ob-page[data-gapold] .ob-flow > .ob-ol li:empty{display:list-item;min-width:0}
 
 /* ===== #575 메뉴 폭이 바뀔 때의 끝 선 — 좁아짐: 메뉴 색 띠(.o)가 메뉴 밑으로 · 넓어짐: 바탕색 띠(.c)가 줄어듦. transform만 ===== */
 #obView .ob-sdx{position:absolute;top:0;bottom:0;pointer-events:none;will-change:transform}

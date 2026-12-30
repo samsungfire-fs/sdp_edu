@@ -1493,6 +1493,7 @@ body .ob-page .cvf .wtl.ms span{font-family:"SFN","RoundWind","Apple SD Gothic N
 
 /* ===== #582 B ② 편집 화면의 빈 줄(<br>만 있는 문단)도 같은 규칙 — 사진 바로 아래 문단 맨 앞에서 Enter를 치면 빈 줄이 사진 아래에 생기고 아래 글이 내려감 ===== */
 .oe-flow > .ob-p:has(> br:only-child){display:flow-root;min-width:40px}
+.oe-flow > .ob-ul li:has(> br:only-child),.oe-flow > .ob-ol li:has(> br:only-child){display:flow-root list-item;min-width:40px}   /* 12-30 목록의 빈 줄도 사진 뒤에 숨지 않게 */
 
 /* ===== #583 쪽이 달라도 글 이어서 고르기 — 다른 쪽에 걸친 부분은 고른 글과 같은 색(site.css ::selection · admin.css 다크) ===== */
 ::highlight(oe-xsel){background-color:var(--sky);color:#0B0B10}

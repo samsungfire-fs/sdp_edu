@@ -345,6 +345,8 @@
   function wrap0(pageEl, pg, legacy) {
     var flow = pageEl.querySelector(".ob-flow"); if (!flow) return;
     /* #585 글 칸 자리 · 높이는 띄움 칸(shim)을 떼기 전에 잼 — 뗀 뒤에 재면 사진 자리 없이 글을 한 번 통째로 다시 흘려야 해서(값은 같음) 긴 쪽에서 느림 */
+    /* 12-30 쪽 끝에서 Enter를 치면 브라우저가 글 칸을 잠깐 굴려 놓음(넘침 숨김) — 그대로 재면 글 칸 위가 굴린 만큼 틀려서 글이 사진 자리를 못 피하고 겹쳤음 → 재기 전에 제자리로 */
+    if (flow.parentNode && flow.parentNode.scrollTop) flow.parentNode.scrollTop = 0;
     var pin = flow.parentNode, had = (pg && pg.imgs || []).length > 0, pr5 = had ? pageEl.getBoundingClientRect() : null, k5 = pr5 && pr5.width > 0 ? pr5.width / PW : 0,
       /* #586 ⑦ 글 칸 위는 반올림 안 한 값으로(offsetTop은 0.5까지 틀림 — 줄 통째 칸을 사진 위 16으로 딱 맞추려면 그 0.5가 위 문단 마지막 줄에 닿아 그 줄이 사진 아래로 밀림) */
       fTop = !had ? 0 : k5 ? (flow.getBoundingClientRect().top - pr5.top) / k5 : (pin ? pin.offsetTop : MG) + flow.offsetTop, maxB = had && pin && pin.clientHeight ? pin.clientHeight - flow.offsetTop : 1e9;

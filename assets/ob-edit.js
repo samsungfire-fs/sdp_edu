@@ -732,6 +732,7 @@
           mvB.forEach(function (b9) { fN.appendChild(b9); });
           if (!mvB.length && spI.length) { var np9 = newP(); np9._ph8 = true; fN.appendChild(np9); }   /* 사진만 넘어간 새 쪽에도 글 쓸 빈 줄 */
           spI.forEach(function (m9) { ancMove(m9, i + 2, i + 1); });
+          pgImgs(i + 2).slice().forEach(function (m9) { var a9 = ANC.get(m9); if (ancIs(m9) && a9 && a9.a && a9.a.nodeType && mvB.indexOf(a9.a) > -1 && (a9.from || !a9.prev)) ancMove(m9, i + 2, i + 1); });   /* 12-30 새 쪽을 끼울 때 넘어온 글에 붙은 사진은 그 글과 같이(예전엔 '앞 쪽으로 돌아간 글'로 잘못 보고 사진만 뒤 쪽 맨 위에 남겼음). 원래 그 쪽 맨 위에 있던 사진(prev만 있음)은 그 쪽에 그대로 */
           if (ph0) next.appendChild(ph0);   /* 사진만 있던 쪽의 빈 줄 자리는 그대로 */
           if (hasI) { ancInto(i + 1); ancPass(i + 1); ancInto(i + 2); ancPass(i + 2); }
         }
@@ -1793,6 +1794,7 @@
     var fl = flows()[pi], pg = pageOf(pi), P = E.doc.pages[pi]; if (!fl || !pg || isC() || !P) return false;
     var bs = ancBlocks(fl), list = pgImgs(pi).filter(function (m) { return ancIs(m) && ANC.get(m); });
     if (!list.length) { bs.forEach(function (b) { KNOWN.add(b); }); return false; }
+    if (fl.parentNode.scrollTop) fl.parentNode.scrollTop = 0;   /* 12-30 브라우저가 굴린 글 칸을 제자리로(재기 전에) */
     var cb = ancCaretB(), ft = ancTop(fl), any = false;
     list.sort(function (a, b) { return a.y - b.y; });
     list.forEach(function (m) { ancFix(ANC.get(m), fl, bs, cb); });
@@ -3508,6 +3510,10 @@
         if (off === 0 && rh && rh.collapsed && b.textContent.trim()) { e.preventDefault(); b.parentNode.insertBefore(newP(), b); caretSet(b, 0); changed(true); return; }
         if (off >= b.textContent.length) { e.preventDefault(); var p = newP(); b.parentNode.insertBefore(p, b.nextSibling); caretIn(p); changed(true); return; }
       }
+      /* 12-30 항목이 하나뿐인 목록('8. 자료실'처럼 제목으로 쓴 번호)의 맨 앞에서 Enter = 위에 본문 빈 줄 — 번호는 그대로 두고 그 아래가 통째로 내려감(예전엔 빈 번호 줄이 생겨 8이 9로 바뀜). 항목이 둘 이상이면 예전처럼 새 항목 */
+      if (b && (b.tagName === "OL" || b.tagName === "UL") && b.querySelectorAll("li").length === 1 && b.textContent.trim()) {
+        var ro = sel(); if (ro && ro.collapsed && caretOff(b.querySelector("li")) === 0) { e.preventDefault(); b.parentNode.insertBefore(newP(), b); caretSet(b.querySelector("li"), 0); changed(true); return; }
+      }
       if (b && b.classList.contains("ob-call")) {
         if (el.closest(".ct")) { e.preventDefault(); var cx = b.querySelector(".oe-cx"); caretIn(cx, true); return; }
         e.preventDefault(); d.execCommand("insertLineBreak"); changed(); return;
@@ -3535,6 +3541,12 @@
     /* #510 목록 항목 맨 앞(번호 바로 뒤)에서 Backspace = 번호(점)만 없앰 → 같은 자리 보통 문단(하위면 먼저 한 단계 밖으로) · 한 번 더 누르면 그때 위 줄과 합침 */
     if (e.key === "Backspace" && b && !e.isComposing && (b.tagName === "UL" || b.tagName === "OL") && !mod) {
       var r6 = sel(), li6 = r6 && r6.collapsed && (r6.startContainer.nodeType === 1 ? r6.startContainer : r6.startContainer.parentNode).closest("li");
+      /* 12-30 항목이 하나뿐인 목록 바로 위가 빈 줄이면 그 줄부터 지움 = 맨 앞 Enter의 반대(번호는 그대로). 빈 줄이 없으면 아래 #510대로 번호를 없앰 */
+      if (li6 && b.contains(li6) && caretOff(li6) === 0 && b.querySelectorAll("li").length === 1 && b.textContent.trim()) {
+        var fl6 = flowOf(b), pi6 = flows().indexOf(fl6), bs6 = binBlks(fl6), k6 = bs6.indexOf(b), bl6 = function (x) { return !!x && x.tagName === "P" && !x.textContent.trim() && !x.querySelector("img"); };
+        if (k6 > 0 && bl6(bs6[k6 - 1])) { e.preventDefault(); bs6[k6 - 1].remove(); caretSet(li6, 0); changed(true); return; }
+        if (k6 === 0 && pi6 > 0 && (!brkAt(fl6) || brkBack(fl6)) && !pgImgs(pi6).some(function (m) { var a = ANC.get(m); return ancIs(m) && a && !a.a && !a.side; })) { var pb6 = binBlks(flows()[pi6 - 1]); if (pb6.length > 1 && bl6(pb6[pb6.length - 1])) { e.preventDefault(); joinUp(pi6, false); return; } }
+      }
       if (li6 && b.contains(li6) && caretOff(li6) === 0) {
         e.preventDefault(); clearTimeout(cmT); commit();
         var list6 = li6.parentNode;
