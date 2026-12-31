@@ -146,7 +146,7 @@
       if (wrap.hidden) return;
       if (e.key === "Escape"){ e.preventDefault(); e.stopImmediatePropagation(); close(); return; }
       if (e.key === "Tab"){
-        var bs = box.querySelectorAll("button, a[href]"); if (!bs.length) return;
+        var bs = box.querySelectorAll("button:not(:disabled), a[href], input:not(:disabled), textarea"); if (!bs.length) return;
         var a = bs[0], z = bs[bs.length - 1];
         if (e.shiftKey && document.activeElement === a){ e.preventDefault(); z.focus(); }
         else if (!e.shiftKey && document.activeElement === z){ e.preventDefault(); a.focus(); }
@@ -252,7 +252,7 @@
           if (lost) toast("다른 곳에서 바뀐 내용이 있어 최신 목록으로 다시 불러왔어요");
           cacheSave();
         }
-        canSave = true; setTimeout(boostReg, 0); setConn("ok", "연결됨", (adminSes ? "로그인 " + adminSes.name + (adminSes.master ? "(마스터)" : "") + " · 사번 " + adminSes.sabun + " · 오늘 밤 12시까지\n" : "") + "저장소 " + owner + "/" + repo);
+        canSave = true; setTimeout(function(){ if (nextLoad) nextLoad(); }, 0); setTimeout(boostReg, 0); setConn("ok", "연결됨", (adminSes ? "로그인 " + adminSes.name + (adminSes.master ? "(마스터)" : "") + " · 사번 " + adminSes.sabun + " · 오늘 밤 12시까지\n" : "") + "저장소 " + owner + "/" + repo);
         lastUpdate(); Deploy.start();
         if (apiKey){
           data.videos.forEach(function(v){ v.files.forEach(function(f){ if (f.link.trim()) fetchFile(f, true); }); });
@@ -360,7 +360,7 @@
   /* 편집 칸을 닫거나 바꿀 때: 저장 안 한 변경이 있으면 묻고 되돌림. 나가도 되면 true */
   /* #296 ③ 확인 창 [계속 편집] / [버리고 닫기] — 버리면 마지막으로 저장된 내용으로 되돌림(강의가 지워지거나 숨겨지는 일 없음). go = 나가도 될 때 할 일 */
   function leaveEdit(go){
-    if (saving){ toast("저장하는 중이에요. 잠시 뒤 다시 눌러 주세요"); return; }
+    if (saving){ toast("저장하는 중이에요. 잠시 후 다시 시도해 주세요"); return; }
     if (!touched()){ go(); return; }
     Modal.ask({ title: "저장하지 않은 변경이 있어요", body: "닫으면 마지막으로 저장된 내용으로 돌아가요", cancel: "계속 편집", ok: "버리고 닫기", danger: true, onOk: function(){ revert(); go(); } });
   }
@@ -580,7 +580,7 @@
     else if (st === "empty") body = '<div class="fo-em">폴더 안에 파일이 없어요. 드라이브 폴더에 파일을 넣은 뒤 [다시 가져오기]를 눌러 주세요. 파일이 생기기 전까지 자료실에 이 폴더는 안 보여요.</div>';
     else if (st !== "ok") body = '<div class="fo-er"><b>' + (st === "private" ? "이 폴더는 열 수 없어요" : "폴더를 가져오지 못했어요") + '</b><span>' +
         (st === "private" ? "드라이브에서 폴더 우클릭 → 공유 → 일반 액세스를 ‘링크가 있는 모든 사용자’로 바꾼 뒤 [다시 가져오기]를 눌러 주세요."
-          : st === "nokey" || st === "key" || st === "api" ? fileStatus({ link: "x", name: "", _st: st }).replace(/<[^>]+>/g, "") : "잠시 뒤 [다시 가져오기]를 눌러 주세요.") + '</span>' +
+          : st === "nokey" || st === "key" || st === "api" ? fileStatus({ link: "x", name: "", _st: st }).replace(/<[^>]+>/g, "") : "잠시 후 [다시 가져오기]를 눌러 주세요.") + '</span>' +
         '<span class="fo-erb"><button type="button" class="bb g sm rp" data-act="rfold" ' + A + '>' + IC.refresh + '다시 가져오기</button>' + HOWTO_BTN + '</span></div>';
     else {
       body = '<ul class="fo-l">' + (f.items || []).map(function(x, k){ return row(x, k, -1); }).join("") +
@@ -612,7 +612,7 @@
       "api": "구글 콘솔에서 Google Drive API를 ‘사용’으로 켜 주세요",
       "key": "API 키 제한에 막혔어요 · 키의 API 제한에 Google Drive API가 있는지, 웹사이트 제한 주소가 맞는지 확인해 주세요",
       "nokey": "계정 설정에 Google API 키를 넣어야 자료 이름을 가져올 수 있어요",
-      "error": "파일 정보를 가져오지 못했어요 · 잠시 뒤 링크를 다시 붙여 넣어 주세요"
+      "error": "파일 정보를 가져오지 못했어요 · 잠시 후 링크를 다시 붙여 넣어 주세요"
     };
     if (errs[f._st]) return '<span class="pill bad">' + errs[f._st] + '</span>';
     var s = d.kind === "other" ? '<span class="pill warn">드라이브 링크가 아니에요. 그대로 연결돼요</span>' : '<span class="pill ok">바로 다운로드 링크로 바뀌었어요</span>';
@@ -856,7 +856,7 @@
         var k = x._keep; x.visible = false; x.pubAt = new Date(t).toISOString(); if (k !== undefined) x._keep = k; markDirty();
         if (openV !== x){ openV = x; openM = openA = null; }   /* 카드에서 예약했으면 그 강의 편집 칸을 열어 저장 버튼이 보이게 */
         render();
-        toast((had ? "예약 시간을 바꿨어요 · " : "공개 예약을 넣었어요 · ") + schShort(t) + " · 저장을 눌러야 반영돼요");
+        toast((had ? "예약 시간을 바꿨어요 · " : "공개를 예약했어요 · ") + schShort(t) + " · 저장을 눌러야 반영돼요");
       };
       /* #578 ② 비공개로 돌려 둔(전에 공개했던) 강의를 예약할 때만 물음 — 예약 시간을 바꿀 때는 다시 묻지 않음 */
       if (!had && x._sv && vState(x._sv) === "priv") askOpen(x, t, fin); else fin();
@@ -1766,7 +1766,7 @@
       if (m._new){ revert(); toast("새 달을 지웠어요"); return; }
       quickDel(true, m._oym); return;
     }
-    if (act === "radelYes"){ m.ages.splice(m.ages.indexOf(a), 1); ageSnap = null; openA = null; armedDel = null; stepDir = "back"; markDirty(); render(); toast("연령을 뺐어요. 위 [저장]을 눌러야 사이트에서도 빠져요"); return; }
+    if (act === "radelYes"){ m.ages.splice(m.ages.indexOf(a), 1); ageSnap = null; openA = null; armedDel = null; stepDir = "back"; markDirty(); render(); toast("연령을 뺐어요. [저장]을 해야 사이트에 반영돼요"); return; }
   }
   function byHelp(m){ var b = String(m.by || "").trim(); return brSent(b ? "비우면 월에 넣은 책임위원(" + esc(b) + ")이 나와요. 다른 사람이면 여기에 넣어 주세요." : "비우면 책임위원 줄이 안 나와요(월에도 비어 있어요). 넣으면 이 연령 썸네일에 나와요."); }
   /* #116 제목 · 책임위원을 고치면 자동 썸네일(목록 줄 · 지금 보이는 모습)이 바로 바뀜 */
@@ -2263,6 +2263,8 @@
   }
 
   /* #603 ① 페이지 권한(창구 v76 로그인 답의 pg = 있는 페이지 글자): c 강의 관리 · a 분석 · m 회원 관리 · t 사이트 문구 · d 온보딩북 개발. 예전 창구면 지금까지처럼(obOnly = 온보딩북만). 창구에서도 일마다 다시 막음 */
+  var SITE_V = "20261231c", nextLoad = null;   /* 이 화면의 버전 · 미리보기로 올려 둔 새 버전 확인(updater가 채움) */
+  function pgUpd(){ var s = adminSes; return !!(s && !s.master && typeof s.pg === "string" && s.pg.indexOf("u") > -1); }   /* 12-30 사용자: 마스터가 아니어도 '사이트 업데이트' 권한이 있으면 [미리보기]에서 확인하고 업데이트(12-31 14:00 맨 위 [업데이트]는 마스터만) */
   function pgCan(c){ var s = adminSes; if (!s || s.master) return true; return typeof s.pg === "string" ? s.pg.indexOf(c) > -1 : !s.obOnly; }
   /* opts: { msg, undo } — 목록 공개 스위치 · 삭제처럼 바로 저장할 때 (#51). 성공하면 true */
   function save(opts){
@@ -2271,7 +2273,7 @@
     if (!pgCan("c") && !pgCan("t")){ toast("강의 관리 · 사이트 문구 권한이 있어야 저장할 수 있어요"); return Promise.resolve(false); }   /* #458 ② 프로(영업개발파트 아님)는 저장 못 함 — 주소로 들어와도 */
     var bv = vProblem();
     if (bv){   /* #296 주소 · 제목이 빈 강의가 있으면 저장 안 함(예전엔 빼고 저장 → 강의가 지워졌음) */
-      toast(vMsg(bv) === "유튜브에서 영상 정보 가져오는 중…" ? "영상 정보를 가져오는 중이에요. 잠시 뒤 저장해 주세요" : vMsg(bv));
+      toast(vMsg(bv) === "유튜브에서 영상 정보 가져오는 중…" ? "영상 정보를 가져오는 중이에요. 잠시 후 저장해 주세요" : vMsg(bv));
       if (bv !== openV){ openV = bv; openM = openA = null; render(); }
       var ue = document.querySelector('#editor input[data-k="' + (vMsg(bv) === "제목을 넣어 주세요" ? "title" : "_url") + '"]'); if (ue) ue.focus();
       if (opts.msg) revert(true);
@@ -2362,7 +2364,7 @@
     }).catch(function(e){
       saving = false; updateSaveBar();
       if (opts.msg) revert(true);   /* 바로 저장이 안 되면 화면도 원래대로 */
-      if (e.refMoved) toast("다른 업로드와 겹침 · 잠시 뒤 다시 시도");   /* #580 D ② 8번 모두 다른 업로드와 겹침(강의 파일은 그대로) */
+      if (e.refMoved) toast("다른 업로드와 겹침 · 잠시 후 다시 시도");   /* #580 D ② 8번 모두 다른 업로드와 겹침(강의 파일은 그대로) */
       else if (e.status === 409 || e.status === 422) toast("다른 곳에서 먼저 저장됐어요. 새로고침한 뒤 다시 저장해 주세요");
       else if (e.status === 401) toast("토큰이 만료됐거나 맞지 않아요. 설정의 계정을 확인해 주세요");
       else if (e.status === 403 || e.status === 404) toast("토큰에 이 저장소 쓰기 권한이 없어요");
@@ -2372,7 +2374,7 @@
   }
   /* #51 목록 줄 공개 스위치: 누르면 바로 저장 + 토스트 [되돌리기]. 편집 칸에 저장 안 한 변경이 있으면 그 줄 개수에 더함 */
   function quickVis(o, isM, again){
-    if (saving){ toast("저장하는 중이에요. 잠시 뒤 다시 눌러 주세요"); return; }
+    if (saving){ toast("저장하는 중이에요. 잠시 후 다시 시도해 주세요"); return; }
     var held = dirty;
     var was578 = !isM && o._sv ? { a: o._sv.openAt, w: o._sv.openWas } : null, keep578 = o._keep;
     if (isM) o.visible = o.visible === false; else { setVis(o, !isPubV(o)); if (keep578 !== undefined && o.visible) o._keep = keep578; if (again && again.a !== undefined) o._openForce = again; }   /* #287 예약 · 지난 예약도 스위치는 공개/비공개만(예약 시각은 지움) · #578 [되돌리기]는 날짜도 예전 그대로 */
@@ -2380,7 +2382,7 @@
     var word = o.visible ? "공개로" : "비공개로";
     if (held){ toast(word + " 바꿨어요. 편집 칸 아래 [저장]을 누르면 함께 저장돼요"); return; }
     if (!dirty) return;
-    if (!canSave){ (verifying ? toastSpin("최신 목록을 확인하는 중이에요. 잠시 뒤 다시 눌러 주세요") : toast("저장소에 연결되지 않아 바꿀 수 없어요")); revert(true); return; }
+    if (!canSave){ (verifying ? toastSpin("최신 목록을 확인하는 중이에요. 잠시 후 다시 시도해 주세요") : toast("사이트 연결이 끊겨서 바꿀 수 없어요")); revert(true); return; }
     var key = isM ? o._oym : o._oid;
     toast(word + " 바꾸는 중…");
     save({ msg: again ? "되돌렸어요" : word + " 바꿨어요", undo: again ? null : function(){
@@ -2390,7 +2392,7 @@
   }
   /* #51 강의 · 달 삭제: 확인 알약에서 [정말 삭제]를 누르면 바로 저장 (편집 칸이 닫혀 저장할 곳이 없어서) */
   function quickDel(isM, key){
-    if (saving){ toast("저장하는 중이에요. 잠시 뒤 다시 눌러 주세요"); return; }
+    if (saving){ toast("저장하는 중이에요. 잠시 후 다시 시도해 주세요"); return; }
     if (dirty) revert();
     var list = isM ? rdata.months : data.videos, idx = -1;
     list.forEach(function(x, i){ if ((isM ? x._oym : x._oid) === key) idx = i; });
@@ -2399,7 +2401,7 @@
     var obj = list.splice(idx, 1)[0]; markDirty(); render();
     toast("삭제하는 중…");
     save({ msg: isM ? "달을 삭제했어요" : "강의를 삭제했어요", undo: function(){
-      if (saving){ toast("저장하는 중이에요. 잠시 뒤 다시 눌러 주세요"); return; }
+      if (saving){ toast("저장하는 중이에요. 잠시 후 다시 시도해 주세요"); return; }
       list.splice(Math.min(idx, list.length), 0, obj); markDirty(); render(); toast("되돌리는 중…"); restoring = true; save({ msg: "되돌렸어요" }).then(function(){ restoring = false; }, function(){ restoring = false; });
     } });
   }
@@ -2579,7 +2581,7 @@
         }).catch(function(){ toast("sdp_edu 폴더를 골라 주세요. 그 안에 index.html이 있어야 해요"); return null; });
       }).catch(function(e){
         /* 11-23 폴더 고르는 창을 닫으면 아무 반응이 없는 것처럼 보여서 알려 줌 */
-        toast(e && e.name === "AbortError" ? "폴더를 고르지 않아 업데이트하지 않았어요 · 다시 눌러 sdp_edu 폴더를 골라 주세요" : "폴더 고르는 창을 열지 못했어요 · 다시 눌러 주세요");
+        toast(e && e.name === "AbortError" ? "sdp_edu 폴더를 선택해야 업데이트할 수 있어요" : "폴더 고르는 창을 열지 못했어요 · 다시 눌러 주세요");
         return null;
       });
     }
@@ -2611,15 +2613,50 @@
     function setBusy(b, label){
       busy = b;
       var btn = $("updRun");
-      btn.disabled = b; btn.classList.toggle("busy", b);
+      btn.disabled = $("nxRun").disabled = b; btn.classList.toggle("busy", b);
       btn.innerHTML = b ? '<span class="spin" aria-hidden="true"></span>' + esc(label || "업데이트 중") : K.upload + "지금 업데이트";
       /* #52 맨 위 바 [업데이트] (마스터만) — 같은 일, 같은 상태 */
       var ub = $("barUpd"); ub.disabled = b; ub.setAttribute("aria-busy", b ? "true" : "false"); $("barUpdT").textContent = b ? "업데이트 중…" : "업데이트";
     }
     var fromBar = false;
-    function upload(items){
+    function siteV(s){ var m = /admin\.js\?v=(\d{8}[a-z]+)/.exec(s || ""); return m ? m[1] : ""; }
+    /* 폴더가 지금 사이트보다 예전 것이면 올리지 않음(사이트가 예전으로 돌아가지 않게) */
+    function oldFolder(items){
+      var a = items.filter(function(x){ return x.path === "admin.html"; })[0]; if (!a) return Promise.resolve(false);
+      return Promise.all([a.file.text(), fetch("admin.html?live=" + Date.now(), { cache:"no-store" }).then(function(r){ return r.ok ? r.text() : ""; }).catch(function(){ return ""; })])
+        .then(function(p){ var f = siteV(p[0]), l = siteV(p[1]); return !!(f && l && f < l); });
+    }
+    function b64text(c){ var s = atob(String(c || "").replace(/\s/g, "")), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+    /* 12-31 13:25 체크한 것만: 지금 사이트 글 + 항목별 조각(next/parts.json). 조각 = 수 n(그대로 n자) · [n, 지운 항목…] · ["넣은 글", 넣은 항목, 지운 항목…] */
+    function nxWeave(base, segs, on){
+      var at = 0, out = "";
+      segs.forEach(function(g){
+        if (typeof g === "number"){ out += base.substr(at, g); at += g; return; }
+        var ins = typeof g[0] === "string", gone = g.slice(ins ? 2 : 1).some(function(k){ return on[k]; });
+        if (ins){ if (on[g[1]] && !gone) out += g[0]; } else { if (!gone) out += base.substr(at, g[0]); at += g[0]; }
+      });
+      return out;
+    }
+    /* on = { 항목 번호: true } → [{ path, buf, sha }] · 지금 사이트가 만들 때와 다르거나 시험한 결과와 다르면 멈춤 */
+    function nxPick(next, on, remote){
+      if (!remote["next/parts.json"]) return Promise.reject({ status: 0 });
+      return gh("/git/blobs/" + remote["next/parts.json"]).then(function(b){
+        var P = JSON.parse(new TextDecoder().decode(b64text(b.content))), all = Object.assign({ 0: true }, on); if (P.v !== next.v) throw { status: 0 };
+        return Promise.all(next.files.map(function(p){
+          var f = P.files[p]; if (!f || !allowed(p) || (remote[p] || "") !== f.base) throw { status: 409 };
+          return (f.base ? gh("/git/blobs/" + f.base).then(function(r){ return new TextDecoder("utf-8", { ignoreBOM: true }).decode(b64text(r.content)); }) : Promise.resolve("")).then(function(s){
+            var buf = new TextEncoder().encode(nxWeave(s, f.w, all)).buffer, key = f.by.filter(function(k){ return all[k]; }).join(",");
+            if (!f.base && !buf.byteLength) return null;
+            return blobSha(buf).then(function(sha){ if (f.sum[key] !== sha.slice(0, 16)) throw { status: 0 }; return { path: p, buf: buf, sha: sha }; });
+          });
+        }));
+      }).then(function(l){ return l.filter(Boolean); });
+    }
+    var nxSay = null;   /* 미리보기 창에서 누른 업데이트의 결과를 그 창에 알려 줌 */
+    /* next = 미리보기로 올려 둔 것을 실제 사이트로(파일은 이미 저장소에 있음 · PC 폴더가 필요 없음) · pick = 체크한 것만일 때 { on, rest: 빠진 항목, no: 빠진 번호, memo } */
+    function upload(items, next, pick){
       $("updLog").innerHTML = "";
-      if (!items.length){ log('<span class="pill bad">올릴 파일이 없어요. sdp_edu 폴더가 맞는지 확인해 주세요</span>'); if (fromBar) toast("올릴 파일이 없어요 · sdp_edu 폴더가 맞는지 확인해 주세요"); setBusy(false); return Promise.resolve(); }
+      if (!next && !items.length){ log('<span class="pill bad">올릴 파일이 없어요. sdp_edu 폴더가 맞는지 확인해 주세요</span>'); if (fromBar) toast("올릴 파일이 없어요 · sdp_edu 폴더가 맞는지 확인해 주세요"); setBusy(false); return Promise.resolve(); }
       setBusy(true, "확인 중");
       var head, baseTree, remote = {};
       return gh("/git/ref/heads/" + encodeURIComponent(branch)).then(function(ref){
@@ -2628,6 +2665,13 @@
         baseTree = c.tree.sha; return gh("/git/trees/" + baseTree + "?recursive=1");
       }).then(function(t){
         (t.tree || []).forEach(function(e){ if (e.type === "blob") remote[e.path] = e.sha; });
+        if (next && pick) return nxPick(next, pick.on, remote);
+        if (next){
+          var ls = next.files.map(function(p){ return { path:p, sha:remote[nextPath(p)], have:true }; });
+          if (ls.some(function(x){ return !x.sha || !allowed(x.path); })) throw { status: 0, next: true };
+          var ix = ls.filter(function(x){ return x.path === "index.html" && remote["index.html"] !== x.sha; })[0];
+          return !ix ? ls : gh("/git/blobs/" + ix.sha).then(function(b){ var s = atob(String(b.content || "").replace(/\s/g, "")), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); ix.buf = u.buffer; return ls; });
+        }
         return Promise.all(items.map(function(x){
           return x.file.arrayBuffer().then(function(buf){
             var head16 = new TextDecoder("latin1").decode(new Uint8Array(buf).subarray(0, 16));
@@ -2639,7 +2683,7 @@
         var drm = list.filter(function(x){ return x.drm; });
         if (drm.length) log('<span class="pill bad">' + drm.length + '개 건너뜀</span> 보안 프로그램으로 암호화된 파일이에요: ' + drm.map(function(x){ return esc(x.path); }).join(", "));
         var changed = list.filter(function(x){ return !x.drm && remote[x.path] !== x.sha; });
-        if (!changed.length){ log('<span class="pill ok">이미 최신이에요</span> 바뀐 파일이 없어요.'); if (fromBar) toast("이미 최신이에요 · 바뀐 파일이 없어요"); return null; }
+        if (!changed.length){ log('<span class="pill ok">이미 최신이에요</span> 바뀐 파일이 없어요.'); if (fromBar) toast("이미 최신이에요 · 바뀐 파일이 없어요"); if (nxSay) nxSay("done"); return null; }
         setBusy(true, "올리는 중");
         if (fromBar) toast("사이트 업데이트를 시작했어요 · 1~2분 걸려요");
         /* 홈(index.html)이 바뀌면 강의별 공유 페이지·메뉴 페이지도 같은 커밋에서 새로 만듦 */
@@ -2653,13 +2697,14 @@
           });
         }
         return Promise.all([pages].concat(changed.map(function(x){
+          if (x.have) return { path:x.path, mode:"100644", type:"blob", sha:x.sha };
           return gh("/git/blobs", { method:"POST", body: JSON.stringify({ content: b64bytes(x.buf), encoding:"base64" }) })
             .then(function(r){ return { path:x.path, mode:"100644", type:"blob", sha:r.sha }; });
         }))).then(function(all){
           var tree = all.slice(1).concat(all[0]);
           return gh("/git/trees", { method:"POST", body: JSON.stringify({ base_tree: baseTree, tree: tree }) });
         }).then(function(t){
-          return gh("/git/commits", { method:"POST", body: JSON.stringify({ message: "사이트 업데이트 (" + changed.length + "개 파일)", tree: t.sha, parents:[head] }) });
+          return gh("/git/commits", { method:"POST", body: JSON.stringify({ message: "사이트 업데이트 " + (next ? next.no + " " : "") + "(" + changed.length + "개 파일" + (pick ? " · 제외 " + pick.no.join(",") : "") + ")", tree: t.sha, parents:[head] }) });
         }).then(function(c){
           showLast(c.committer && c.committer.date); Deploy.expect(c.sha, true);   /* 12-11 사용자: 사이트 업데이트가 반영되면 저절로 새로고침 */
           return gh("/git/refs/heads/" + encodeURIComponent(branch), { method:"PATCH", body: JSON.stringify({ sha: c.sha }) });
@@ -2667,19 +2712,21 @@
           var names = changed.map(function(x){ return x.path.replace(/^assets\//, ""); });
           var all = names.join(", ");
           log('<span class="pill ok nodot">' + CHK + changed.length + '개&nbsp;올림</span><span class="names" title="' + esc(all) + '">' + esc(all) + '</span>').className = "one";
-          Audit.add([{ t: "set:update", x: "사이트 업데이트 · 파일 " + changed.length + "개" }]);
+          Audit.add([{ t: "set:update", x: "사이트 업데이트 " + (next ? next.no + " " : "") + "· 파일 " + changed.length + "개" + (pick ? " · 제외 " + pick.no.join(", ") : "") }]);
+          if (pick) nxRest(next, pick, 3, nxSay); else if (nxSay) nxSay("done");
           return changed;
         });
       }).then(function(changed){
         if (!changed) return;
         return waitLive(changed);
       }).catch(function(e){
-        if (fromBar) toast("업데이트하지 못했어요 · 설정 → 사이트 업데이트에서 자세히 볼 수 있어요");
-        log('<span class="pill bad">올리지 못했어요</span> ' + (e.status === 409 || e.status === 422 ? "다른 저장과 겹쳤어요. 잠시 뒤 다시 눌러 주세요." : e.status === 403 || e.status === 404 ? "토큰 권한을 확인해 주세요." : "인터넷 연결을 확인하고 다시 눌러 주세요."));
+        if (nxSay) nxSay("fail", "업데이트하지 못했어요. 다시 시도해 주세요.");
+        if (fromBar) toast(pgUpd() ? "업데이트하지 못했어요. 다시 시도해 주세요." : "업데이트하지 못했어요 · 설정 → 사이트 업데이트에서 자세히 볼 수 있어요");
+        log('<span class="pill bad">올리지 못했어요</span> ' + (e.status === 409 || e.status === 422 ? "다른 저장과 겹쳤어요. 잠시 후 다시 시도해 주세요." : e.status === 403 || e.status === 404 ? "토큰 권한을 확인해 주세요." : "인터넷 연결을 확인하고 다시 눌러 주세요."));
       }).then(function(){ setBusy(false); });
     }
     /* 실제 사이트(홈 포함)에 반영될 때까지 확인 */
-    function waitLive(changed){
+    function waitLive(changed, msg){
       changed = changed.filter(function(x){ return x.path !== ".nojekyll"; });
       if (!changed.length) return Promise.resolve();
       setBusy(true, "사이트 반영 중");
@@ -2697,7 +2744,7 @@
             if (done === changed.length){
               show('<span class="pill ok nodot">' + CHK + '반영&nbsp;완료</span><button type="button" class="linkbtn" id="updReload">새로고침</button>');
               $("updReload").onclick = function(){ location.reload(); };
-              toast("업데이트가 홈과 관리자에 반영됐어요"); return res();
+              toast(msg || "업데이트가 홈과 관리자에 반영됐어요"); return res();
             }
             if (Date.now() - started > 6 * 60 * 1000){ show('<span class="pill warn">반영이 늦어지고 있어요</span> 몇 분 뒤 새로고침해 보세요'); return res(); }
             show('<span class="spin" aria-hidden="true"></span><span>사이트에 반영하는 중 <span class="nowrap">' + done + '/' + changed.length + '</span></span>');
@@ -2712,7 +2759,7 @@
       if (busy) return;
       fromBar = !!(e && e.currentTarget && e.currentTarget.id === "barUpd");
       if (!fromBar) $("updBox").open = true;
-      if (!canSave){ $("updLog").innerHTML = ""; log('<span class="pill bad">먼저 로그인해서 저장소에 연결해 주세요</span>'); if (fromBar) toast(verifying ? "최신 목록을 확인하는 중이에요. 잠시 뒤 다시 눌러 주세요" : "저장소에 연결되지 않아 업데이트할 수 없어요"); return; }
+      if (!canSave){ $("updLog").innerHTML = ""; log('<span class="pill bad">로그인을 해야 업데이트할 수 있어요</span>'); if (fromBar) toast(verifying ? "최신 목록을 확인하는 중이에요. 잠시 후 다시 시도해 주세요" : "사이트 연결이 끊겨서 업데이트할 수 없어요"); return; }
       if (!canFS){ $("updPick").click(); return; }
       /* 11-23 누르자마자 아이콘이 돌며 '업데이트 중…'(폴더를 고르거나 허용하는 동안에도) — 그만두면 원래대로 */
       setBusy(true, "폴더 확인 중");
@@ -2728,13 +2775,160 @@
         }).then(function(h3){
           if (!h3) return;
           uploading = true;
-          return readDir(h3).then(upload);
+          return readDir(h3).then(function(items){ return oldFolder(items).then(function(old){
+            if (!old) return upload(items);
+            $("updLog").innerHTML = ""; log('<span class="pill bad">업데이트 안 됨</span> 폴더에 있는 파일이 이전 버전이에요.'); setBusy(false);
+          }); });
         });
       }).catch(function(){ toast("폴더를 읽지 못했어요. ‘바꾸기’로 폴더를 다시 골라 주세요"); })
         .then(function(){ if (!uploading) setBusy(false); });
     }
     $("updRun").addEventListener("click", run);
-    $("barUpd").addEventListener("click", run);
+    /* ---- 미리보기로 올려 둔 새 버전(저장소 next/) — 12-31 사용자: '사이트 업데이트' 권한이 있는 프로가 자기 PC에서 바로 보고 올림 ----
+       next/next.json = { v 버전, no 배포 번호, note 바뀐 것, files 올릴 파일, gate 필요한 창구 버전 } · html은 .txt를 붙여 둠(사이트처럼 열리지 않게) · preview.html + pv.js = 가짜 데이터로 도는 화면 */
+    var NX = null, nxAt = 0;
+    function nextPath(p){ return "next/" + p + (/\.html$/.test(p) ? ".txt" : ""); }
+    function nxCan(){ return !!(adminSes && (adminSes.master || pgUpd())); }
+    function nxPaint(){ $("barPv").hidden = !(NX && nxCan()); }
+    function nxLoad(){
+      if (!canSave || !nxCan()){ NX = null; nxPaint(); return Promise.resolve(null); }
+      nxAt = Date.now();
+      return gh("/contents/next/next.json?ref=" + encodeURIComponent(branch)).then(function(r){
+        var o = JSON.parse(decodeURIComponent(escape(atob(String(r.content || "").replace(/\s/g, "")))));
+        NX = o && /^\d{8}[a-z]+$/.test(o.v) && o.v > SITE_V && Array.isArray(o.files) && o.files.length ? o : null; nxPaint(); return NX;
+      }).catch(function(e){ if (e && e.status === 404){ NX = null; nxPaint(); return null; } throw e; });
+    }
+    nextLoad = function(soft){ if (soft && nxAt && Date.now() - nxAt < 60000){ nxPaint(); return; } nxLoad().catch(function(){}); };
+    window.addEventListener("focus", function(){ nextLoad(true); });
+    $("barPv").addEventListener("click", function(){ window.open("next/preview.html?as=u&v=" + encodeURIComponent(NX ? NX.v : "") + (NX && /^#\/[\w\/]*$/.test(NX.open || "") ? NX.open : "#/onboarding"), "_blank", "noopener"); });
+    /* ---- 수정된 내용 체크(12-31 13:25 사용자): 체크한 것만 업데이트 · 체크 안 한 것 = 보완 요청 ----
+       체크는 창구에 두고 여러 컴퓨터가 같이 봄. 미리보기 창은 로그인을 모르므로 같은 브라우저의 이 화면이 대신 물어봄(BroadcastChannel) */
+    var NXS = null, nxQ = Promise.resolve(), nxCh = null; try { nxCh = new BroadcastChannel("sdp-nx"); } catch (e) {}
+    function nxTell(m){ if (nxCh) nxCh.postMessage(m); }
+    function nxCall(act, v, o){
+      return (nxQ = nxQ.catch(function(){}).then(function(){ return gateFetch(Object.assign({ action: act, sid: adminSes && adminSes.sid, v: v }, o || {})); }).then(function(r){
+        if (!r || !r.ok) throw r; NXS = r; nxTell({ t:"state", v: r.v, c: r.c }); return r;
+      }));
+    }
+    if (nxCh) nxCh.onmessage = function(e){
+      var m = e.data || {}; if (!NX || !nxCan() || m.v !== NX.v || !/^(hello|set|go)$/.test(m.t)) return;
+      if (m.t === "go"){ nxRemote(m); return; }
+      (m.t === "set" ? nxCall("nxSet", NX.v, { i: +m.i, on: m.on === true }) : nxCall("nxGet", NX.v)).catch(function(){ nxTell({ t:"err", v: m.v }); });
+    };
+    function nxRest(n, pick, left, say){
+      gateFetch({ action:"nxDone", sid: adminSes.sid, v: n.v, no: n.no, rest: pick.rest, memo: pick.memo }).then(function(r){ if (!r || !r.ok) throw r; if (say) say("done", "rest"); })
+        .catch(function(){ if (left > 1){ setTimeout(function(){ nxRest(n, pick, left - 1, say); }, 4000); return; } if (say) say("done", "norest"); toast("보완 요청을 저장하지 못했어요. [개발]에 글을 작성해 주세요."); });
+    }
+    /* 체크했고, 함께 있어야 하는 항목도 모두 체크한 것 */
+    function nxOn(n, ck){
+      var need = n.need || {}, on = {}; (n.note || []).forEach(function(x, i){ if (ck[i + 1]) on[i + 1] = true; });
+      for (var again = true; again;){ again = false; Object.keys(on).forEach(function(k){ if ((need[k] || []).some(function(q){ return !on[q]; })){ delete on[k]; again = true; } }); }
+      return on;
+    }
+    /* on에 있는 항목만 업데이트하고 나머지는 보완 요청으로 */
+    function nxGo(n, on, memo, say){
+      var note = n.note || [], no = [], pick; note.forEach(function(x, i){ if (!on[i + 1]) no.push(i + 1); });
+      if (no.length) pick = { on: on, no: no, rest: no.map(function(k){ return k + ". " + note[k - 1]; }), memo: memo };
+      nxSay = say || null;
+      function fail(s){ toast(s); if (say) say("fail", s); setBusy(false); }
+      return (n.gate ? gateFetch({ action:"ping" }).then(function(p){ return +p.v >= +n.gate; }) : Promise.resolve(true)).then(function(ok){
+        if (!ok) return fail("Apps Script를 배포해야 업데이트할 수 있어요. 소희수 프로에게 문의해 주세요.");
+        return upload([], n, pick).then(nxLoad);
+      }).catch(function(){ fail("업데이트하지 못했어요. 다시 시도해 주세요."); }).then(function(){ nxSay = null; });
+    }
+    /* 미리보기 창의 [업데이트] — 관리자 화면이 여러 개 열려 있어도 한 곳에서 한 번만 */
+    function nxRemote(m){
+      if (!navigator.locks || typeof m.id !== "string") return;
+      navigator.locks.request("sdp-nx-go", { ifAvailable: true }, function(lock){
+        var last = ""; try { last = localStorage.getItem("sdp-nx-id"); } catch (e) {} if (!lock || last === m.id) return;
+        try { localStorage.setItem("sdp-nx-id", m.id); } catch (e) {}
+        function say(s, x){ nxTell({ t:"go", v: m.v, id: m.id, s: s, m: x || "" }); }
+        if (busy) return say("fail", "업데이트 중이에요. 잠시 후 다시 시도해 주세요.");
+        if (!canSave) return say("fail", "사이트 연결이 끊겨서 업데이트할 수 없어요.");
+        say("busy"); fromBar = true; setBusy(true, "확인 중");
+        return nxLoad().then(function(n){
+          if (!n || n.v !== m.v){ setBusy(false); return say("fail", "이미 업데이트했거나 새 미리보기가 있어요. 새로고침해 주세요."); }
+          return nxCall("nxGet", n.v).then(function(r){
+            var on = nxOn(n, r.c), cnt = Object.keys(on).length;
+            if (Object.keys(r.c).sort().join() !== String(m.c)){ setBusy(false); return say("fail", "체크한 내용이 변경됐어요. 확인하고 다시 시도해 주세요."); }
+            if (!cnt || (!n.parts && cnt !== (n.note || []).length)){ setBusy(false); return say("fail", "모두 체크해야 업데이트할 수 있어요."); }
+            return nxGo(n, on, String(m.memo || "").slice(0, 2000), say);
+          });
+        }).catch(function(){ setBusy(false); say("fail", "업데이트하지 못했어요. 다시 시도해 주세요."); });
+      });
+    }
+    function nxAsk(n){
+      var note = n.note || [], ck = {}, c0 = (NXS && NXS.v === n.v && NXS.c) || {}; note.forEach(function(x, i){ ck[i + 1] = !!c0[i + 1]; });
+      Modal.show('<span class="mi">' + K.upload + '</span><h3 id="modalT">사이트를 업데이트할까요?</h3><p>체크한 내용만 업데이트돼요.</p><div class="nx-l">' +
+        note.map(function(x, i){ var k = i + 1; return '<label class="nx-ck"><input type="checkbox" data-i="' + k + '"' + (ck[k] ? " checked" : "") + '><span>' + k + '. ' + esc(x) + '<small hidden></small></span></label>'; }).join("") + '</div>' +
+        '<div class="nx-m"><label for="nxMemo">보완할 내용</label><textarea id="nxMemo" maxlength="2000" rows="3" placeholder="체크하지 않은 내용의 보완할 점을 작성해 주세요."></textarea></div>' +
+        '<div class="bt"><button type="button" class="bb g rp" data-close>취소</button><button type="button" class="bb p rp" data-ok>업데이트</button></div>', "nx");
+      var box = $("modalBox"), okB = box.querySelector("[data-ok]"), on;
+      function paint(){
+        on = nxOn(n, ck); var cnt = Object.keys(on).length, all = cnt === note.length;
+        box.querySelectorAll("[data-i]").forEach(function(c){
+          var k = +c.dataset.i, sm = c.parentNode.querySelector("small"), miss = ck[k] && !on[k] ? (n.need[k] || []).filter(function(q){ return !on[q]; }) : [];
+          c.checked = ck[k]; sm.hidden = !miss.length; sm.textContent = miss.length ? miss.join(", ") + "번도 체크해야 업데이트할 수 있어요." : "";
+        });
+        box.querySelector(".nx-m").hidden = all; okB.disabled = note.length > 0 && !(all || (n.parts && cnt));
+        box.querySelector("p").textContent = n.parts || all ? "체크한 내용만 업데이트돼요." : "모두 체크해야 업데이트할 수 있어요.";
+      }
+      paint();
+      box.querySelector(".nx-l").addEventListener("change", function(e){
+        var k = +e.target.dataset.i, v = e.target.checked; ck[k] = v; paint();
+        nxCall("nxSet", n.v, { i: k, on: v }).catch(function(){ if (!document.contains(okB)) return; ck[k] = !v; paint(); toast("체크를 저장하지 못했어요. 다시 시도해 주세요."); });
+      });
+      okB.addEventListener("click", function(){
+        var memo = $("nxMemo").value.trim(); Modal.close(); if (busy) return; setBusy(true, "확인 중"); nxGo(n, on, memo);
+      });
+    }
+    function runNext(){
+      if (busy) return; fromBar = true;
+      if (!canSave){ toast(verifying ? "최신 목록을 확인하는 중이에요. 잠시 후 다시 시도해 주세요" : "사이트 연결이 끊겨서 업데이트할 수 없어요"); return; }
+      setBusy(true, "확인 중");
+      nxLoad().then(function(n){ return n ? nxCall("nxGet", n.v).then(function(){ return n; }) : null; })
+        .then(function(n){ setBusy(false); if (n) nxAsk(n); else toast("업데이트할 내용이 없어요"); }, function(){ setBusy(false); toast("업데이트 내용을 불러오지 못했어요. 다시 시도해 주세요."); });
+    }
+    $("barUpd").addEventListener("click", runNext);
+    /* 마스터: PC의 sdp_edu/next 폴더 → 저장소 next/ (실제 사이트는 안 바뀜) */
+    function nxFiles(h){
+      var out = [];
+      function one(dir, pre){ var it = dir.values(); function go(){ return it.next().then(function(r){ if (r.done) return; var e = r.value, p = pre + e.name;
+        return (e.kind === "file" ? (/^(preview\.html|pv\.js|next\.json|parts\.json|(index|admin|404)\.html\.txt|assets\/[\w.\-]+)$/.test(p) ? e.getFile().then(function(f){ return f.arrayBuffer(); }).then(function(b){ out.push({ path:"next/" + p, buf:b }); }) : Promise.resolve()) : (!pre && e.name === "assets" ? one(e, "assets/") : Promise.resolve())).then(go); }); } return go(); }
+      return h.getDirectoryHandle("next").then(function(d){ return one(d, ""); }).then(function(){ return out; });
+    }
+    $("nxRun").addEventListener("click", function(){
+      if (busy) return; fromBar = false; $("updLog").innerHTML = "";
+      if (!canSave){ log('<span class="pill bad">로그인을 해야 업데이트할 수 있어요</span>'); return; }
+      setBusy(true, "미리보기 올리는 중");
+      var head, base, remote = {}, files, n;
+      (dirHandle ? ensurePerm(dirHandle).then(function(ok){ return ok ? dirHandle : null; }) : pickDir()).then(function(h){ if (!h) throw { msg:"폴더를 읽지 못했어요." }; return nxFiles(h); }).then(function(fs){
+        files = fs; var j = fs.filter(function(x){ return x.path === "next/next.json"; })[0]; if (!j) throw { msg:"미리보기로 올릴 파일이 없어요." };
+        n = JSON.parse(new TextDecoder().decode(j.buf)); if (!(n.v > SITE_V)) throw { msg:"폴더에 있는 미리보기가 이전 버전이에요." };
+        if (fs.some(function(x){ return /DocuRay/i.test(new TextDecoder("latin1").decode(new Uint8Array(x.buf).subarray(0, 16))); })) throw { msg:"보안 프로그램으로 암호화된 파일이 있어요." };
+        if (n.files.some(function(p){ return !allowed(p) || !fs.some(function(x){ return x.path === nextPath(p); }); })) throw { msg:"미리보기에 빠진 파일이 있어요." };
+        return gh("/git/ref/heads/" + encodeURIComponent(branch));
+      }).then(function(r){ head = r.object.sha; return gh("/git/commits/" + head); }).then(function(c){ base = c.tree.sha; return gh("/git/trees/" + base + "?recursive=1"); }).then(function(t){
+        t.tree.forEach(function(e){ if (e.type === "blob") remote[e.path] = e.sha; });
+        return Promise.all(files.map(function(x){ return blobSha(x.buf).then(function(s){ x.sha = s; }); }));
+      }).then(function(){
+        var keep = {}, tree = [], nw = files.filter(function(x){ keep[x.path] = 1; return remote[x.path] !== x.sha; });
+        /* 글꼴 · 그림은 이미 저장소에 있는 것을 가리키기만 함 */
+        Object.keys(remote).forEach(function(p){ var q = "next/" + p; if (/^assets\/[\w.\-]+\.(woff2|png)$/.test(p) && !keep[q]){ keep[q] = 1; if (remote[q] !== remote[p]) tree.push({ path:q, mode:"100644", type:"blob", sha:remote[p] }); } });
+        Object.keys(remote).forEach(function(p){ if (/^next\//.test(p) && !keep[p]) tree.push({ path:p, mode:"100644", type:"blob", sha:null }); });
+        if (!nw.length && !tree.length) return null;
+        return Promise.all(nw.map(function(x){ return gh("/git/blobs", { method:"POST", body: JSON.stringify({ content: b64bytes(x.buf), encoding:"base64" }) }).then(function(r){ tree.push({ path:x.path, mode:"100644", type:"blob", sha:r.sha }); }); }))
+          .then(function(){ return gh("/git/trees", { method:"POST", body: JSON.stringify({ base_tree: base, tree: tree }) }); })
+          .then(function(t){ return gh("/git/commits", { method:"POST", body: JSON.stringify({ message: "미리보기 " + n.no, tree: t.sha, parents:[head] }) }); })
+          .then(function(c){ Deploy.expect(c.sha); return gh("/git/refs/heads/" + encodeURIComponent(branch), { method:"PATCH", body: JSON.stringify({ sha: c.sha }) }); })
+          .then(function(){ Audit.add([{ t:"set:update", x:"미리보기 " + n.no + " 올림" }]); return nw; });
+      }).then(function(nw){
+        nextLoad();
+        if (!nw || !nw.length){ log('<span class="pill ok">변경 없음</span> 이미 올린 미리보기예요.'); return; }
+        log('<span class="pill ok nodot">' + CHK + '미리보기 ' + esc(n.no) + '&nbsp;올림</span><span class="names">[업데이트]를 해야 사이트에 반영돼요.</span>').className = "one";
+        return waitLive(nw, "미리보기를 확인할 수 있어요");
+      }).catch(function(e){ log('<span class="pill bad">미리보기를 올리지 못했어요</span> ' + esc((e && e.msg) || "잠시 후 다시 시도해 주세요.")); }).then(function(){ setBusy(false); });
+    });
     $("updPick").addEventListener("change", function(){
       var picked = Array.prototype.slice.call(this.files || []); this.value = "";
       var items = picked.map(function(f){ var rel = (f.webkitRelativePath || f.name).split("/"); rel.shift(); return { file:f, path:rel.join("/") }; })
@@ -2956,7 +3150,7 @@
       token = prevTok;
       msg.textContent = er.status === 401 ? "토큰이 맞지 않거나 만료됐어요."
         : (er.status === 403 || er.status === 404) ? "이 토큰으로는 저장소에 쓸 수 없어요. 토큰의 저장소 선택과 Contents 권한을 확인해 주세요."
-        : "저장하지 못했어요. 잠시 뒤 다시 해 주세요.";
+        : "저장하지 못했어요. 잠시 후 다시 시도해 주세요.";
     }).then(function(){ btn.disabled = false; btn.textContent = label; });
   });
   $("setupCancel").addEventListener("click", function(){ enterApp(); });
@@ -3103,12 +3297,12 @@
         if (!r.ok){
           if (r.error === "badpw"){ $("aPw").setAttribute("aria-invalid", "true"); sabunMsg("er", "비밀번호가 맞지 않아요. 다시 입력해 주세요."); $("aPw").select(); }
           else if (r.error === "notadmin") sabunMsg("er", "관리자 권한이 없는 사번이에요.");
-          else sabunMsg("wa", "<b>지금은 사번으로 로그인할 수 없어요.</b><br>잠시 뒤 다시 해 주세요.");
+          else sabunMsg("wa", "<b>지금은 사번으로 로그인할 수 없어요.</b><br>잠시 후 다시 시도해 주세요.");
           return;
         }
         if (r.must){ pending = r; pending.keep = keep; sidSet({ sid: r.sid, exp: r.exp, keep: keep }, keep); useTheme(r.theme); showGate("pw"); return; }
         enterWith(r, keep);
-      }).catch(function(){ sabunMsg("wa", "<b>지금은 사번으로 로그인할 수 없어요.</b><br>잠시 뒤 다시 해 주세요."); })
+      }).catch(function(){ sabunMsg("wa", "<b>지금은 사번으로 로그인할 수 없어요.</b><br>잠시 후 다시 시도해 주세요."); })
         .then(function(){ btn.disabled = false; btn.textContent = "로그인"; });
     });
     /* ② 새 비밀번호 만들기 (처음 비밀번호로 들어왔을 때만 · #589 처음 비밀번호 값은 창구만 앎 — 여기서는 견주지 않고 창구가 init으로 답함) */
@@ -3122,12 +3316,12 @@
       gateFetch({ action:"adminChangePw", sid: sid, pw: a }).then(function(r){
         if (!r.ok){
           if (r.error === "nosession" || r.error === "expired"){ sidSet(null); pending = null; showGate("sabun", "로그인 시간이 지났어요. 다시 로그인해 주세요."); return; }
-          $("pwMsg").textContent = r.error === "init" ? "초기 비밀번호로는 변경할 수 없어요." : r.error === "weak" ? "8자 이상, 영문과 숫자를 섞어 주세요." : "바꾸지 못했어요. 잠시 뒤 다시 해 주세요.";
+          $("pwMsg").textContent = r.error === "init" ? "초기 비밀번호로는 변경할 수 없어요." : r.error === "weak" ? "8자 이상, 영문과 숫자를 섞어 주세요." : "바꾸지 못했어요. 잠시 후 다시 시도해 주세요.";
           $("pwMsg").hidden = false; return;
         }
         r.sid = sid; pending = null;
         enterWith(r, keep); toast("비밀번호를 바꿨어요. 다음부터 새 비밀번호로 로그인하세요");
-      }).catch(function(){ $("pwMsg").textContent = "바꾸지 못했어요. 잠시 뒤 다시 해 주세요."; $("pwMsg").hidden = false; })
+      }).catch(function(){ $("pwMsg").textContent = "바꾸지 못했어요. 잠시 후 다시 시도해 주세요."; $("pwMsg").hidden = false; })
         .then(function(){ btn.textContent = "변경하기"; btn.disabled = !pwChecks("pwChk"); });
     });
     $("pwOut").addEventListener("click", function(){ logout(); showGate("sabun"); });
@@ -3142,7 +3336,7 @@
       if (saved.exp && String(saved.exp).slice(0, 19) <= kstNow()) return false;
       GATE_URL = url; gateInfo = { ok:true, hasSecrets:true };
       var p = saved.p, ready = !!(token && DKEY);
-      adminSes = { sid: saved.sid, sabun: p.sabun, name: p.name, master: !!p.master, exp: saved.exp, keep: !!saved.keep, org: p.org || "", keepRule: p.keepRule, obOnly: !!p.obOnly, obp: p.obp || "", pg: p.pg, lv: p.lv };
+      adminSes = { sid: saved.sid, sabun: p.sabun, name: p.name, master: !!p.master, exp: saved.exp, keep: !!saved.keep, org: p.org || "", keepRule: p.keepRule, obOnly: !!p.obOnly, obp: p.obp || "", pg: p.pg, lv: p.lv, rev: typeof p.pg === "string" && (!!p.master || p.pg.indexOf("d") > -1), g75: typeof p.pg === "string" };   /* rev: 개발 탭에서 새로 고침해도 업무 목록으로 튕기지 않게 */
       /* 11-12 새로고침 바로: 저장된 로그인이 있으면 '확인 중' 화면 없이 바로 들어가고, 확인은 뒤에서.
          새 탭이라 열쇠(토큰 · 데이터 열쇠)가 아직 없으면 화면만 먼저 열고 확인이 끝나는 대로 목록을 불러옴 */
       enterApp(!ready);
@@ -3189,7 +3383,7 @@
             });
           }).catch(function(){
             if (token) return fallback();                                 // 예전 방식 로그인이 이 기기에 남아 있으면 그대로
-            showGate("sabun", "<b>지금은 사번으로 로그인할 수 없어요.</b><br>잠시 뒤 다시 해 주세요.", "wa");
+            showGate("sabun", "<b>지금은 사번으로 로그인할 수 없어요.</b><br>잠시 후 다시 시도해 주세요.", "wa");
           });
         });
     }
@@ -3206,7 +3400,7 @@
       $("meKeepRow").hidden = !s; $("changeBtn").hidden = !s; $("meSabRow").hidden = !s; $("meTelRow").hidden = !s; $("meSum").textContent = "";
       if (!s){
         $("meSum").textContent = canSave ? "토큰 로그인" : "";
-        $("meName").textContent = "예전 방식으로 로그인"; $("meOrgK").textContent = "저장소"; $("meOrg").textContent = owner + "/" + repo;
+        $("meName").textContent = "이전 방식으로 로그인"; $("meOrgK").textContent = "저장소"; $("meOrg").textContent = owner + "/" + repo;
         return;
       }
       $("meName").textContent = s.name; $("meSab").textContent = s.sabun;
@@ -3241,7 +3435,7 @@
         OBAdm.setTel(nv).then(function(){
           MT.busy = false; sb.innerHTML = sh; MT.orig = nv; meTelSync();
           var ok = $("meTelOk"); ok.hidden = false; clearTimeout(MT.okT); MT.okT = setTimeout(function(){ ok.hidden = true; }, 1600);
-        }, function(e){ MT.busy = false; sb.innerHTML = sh; meTelSync(); toast(e && e.message === "notoken" ? "저장소에 연결되지 않아 바꾸지 못했어요" : "전화번호를 바꾸지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요"); i.focus(); });
+        }, function(e){ MT.busy = false; sb.innerHTML = sh; meTelSync(); toast(e && e.message === "notoken" ? "사이트 연결이 끊겨서 바꾸지 못했어요" : "전화번호를 바꾸지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요"); i.focus(); });
       } });
     }
     $("meTel").addEventListener("input", function(){ var v = this.value.replace(/[^\d-]/g, ""); if (v !== this.value) this.value = v; $("meTelErr").hidden = true; this.removeAttribute("aria-invalid"); $("meTelOk").hidden = true; meTelSync(); });
@@ -3266,10 +3460,10 @@
         if (!r.ok){
           if (r.error === "badold"){ $("meOld").setAttribute("aria-invalid", "true"); err("지금 비밀번호가 맞지 않아요."); return; }
           if (r.error === "nosession" || r.error === "expired"){ toast("로그인 시간이 지났어요. 다시 로그인해 주세요"); logout(); showGate("sabun"); return; }
-          err(r.error === "init" ? "초기 비밀번호로는 변경할 수 없어요." : r.error === "weak" ? "8자 이상, 영문과 숫자를 섞어 주세요." : "바꾸지 못했어요. 잠시 뒤 다시 해 주세요."); return;
+          err(r.error === "init" ? "초기 비밀번호로는 변경할 수 없어요." : r.error === "weak" ? "8자 이상, 영문과 숫자를 섞어 주세요." : "바꾸지 못했어요. 잠시 후 다시 시도해 주세요."); return;
         }
         meForm(false); toast("비밀번호를 바꿨어요. 다른 기기에서는 로그아웃됐어요"); Audit.load();
-      }).catch(function(){ err("바꾸지 못했어요. 잠시 뒤 다시 해 주세요."); })
+      }).catch(function(){ err("바꾸지 못했어요. 잠시 후 다시 시도해 주세요."); })
         .then(function(){ btn.textContent = "변경하기"; btn.disabled = !pwChecks("meChk"); });
     });
 
@@ -3358,7 +3552,7 @@
       gateFetch({ action:"adminAdd", sid: adminSes.sid, target: v }).then(function(r){
         go.textContent = "관리자로 추가";
         if (!r.ok){
-          var why = { already: "이미 관리자예요", nomember: "사번 명단에 없는 사번이에요", abnormal: "비정상 회원이라 로그인할 수 없어요", busy: "명단을 갱신하는 중이에요. 잠시 뒤 다시 해 주세요", unknown: "사번 목록 코드를 새 버전(v53)으로 배포해야 돼요" }[r.error] || "추가하지 못했어요";
+          var why = { already: "이미 관리자예요", nomember: "사번 명단에 없는 사번이에요", abnormal: "비정상 회원이라 로그인할 수 없어요", busy: "명단을 갱신하는 중이에요. 잠시 후 다시 시도해 주세요", unknown: "사번 목록 코드를 새 버전(v53)으로 배포해야 돼요" }[r.error] || "추가하지 못했어요";
           var w = $("aaWho"); w.className = "aa-who er"; w.innerHTML = '<span class="aa-st">' + esc(why) + '</span>'; return;
         }
         lastList = r.admins; justAdd = r.added || v; justShown = false; drawAdmins();
@@ -3366,7 +3560,7 @@
         $("aaIn").value = "";
         var w = $("aaWho"); w.className = "aa-who ok"; w.innerHTML = '<span class="aa-st">✓ ' + esc(nm) + '님을 관리자로 추가했어요</span>';
         kmsg("admMsg", "ok", nm + "님을 관리자로 추가했어요. 처음 비밀번호를 그 사람에게 알려 주세요.");
-      }).catch(function(){ go.textContent = "관리자로 추가"; aaState(); kmsg("admMsg", "er", "추가하지 못했어요. 잠시 뒤 다시 해 주세요."); });
+      }).catch(function(){ go.textContent = "관리자로 추가"; aaState(); kmsg("admMsg", "er", "추가하지 못했어요. 잠시 후 다시 시도해 주세요."); });
     }
     $("admList").addEventListener("click", function(e){
       var b = e.target.closest("[data-rmadm]"); if (!b) return;
@@ -3420,7 +3614,7 @@
         b.disabled = false; $("bstOn").disabled = false;
         if (!r.ok) throw new Error(r.error);
         BST = r.cfg; bstPaint(); kmsg("bstMsg", "ok", msg);
-      }).catch(function(){ b.disabled = false; $("bstOn").disabled = false; bstPaint(); kmsg("bstMsg", "er", "저장하지 못했어요. 숫자를 확인하고 잠시 뒤 다시 해 주세요."); });
+      }).catch(function(){ b.disabled = false; $("bstOn").disabled = false; bstPaint(); kmsg("bstMsg", "er", "저장하지 못했어요. 숫자를 확인하고 잠시 후 다시 시도해 주세요."); });
     }
     $("bstOn").addEventListener("click", function(){ var on = this.getAttribute("aria-checked") !== "true"; this.setAttribute("aria-checked", on); bstSave({ on: on }, on ? "조회수 보정을 켰어요. 10분마다 조금씩 늘어나요." : "조회수 보정을 껐어요. 지금 숫자에서 멈춰요."); });
     $("bstSave").addEventListener("click", function(){
@@ -3434,7 +3628,7 @@
       gateFetch({ action:"adminKeep", sid: adminSes.sid, rule: v }).then(function(r){
         if (!r.ok) throw new Error(r.error);
         kmsg("admMsg", "ok", "자동 로그인 유지 기간을 바꿨어요. 다음 로그인부터 적용돼요.");
-      }).catch(function(){ kmsg("admMsg", "er", "바꾸지 못했어요. 잠시 뒤 다시 해 주세요."); });
+      }).catch(function(){ kmsg("admMsg", "er", "바꾸지 못했어요. 잠시 후 다시 시도해 주세요."); });
     });
     document.querySelectorAll("[data-keyopen]").forEach(function(b){
       b.addEventListener("click", function(){ var box = $(b.dataset.keyopen + "In"); box.hidden = !box.hidden; if (!box.hidden) box.querySelector("input").focus(); });
@@ -3480,14 +3674,15 @@
     function opTake(r){ if (r && r.acc) OP.acc = r.acc; OP.v = (r && r.v) || 0; OP.pg = (r && r.pg) || {}; OP.ceo = (r && r.ceo) || ""; OP.full = {}; ((r && r.full) || []).forEach(function(s){ OP.full[s] = 1; }); OP.master = {}; var rows = []; (r.list || []).forEach(function(x){ if (x.master){ OP.master[x.sabun] = 1; if (x.part) rows.push({ sabun: x.sabun, part: x.part, all: false, parts: [] }); } else rows.push(x); }); OP.rows = rows; OP.people = null; }
     function opShow(){
       if (!adminSes || !adminSes.master) return;
-      var p0 = OP.rows ? null : $("opList"); if (p0 && !p0.firstChild) p0.innerHTML = '<div class="k-empty"><b>' + SPIN + '불러오는 중…</b></div>';
+      /* 권한 페이지에서 이미 받아 둔 명단이 있으면 바로 그림(새 답을 기다리는 동안 빈 화면이 되지 않게) */
+      var p0 = $("opList"); if (p0 && !p0.firstChild){ if (OP.rows && window.__scMem && window.__scMem.m) opDraw(); if (!p0.firstChild) p0.innerHTML = '<div class="k-empty"><b>' + SPIN + '불러오는 중…</b></div>'; }
       var jobs = [memLoad(), gateFetch({ action:"obPermList", sid: adminSes.sid }).then(function(r){
         if (!r.ok) throw new Error(r.error || "fail");
         if (Object.keys(OP.busy).length) return;
         opTake(r);
       })];
       if (!OP.rankDone) jobs.push(gateFetch({ action:"obPeople", sid: adminSes.sid }).then(function(r){ OP.rankDone = 1; (r && r.people || []).forEach(function(z){ if (z[0] && z[1]) (OP.rank[z[0]] = OP.rank[z[0]] || []).push({ rank: z[1], org: z[3] || "" }); }); }, function(){}));
-      Promise.all(jobs).then(function(){ opDraw(); }, function(e){ if (!OP.rows) $("opList").innerHTML = '<div class="k-empty"><b>' + (String(e && e.message) === "unknown" ? "사번 목록 코드를 새 버전(v67)으로 배포해야 돼요" : "목록을 불러오지 못했어요") + '</b></div>'; });
+      Promise.all(jobs).then(function(){ opDraw(); }, function(e){ if (!$("opList").querySelector(".op-pc")) $("opList").innerHTML = '<div class="k-empty"><b>' + (String(e && e.message) === "unknown" ? "사번 목록 코드를 새 버전(v67)으로 배포해야 돼요" : "목록을 불러오지 못했어요") + '</b></div>'; });
     }
     function opRank(x){ if (x.man) return x.mrank; var c = OP.rank[x.name]; if (!c) return ""; if (c.length > 1){ var k = c.filter(function(z){ return opTeam(z.org) === x.own; }); if (k.length === 1) return k[0].rank; return ""; } return c[0].rank; }
     function opMark(t){ var q = OP.find; if (!q) return esc(t); var i = String(t).indexOf(q); if (i < 0) return esc(t); return esc(t.slice(0, i)) + '<mark class="op-hit">' + esc(q) + '</mark>' + esc(t.slice(i + q.length)); }
@@ -3550,7 +3745,7 @@
         if (OP.q[sb]) return opSave(sb);
         if (!Object.keys(OP.busy).length && r.list){ opTake(r); opDraw(true); opMenuSync(); }
         opToast("저장 완료");
-      }).catch(function(){ delete OP.busy[sb]; kmsg("opMsg", "er", "저장하지 못했어요. 잠시 뒤 다시 해 주세요."); opShow(); });
+      }).catch(function(){ delete OP.busy[sb]; kmsg("opMsg", "er", "저장하지 못했어요. 잠시 후 다시 시도해 주세요."); opShow(); });
     }
     /* 바뀐 값을 화면 자료에 먼저 넣음(행 자료 = OP.rows) */
     function opPut(sb, o){
@@ -3635,13 +3830,13 @@
       go.disabled = true; var gh = go.innerHTML; go.innerHTML = SPIN + "추가하는 중…";
       gateFetch({ action:"obPermSet", sid: adminSes.sid, sabun: sb, man: man }).then(function(r){
         go.innerHTML = gh;
-        if (!r.ok){ var st = $("opaSt"); st.className = "op-ast er"; st.textContent = ({ exists: "이미 있는 사번" + (r.name ? " · " + r.name : ""), already: "이미 있는 사번", noname: "이름을 넣어 주세요", busy: "잠시 뒤 다시 해 주세요", unknown: "사번 목록 코드를 새 버전(v67)으로 배포해야 돼요" })[r.error] || "추가하지 못했어요"; return; }
+        if (!r.ok){ var st = $("opaSt"); st.className = "op-ast er"; st.textContent = ({ exists: "이미 있는 사번" + (r.name ? " · " + r.name : ""), already: "이미 있는 사번", noname: "이름을 넣어 주세요", busy: "잠시 후 다시 시도해 주세요", unknown: "사번 목록 코드를 새 버전(v67)으로 배포해야 돼요" })[r.error] || "추가하지 못했어요"; return; }
         opTake(r); OP.flash[sb] = Date.now(); OP.open[man.part === OP_NONE ? OP_NONE : man.part] = true; opDraw();
         var el = $("opList").querySelector('[data-opr="' + sb + '"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", behavior: opRM() ? "auto" : "smooth" });
         $("opaS").value = ""; $("opaN").value = ""; opAddState(); var st2 = $("opaSt"); st2.className = "op-ast ok"; st2.innerHTML = OP_CK + esc(man.name) + " 추가 완료";
         clearTimeout(opAddT); opAddT = setTimeout(function(){ if ($("opaSt").textContent.indexOf("추가 완료") > -1) opAddState(); }, 1600);
         $("opaS").focus();
-      }).catch(function(){ go.innerHTML = gh; opAddState(); kmsg("opMsg", "er", "추가하지 못했어요. 잠시 뒤 다시 해 주세요."); });
+      }).catch(function(){ go.innerHTML = gh; opAddState(); kmsg("opMsg", "er", "추가하지 못했어요. 잠시 후 다시 시도해 주세요."); });
     }
     function opGoto(sb){
       var x = opRowOf(sb); if (!x) return; OP.find = ""; $("opFind").value = ""; OP.filt = "all"; OP.open[x.own || OP_NONE] = true; OP.flash[sb] = Date.now(); opDraw();
@@ -3699,7 +3894,7 @@
                 delete OP.busy[sb]; if (!r2.ok) throw new Error(); return r2;   /* #603 정해 둔 다른 파트 · 페이지 권한까지 한 번에 */
               }).then(function(r4){ if (r4 && r4.ok){ opTake(r4); OP.flash[sb] = Date.now(); opDraw(); opToast(keep.name + " 되돌림"); } }).catch(function(){ delete OP.busy[sb]; kmsg("opMsg", "er", "되돌리지 못했어요. 다시 추가해 주세요."); });
             });
-          }).catch(function(){ delete OP.busy[sb]; kmsg("opMsg", "er", "빼지 못했어요. 잠시 뒤 다시 해 주세요."); opShow(); });
+          }).catch(function(){ delete OP.busy[sb]; kmsg("opMsg", "er", "빼지 못했어요. 잠시 후 다시 시도해 주세요."); opShow(); });
           return;
         }
         if ((b = e.target.closest(".op-pc-h"))){
@@ -3721,16 +3916,18 @@
       }, true);
     }
     /* ================= #603 설정 › 권한(마스터만 · 창구 v76 permSet) =================
-       왼쪽 = 사원(사원 명단의 본사 직원 전부) · 오른쪽 = 고른 사람의 페이지 권한 5가지(끌거나 [넣기] / [빼기]) + 온보딩북 다른 파트마다 안 보임 / 뷰어 / 에디터. 누르면 화면이 먼저 바뀌고 차례로 저장, 못 하면 되돌림.
+       왼쪽 = 사원(사원 명단의 본사 직원 전부) · 오른쪽 = 고른 사람의 페이지 권한 6가지(끌거나 [넣기] / [빼기]) + 온보딩북 다른 파트마다 안 보임 / 뷰어 / 에디터. 누르면 화면이 먼저 바뀌고 차례로 저장, 못 하면 되돌림.
        저장되는 것은 '기본에서 다른 것'만: 기본 페이지 = 영업개발파트(와 예전부터 모든 메뉴가 보이던 사람) 앞의 4가지 · 그 밖 없음 / 기본 파트 = 본인 파트만(대표 = 다른 파트 모두 뷰어) */
-    var PM_ORD = "camtd", PM_W = { n: "안 보임", v: "뷰어", e: "에디터" }, PM_EZ = "cubic-bezier(0.23,1,0.32,1)";
-    var PM_K = { c: ["강의 관리", "강의 · 상품연구 자료 올리고 고치기", '<path d="M5 4.5h12a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 17.5a2 2 0 0 1 2-2h12"/>'], a: ["분석", "누가 보고 받았는지 보기", '<path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/>'],
-      m: ["회원 관리", "회원 명단 · 접속 기록 보기", '<circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5a6 6 0 0 1 12 0M16 5.4a3.5 3.5 0 0 1 0 6.2M18 14.6a6 6 0 0 1 3 4.9"/>'], t: ["사이트 문구", "사이트에 보이는 문구 고치기", '<path d="M5 6h14M12 6v13M9 19h6"/>'],
-      d: ["온보딩북 · 개발", "개발 요청 글 모두 쓰고 고치고 지우기", '<path d="M8.5 8L4 12l4.5 4M15.5 8l4.5 4-4.5 4"/>'] };
+    var PM_ORD = "camtdu", PM_W = { n: "안 보임", v: "Viewer", e: "Editor" }, PM_EZ = "cubic-bezier(0.23,1,0.32,1)";
+    var PM_K = { c: ["강의 관리", "강의 · 상품연구 자료 업로드 · 수정", '<path d="M5 4.5h12a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 17.5a2 2 0 0 1 2-2h12"/>'], a: ["분석", "시청 · 다운로드 기록 확인", '<path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/>'],
+      m: ["회원 관리", "회원 명단 · 접속 기록 확인", '<circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5a6 6 0 0 1 12 0M16 5.4a3.5 3.5 0 0 1 0 6.2M18 14.6a6 6 0 0 1 3 4.9"/>'], t: ["사이트 문구", "사이트 문구 수정", '<path d="M5 6h14M12 6v13M9 19h6"/>'],
+      d: ["온보딩북 · 개발", "개발 요청 글 작성 · 수정 · 삭제", '<path d="M8.5 8L4 12l4.5 4M15.5 8l4.5 4-4.5 4"/>'],
+      u: ["사이트 업데이트", "미리보기 확인 · 사이트 업데이트", '<path d="M12 16V5M7 9.5L12 4.5l5 5M5 19.5h14"/>'] };
     var PM = { sel: "", q: "", f: "", built: false, chain: null, n: 0 };
+    function pmAllPg(){ return OP.v >= 77 ? PM_ORD : "camtd"; }   /* u 사이트 업데이트 = 창구 v77부터 */
     function pmNorm(v){ return PM_ORD.split("").filter(function(c){ return v.indexOf(c) > -1; }).join(""); }
-    function pmDef(x){ return x.master ? PM_ORD : x.ceo || OP.full[x.sabun] || x.own === "영업개발파트" ? "camt" : ""; }
-    function pmPg(x){ if (x.master) return PM_ORD; var d = OP.pg[x.sabun] || {}, b = pmDef(x), a = d.a || "", r = d.r || ""; return PM_ORD.split("").filter(function(c){ return (b.indexOf(c) > -1 && r.indexOf(c) < 0) || a.indexOf(c) > -1; }).join(""); }
+    function pmDef(x){ return x.master ? pmAllPg() : x.ceo || OP.full[x.sabun] || x.own === "영업개발파트" ? "camt" : ""; }
+    function pmPg(x){ if (x.master) return pmAllPg(); var d = OP.pg[x.sabun] || {}, b = pmDef(x), a = d.a || "", r = d.r || ""; return PM_ORD.split("").filter(function(c){ return (b.indexOf(c) > -1 && r.indexOf(c) < 0) || a.indexOf(c) > -1; }).join(""); }
     function pmOthers(x){ return OP_PARTS.filter(function(p){ return p !== x.own; }); }
     function pmOne(x, p){ return x.master ? "e" : x.al || (x.lv || {})[p] || "n"; }
     function pmIsDef(x){ var w = x.ceo ? "v" : "n"; return pmPg(x) === pmDef(x) && pmOthers(x).every(function(p){ return pmOne(x, p) === w; }); }
@@ -3765,12 +3962,12 @@
       if (!first){ var sc = pmEl(".pm-ls"), y = sc.scrollTop; sc.innerHTML = pmListHtml(); sc.scrollTop = y; pmFilt(); pmPlace(); return; }
       PM.built = true;
       box.innerHTML = '<div class="pm" data-m="0"><div class="pm-box pm-l"><div class="pm-s"><label class="pm-q"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input type="search" id="pmQ" aria-label="사원 찾기" placeholder="이름 · 파트 찾기" autocomplete="off" spellcheck="false"></label>' +
-        '<div class="pm-f"><select id="pmF" aria-label="권한으로 보기"><option value="">모든 사원</option>' + PM_ORD.split("").map(function(c){ return '<option value="' + c + '">' + PM_K[c][0] + ' 권한이 있는 사원</option>'; }).join("") + '<option value="o">다른 파트를 보는 사원</option><option value="0">볼 수 있는 파트가 없는 사원</option></select>' + OP_DN + '</div></div><div class="pm-ls">' + pmListHtml() + '</div></div>' +
+        '<div class="pm-f"><select id="pmF" aria-label="권한으로 보기"><option value="">모든 사원</option>' + pmAllPg().split("").map(function(c){ return '<option value="' + c + '">' + PM_K[c][0] + ' 권한이 있는 사원</option>'; }).join("") + '<option value="o">다른 파트를 보는 사원</option><option value="0">볼 수 있는 파트가 없는 사원</option></select>' + OP_DN + '</div></div><div class="pm-ls">' + pmListHtml() + '</div></div>' +
         '<div class="pm-box pm-r"><div class="pm-h"><span class="nm"></span><span class="rk"></span><button type="button" class="k-btn k-btn3 rp pm-rs">기본 권한으로</button></div><h2 class="pm-t">페이지 권한</h2><div class="pm-c">' +
         [["1", "관리할 수 있는 페이지", "관리할 수 있는 페이지가 없어요."], ["0", "넣을 수 있는 페이지", "모두 넣었어요."]].map(function(z){ return '<section class="pm-z" data-z="' + z[0] + '" data-n="" aria-label="' + z[1] + '"><div class="pm-zh">' + z[1] + '<span class="n"></span></div><div class="pm-e">' + z[2] + '</div></section>'; }).join("") +
-        '</div><h2 class="pm-t">온보딩북 권한<span>뷰어는 보기만, 에디터는 고치고 업로드까지 할 수 있어요.</span></h2><div class="pmo-g"><div class="pmo-r hd own1"><span></span><span class="own"></span></div><div class="pmo-r hd all"><span>다른 파트 모두</span>' + pmSeg("다른 파트 모두") + '</div>' +
-        OP_PARTS.map(function(p){ return '<div class="pmo-r" data-p="' + esc(p) + '"><span>' + esc(p) + '</span>' + pmSeg(p) + '<span class="mst">에디터</span></div>'; }).join("") + '</div></div></div>';
-      PM_ORD.split("").forEach(function(c){ var k = document.createElement("div"); k.className = "pm-k"; k.setAttribute("data-k", c); k.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + PM_K[c][2] + '</svg><div class="tx"><b>' + PM_K[c][0] + '</b><span class="d">' + PM_K[c][1] + '</span></div><button type="button" class="pm-b"></button>'; var z = pmEl('.pm-z[data-z="0"]'); z.insertBefore(k, z.querySelector(".pm-e")); });
+        '</div><h2 class="pm-t">온보딩북 권한<span>Viewer는 보기만, Editor는 수정 · 업로드까지 할 수 있어요.</span></h2><div class="pmo-g"><div class="pmo-r hd own1"><span></span><span class="own"></span></div><div class="pmo-r hd all"><span>모든 파트</span>' + pmSeg("모든 파트") + '</div>' +
+        OP_PARTS.map(function(p){ return '<div class="pmo-r" data-p="' + esc(p) + '"><span>' + esc(p) + '</span>' + pmSeg(p) + '<span class="mst">Editor</span></div>'; }).join("") + '</div></div></div>';
+      pmAllPg().split("").forEach(function(c){ var k = document.createElement("div"); k.className = "pm-k"; k.setAttribute("data-k", c); k.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + PM_K[c][2] + '</svg><div class="tx"><b>' + PM_K[c][0] + '</b><span class="d">' + PM_K[c][1] + '</span></div><button type="button" class="pm-b"></button>'; var z = pmEl('.pm-z[data-z="0"]'); z.insertBefore(k, z.querySelector(".pm-e")); });
       pmWire(); pmPlace(true); pmFilt();
       [pmEl(".pm-l"), pmEl(".pm-r")].forEach(function(e, i){ pmAn(e, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], 360, i * 60); });
       var on = pmEl('.pm-p[aria-pressed="true"]'); if (on && on.offsetTop > pmEl(".pm-ls").clientHeight - 60) pmEl(".pm-ls").scrollTop = on.offsetTop - 80;
@@ -3779,9 +3976,9 @@
     function pmPlace(quiet){
       var x = opRowOf(PM.sel); if (!x || !PM.built) return; var pg = pmPg(x), rk = opRank(x), zs = [pmEl('.pm-z[data-z="0"]'), pmEl('.pm-z[data-z="1"]')];
       pmEl(".pm").setAttribute("data-m", x.master ? "1" : "0"); pmEl(".pm-h .nm").textContent = x.name; pmEl(".pm-h .rk").textContent = [x.master ? "마스터" : rk, x.own || OP_NONE].filter(Boolean).join(" · ");
-      PM_ORD.split("").forEach(function(c){ var k = pmEl('.pm-k[data-k="' + c + '"]'), on = pg.indexOf(c) > -1, z = zs[on ? 1 : 0], b = k.querySelector(".pm-b"), e = z.querySelector(".pm-e"); if (k.parentNode !== z || k.nextSibling !== e) z.insertBefore(k, e); b.textContent = on ? "빼기" : "넣기"; b.setAttribute("aria-label", PM_K[c][0] + (on ? " 빼기" : " 넣기")); });
+      pmAllPg().split("").forEach(function(c){ var k = pmEl('.pm-k[data-k="' + c + '"]'), on = pg.indexOf(c) > -1, z = zs[on ? 1 : 0], b = k.querySelector(".pm-b"), e = z.querySelector(".pm-e"); if (k.parentNode !== z || k.nextSibling !== e) z.insertBefore(k, e); b.textContent = on ? "빼기" : "넣기"; b.setAttribute("aria-label", PM_K[c][0] + (on ? " 빼기" : " 넣기")); });
       zs.forEach(function(z){ var n = z.querySelectorAll(".pm-k").length, e = z.querySelector(".n"); z.setAttribute("data-n", n); if (e.textContent !== String(n)){ e.textContent = n; if (!quiet) pmPop(e); } });
-      pmEl(".pmo-r.own1 span").textContent = x.own || OP_NONE; pmEl(".pmo-r.own1 .own").textContent = x.own ? "본인 파트 · 에디터" : "";
+      pmEl(".pmo-r.own1 span").textContent = x.own || OP_NONE; pmEl(".pmo-r.own1 .own").textContent = x.own ? "본인 파트 · Editor" : "";
       var vs = {}; pmAll(".pmo-r[data-p]").forEach(function(r){ var p = r.getAttribute("data-p"), mine = p === x.own; r.hidden = mine; if (mine) return; var v = pmOne(x, p); vs[v] = 1; pmSegPut(r.querySelector(".pmo-s"), v); });
       var ks = Object.keys(vs); pmSegPut(pmEl(".pmo-r.all .pmo-s"), ks.length === 1 ? ks[0] : "x");
       pmEl(".pm-rs").classList.toggle("off", x.master || pmIsDef(x));
@@ -3803,7 +4000,7 @@
     function pmSnap(x){ var d = OP.pg[x.sabun]; return { pg: d ? { a: d.a || "", r: d.r || "" } : null, al: x.al, lv: JSON.parse(JSON.stringify(x.lv || {})) }; }
     /* o = { pg: 있는 페이지 글자, al, lv } 가운데 바꿀 것만. 화면 먼저 → 차례로 저장(앞의 저장이 끝난 뒤) · 못 하면 되돌리고 명단을 다시 받음 */
     function pmSet(sb, o, msg, hero, isUndo){
-      var x = opRowOf(sb); if (!x || x.master) return; var was = pmSnap(x), was2 = { pg: pmPg(x), al: x.al, lv: was.lv }, body = { action:"permSet", sid: adminSes.sid, sabun: sb };
+      var x = opRowOf(sb); if (!x || x.master) return; var was = pmSnap(x), was2 = { pg: pmPg(x), al: x.al, lv: was.lv }, body = { action:"permSet", kn: "u", sid: adminSes.sid, sabun: sb };
       var put = function(){
         if (o.pg !== undefined){ var v = pmNorm(o.pg), b = pmDef(x), a = pmNorm(v.split("").filter(function(c){ return b.indexOf(c) < 0; }).join("")), r = pmNorm(b.split("").filter(function(c){ return v.indexOf(c) < 0; }).join("")); if (a || r) OP.pg[sb] = { a: a, r: r }; else delete OP.pg[sb]; }
         if (o.al !== undefined) opPut(sb, { al: o.al, lv: o.lv });
@@ -3821,11 +4018,11 @@
       });
     }
     function pmRow(sb){ var x = opRowOf(sb), b = x && pmEl('.pm-p[data-s="' + sb + '"] .c'); if (b && b.textContent !== pmCnt(x)){ b.textContent = pmCnt(x); pmPop(b); } }
-    function pmToggle(c, hero){ var x = opRowOf(PM.sel); if (!x || x.master) return; var v = pmPg(x), on = v.indexOf(c) > -1, nm = PM_K[c][0].replace("온보딩북 · ", ""); pmSet(x.sabun, { pg: on ? v.replace(c, "") : v + c }, nm + (on ? " 권한을 뺐어요" : " 권한을 넣었어요"), hero); }
+    function pmToggle(c, hero){ var x = opRowOf(PM.sel); if (!x || x.master) return; var v = pmPg(x), on = v.indexOf(c) > -1, nm = PM_K[c][0].replace("온보딩북 · ", ""); pmSet(x.sabun, { pg: on ? v.replace(c, "") : v + c }, nm + (on ? " 권한을 해제했어요" : " 권한을 부여했어요"), hero); }
     function pmPart(p, s){   /* p = "" 다른 파트 모두 */
       var x = opRowOf(PM.sel); if (!x || x.master) return; var ot = pmOthers(x); if (p ? pmOne(x, p) === s : ot.every(function(q){ return pmOne(x, q) === s; }) && (x.al || "n") === s) return;
       var lv = {}; if (p) ot.forEach(function(q){ var v = q === p ? s : pmOne(x, q); if (v !== "n") lv[q] = v; });   /* '모두'로 정한 뒤 한 파트만 바꾸면 파트마다로 풀림 */
-      pmSet(x.sabun, { al: p ? "" : s === "n" ? "" : s, lv: lv }, (p || "다른 파트 모두") + (s === "n" ? " 안 보임으로 바꿨어요" : " " + PM_W[s] + "로 바꿨어요"));
+      pmSet(x.sabun, { al: p ? "" : s === "n" ? "" : s, lv: lv }, (p || "모든 파트") + (s === "n" ? " 안 보임으로 바꿨어요" : " " + PM_W[s] + "로 바꿨어요"));
     }
     function pmFilt(){
       if (!PM.built) return; var q = PM.q.trim().toLowerCase(), f = PM.f, any = 0, M9 = {}; (opPeople() || []).forEach(function(x){ M9[x.sabun] = x; });
@@ -4031,7 +4228,7 @@
       if (!o || !on()) return;
       gateFetch({ action:"auditList", sid: adminSes.sid, target: t }).then(function(r){
         var box = $("logBody"); if (!box) return;
-        if (!r.ok){ box.innerHTML = '<p class="lge">기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>'; return; }
+        if (!r.ok){ box.innerHTML = '<p class="lge">기록을 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>'; return; }
         var list = (r.list || []).filter(function(e){ return e.x && e.x !== "업로드"; }), groups = [], gk = {};
         /* #216 같은 저장에 '연령을 추가했어요'가 있으면 연령 쪽 '연령을 만들었어요'는 겹쳐 쓰지 않음 */
         var addAt = {}; list.forEach(function(e){ if (/^연령을 추가했어요/.test(e.x)) addAt[e.n + "|" + e.at] = 1; });
@@ -4044,7 +4241,7 @@
             g.rows.map(function(r){ return '<div class="lgr">' + r[0] + '<span class="lgx">' + r[1] + '</span></div>'; }).join("") + '</li>';
         }).join("") + '</ol>';
         LRX(box);   /* #105 수정 기록 창 */
-      }).catch(function(){ var box = $("logBody"); if (box) box.innerHTML = '<p class="lge">기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>'; });
+      }).catch(function(){ var box = $("logBody"); if (box) box.innerHTML = '<p class="lge">기록을 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>'; });
     }
     /* #89 카드 누름 효과(0.12초) — 안의 스위치 · 버튼을 누를 때는 카드가 눌리지 않음 */
     (function(){
@@ -4214,7 +4411,7 @@
       $("gateScript").href = sUrl; $("gateScript").hidden = !!old;
       $("gateHint").hidden = !!on;
       $("gateDot").className = "k-dot " + (on ? (old ? "wa" : "ok") : url ? "wa" : "er");
-      kmsg("gateOld", "wa", old ? K.warn + "<span><b>사번 목록 코드가 예전 버전(v" + (st.v || 1) + ")이에요.</b><br>Apps Script에서 '회원 명단' 프로젝트를 열고 개발팀 폴더의 새 Code.gs로 바꾼 뒤 '배포 관리 → 편집 → 새 버전'을 눌러 주세요." +
+      kmsg("gateOld", "wa", old ? K.warn + "<span><b>사번 목록 코드가 이전 버전(v" + (st.v || 1) + ")이에요.</b><br>Apps Script에서 '회원 명단' 프로젝트를 열고 개발팀 폴더의 새 Code.gs로 바꾼 뒤 '배포 관리 → 편집 → 새 버전'을 눌러 주세요." +
         '<a class="k-btn k-btn3 sm rp gate-old-btn" href="' + esc(sUrl) + '" target="_blank" rel="noopener">' + $("gateScript").querySelector("svg").outerHTML + 'Apps Script 열기<span class="ext" aria-hidden="true">↗</span></a></span>' : "");
       /* 세일즈온 어드민 계정 */
       var a = on && st.account || {}, t = on && st.lastTest, tt = t && (TEST[t.result] || TEST.unknown);
@@ -4264,13 +4461,13 @@
     function refresh(){
       sum("gateSum", "", "확인 중");
       return call("status").then(function(j){
-        if (!j.ok){ st = null; paint(); kmsg("gateMsg", "er", j.error === "notadmin" ? "이 토큰으로는 사번 목록을 쓸 수 없어요. 저장소 쓰기 권한이 있는 토큰인지 확인해 주세요." : "사번 목록이 대답하지 못했어요. 잠시 뒤 다시 해 주세요."); return; }
+        if (!j.ok){ st = null; paint(); kmsg("gateMsg", "er", j.error === "notadmin" ? "이 토큰으로는 사번 목록을 쓸 수 없어요. 저장소 쓰기 권한이 있는 토큰인지 확인해 주세요." : "사번 목록이 대답하지 못했어요. 잠시 후 다시 시도해 주세요."); return; }
         st = j; kmsg("gateMsg"); paint(); SS.set("sc-gate-st", JSON.stringify({ url: url, st: j }));
       }).catch(function(){ st = null; paint(); kmsg("gateMsg", "er", "사번 목록에 연결하지 못했어요. 주소와 배포 설정(액세스: 모든 사용자)을 확인해 주세요."); });
     }
     function connect(){
       var u = $("gateUrl").value.trim(), btn = $("gateConnect");
-      if (!canSave){ kmsg("gateMsg", "er", "저장소에 연결된 뒤에 할 수 있어요."); return; }
+      if (!canSave){ kmsg("gateMsg", "er", "사이트에 연결된 후에 할 수 있어요."); return; }
       if (!RE.test(u)){ kmsg("gateMsg", "er", "주소를 확인해 주세요. https://script.google.com/macros/s/로 시작하고 /exec로 끝나요."); return; }
       var prev = url; url = u; btn.disabled = true; btn.innerHTML = SPIN + "구글 시트와 손잡는 중…"; kmsg("gateMsg");
       call("status").then(function(j){
@@ -4290,7 +4487,7 @@
         url = prev; st = prev ? st : null; paint();
         kmsg("gateMsg", "er", er.gate === "notadmin" ? "이 토큰으로는 사번 목록을 쓸 수 없어요. 저장소 쓰기 권한이 있는 토큰인지 확인해 주세요."
           : er.gate ? "사번 목록이 대답하지 못했어요(" + esc(er.gate) + "). 코드를 다시 붙여 넣었는지 확인해 주세요."
-          : er.status ? "주소를 저장하지 못했어요. 잠시 뒤 다시 해 주세요."
+          : er.status ? "주소를 저장하지 못했어요. 잠시 후 다시 시도해 주세요."
           : "사번 목록에 연결하지 못했어요. 주소와 배포 설정(실행: 나 · 액세스: 모든 사용자)을 확인해 주세요.");
       }).then(function(){ btn.disabled = false; btn.textContent = st ? "다시 연결" : "연결"; });
     }
@@ -4304,7 +4501,7 @@
         st = j; $("acctId").value = ""; $("acctPw").value = ""; paint();
         kmsg("acctMsg", "ok", "저장했어요. [다시 확인]으로 세일즈온 어드민에 들어가지는지 확인해 보세요.");
         Audit.load();
-      }).catch(function(){ kmsg("acctMsg", "er", "저장하지 못했어요. 잠시 뒤 다시 해 주세요."); })
+      }).catch(function(){ kmsg("acctMsg", "er", "저장하지 못했어요. 잠시 후 다시 시도해 주세요."); })
         .then(function(){ btn.disabled = false; btn.textContent = "저장"; });
     }
     /* ---------- 사번 명단 (P3 2단계) ---------- */
@@ -4343,10 +4540,10 @@
           if (j.noSabun) parts.push(noSabunLine(j.noSabun));
           if (A && A.missed && A.missed.length) parts.push("영업개발파트인데 못 넣은 사람: " + A.missed.join(", "));
           kmsg("syncMsg", "ok", K.ok + "<span><b>" + (dry ? "미리 확인" : "갱신했어요") + "</b><br>" + parts.map(esc).join("<br>") + (dry ? "<br>미리 확인이라 실제 명단은 바꾸지 않았어요." : "") + "</span>");
-        } else kmsg("syncMsg", "er", K.alert + "<span>" + esc(j.msg || "명단을 받지 못했어요.") + (dry ? "" : " 시트는 바로 전 명단 그대로예요.") + " — '자세히 보기'를 복사해 개발팀에 알려 주세요.</span>");
+        } else kmsg("syncMsg", "er", K.alert + "<span>" + esc(j.msg || "명단을 받지 못했어요.") + (dry ? "" : " 시트에는 이전 명단이 유지돼요.") + " — '자세히 보기'를 복사해 개발팀에 알려 주세요.</span>");
         showSyncDiag(info, !j.ok || dry);
         if (!dry) Audit.load();
-      }).catch(function(){ kmsg("syncMsg", "er", K.alert + "<span>사번 목록 응답을 받지 못했어요. 잠시 뒤 [명단 갱신]을 다시 열어 결과를 확인해 주세요.</span>"); })
+      }).catch(function(){ kmsg("syncMsg", "er", K.alert + "<span>사번 목록 응답을 받지 못했어요. 잠시 후 [명단 갱신]을 다시 열어 결과를 확인해 주세요.</span>"); })
         .then(function(){ syncBusy = false; btn.innerHTML = label; paint(); });
     }
     function syncAutoToggle(){
@@ -4375,9 +4572,9 @@
     function test(){
       var btn = $("acctTest"); testBusy = true; btn.disabled = true; btn.innerHTML = SPIN + "세일즈온 어드민 문 두드리는 중…"; kmsg("acctRes");
       call("testLogin").then(function(j){
-        if (!j.ok){ kmsg("acctRes", "er", K.alert + "<span>" + (j.error === "noaccount" ? "먼저 아이디와 비밀번호를 저장해 주세요." : "확인하지 못했어요. 잠시 뒤 다시 해 주세요.") + "</span>"); return; }
+        if (!j.ok){ kmsg("acctRes", "er", K.alert + "<span>" + (j.error === "noaccount" ? "먼저 아이디와 비밀번호를 저장해 주세요." : "확인하지 못했어요. 잠시 후 다시 시도해 주세요.") + "</span>"); return; }
         st = j.status; Audit.load();
-      }).catch(function(){ kmsg("acctRes", "er", K.alert + "<span>사번 목록에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.</span>"); })
+      }).catch(function(){ kmsg("acctRes", "er", K.alert + "<span>사번 목록에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.</span>"); })
         .then(function(){ testBusy = false; btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>다시 확인'; paint(); });
     }
     function tog(btnId, boxId){ $(btnId).addEventListener("click", function(){ var box = $(boxId), open = box.hidden; box.hidden = !open; this.setAttribute("aria-expanded", open); }); }
@@ -4416,7 +4613,7 @@
   function noGate(){ return !(GATE_URL && adminSes && adminSes.sid); }
   function emptyHtml(ic, title, text, extra){ return '<div class="k-empty"><span class="ei">' + (PI[ic] || ic || "") + '</span><b>' + title + '</b>' + (text ? '<p>' + text + '</p>' : '') + (extra || '') + '</div>'; }
   var NOLOGIN = emptyHtml("log", "사번으로 로그인하면 볼 수 있어요.", "세일즈온 사번 목록이 연결되고 사번으로 로그인한 관리자에게만 보여요.");
-  var LOADERR = emptyHtml("log", "불러오지 못했어요.", "잠시 뒤 다시 열어 주세요.");
+  var LOADERR = emptyHtml("log", "불러오지 못했어요.", "잠시 후 다시 열어 주세요.");
   /* #52 불러오는 중 문구: 0.8초 넘으면 보이고, 5초 넘으면 둘째 줄이 '거의 다 왔어요!' (CSS 시간차) */
   /* #93 불러오는 중이 첫 화면에서 보이게: ① 맨 위 바 바로 밑 3px 진행 막대(.ld가 화면에 있는 동안 + 뒤에서 다시 받을 때)
      ② 휴대폰 · 태블릿(980px 이하)은 표 가운데 큰 로딩 대신 페이지 제목 바로 밑 한 줄 상자 ⑤ 다 받으면 목록이 차례로 등장 */
@@ -4582,11 +4779,11 @@
 
   /* ---------- #303 온보딩북: 화면 코드(onboard.js · ob-admin.js)는 [온보딩북]을 처음 열 때만 받음 ---------- */
   var OBAdm = (function(){
-    var P = null, V = "20261230d";
+    var P = null, V = "20261231c";
     function js(src){ return new Promise(function(ok, no){ var e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = function(){ no(new Error("load")); }; document.head.appendChild(e); }); }
     function css(href){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); return new Promise(function(ok){ l.onload = ok; l.onerror = ok; }); }
     function load(){
-      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261230d")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
+      return P || (P = Promise.all([css("assets/ob-admin.css?v=" + V), window.OBP ? 0 : js("assets/onboard.js?v=20261231c")]).then(function(){ return window.OBAdmin ? 0 : js("assets/ob-admin.js?v=" + V); }).catch(function(e){ P = null; throw e; }));
     }
     var hooks = {
       esc: esc, toast: toast, toastAct: toastAct, modal: Modal, reduce: REDUCE,
@@ -4746,7 +4943,7 @@
       if (!first) window.scrollTo(0, 0);
     }
     var lastM = null;
-    function master(){ var m = isMaster(), ob = onlyOb(); $("navMaster").hidden = !m; $("barUpd").hidden = !m || ob; document.body.classList.toggle("ob-only", ob);
+    function master(){ var m = isMaster(), ob = onlyOb(); $("navMaster").hidden = !m; if (nextLoad) nextLoad(true); $("barUpd").hidden = !m; document.body.classList.toggle("ob-only", ob);
       var no = ["c", "a", "m", "t"].filter(function(c){ return !pgCan(c); }), nb = 5 - ["c", "a", "m"].filter(function(c){ return no.indexOf(c) > -1; }).length;   /* #603 없는 페이지의 메뉴를 가림(admin.css body[data-nopg]) · 휴대폰 아래 바는 남은 칸 수로 */
       if (no.length) document.body.setAttribute("data-nopg", no.join(" ")); else document.body.removeAttribute("data-nopg"); $("bnav").style.gridTemplateColumns = no.length && !ob ? "repeat(" + nb + ",minmax(0,1fr))" : "";
       if (curView && ((lastM !== null && m !== lastM) || (ob && curView !== "onboarding") || pgMiss(parse(location.hash)))){ lastM = m; apply(); } lastM = m; }
@@ -5067,7 +5264,7 @@
           card("views", "회원별 본 강의", "회원마다 어떤 강의를 봤는지 — 강의 제목 · 시청 수 · 첫 시청 · 마지막 시청") +
           card("downs", "회원별 받은 자료", "회원마다 어떤 자료를 받았는지 — 자료 이름 · 강의 · 다운로드 수 · 첫 다운로드") + '</div></div>' +
           '<p class="xnote">관리자의 조회 · 다운로드 수는 제외예요</p>') +
-        '<p class="k-ferr xerr" hidden>파일을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요</p>' +
+        '<p class="k-ferr xerr" hidden>파일을 만들지 못했어요. 잠시 후 다시 시도해 주세요</p>' +
         '<div class="bt"><button type="button" class="bb g rp" data-close>취소</button><button type="button" class="bb p rp" data-xgo>' + PI.dl + '엑셀로 받기</button></div>', "xlsm");
       var box = $("modalBox");
       box.querySelectorAll("[data-xk]").forEach(function(c){ c.addEventListener("click", function(){ c.setAttribute("aria-checked", c.getAttribute("aria-checked") === "true" ? "false" : "true"); }); });
@@ -5163,7 +5360,7 @@
     function n(v, t2){ return '<span class="r' + (t2 ? " t2" : "") + '">' + (v == null ? "—" : nf(v)) + '</span>'; }
     var HEAD = '<div class="tr th g-log" role="row"><span>날짜시각</span><span>방식</span><span>결과</span><span class="r">정상 회원</span><span class="r">비정상 회원</span><span class="r">사번 없음</span><span class="r">새 사번</span><span class="r">실패 사번</span><span>실패 이유 · 변동</span></div>';
     function open(){
-      Modal.show('<div class="lgh"><span class="slg-ic">' + PI.refresh + '</span><div class="k-col slg-t"><h3 id="modalT">사번 갱신 기록</h3><p class="lgs">세일즈온 사번 목록을 1시간마다 가져온 기록이에요 · 최근 것이 위 · 바뀐 것 없는 자동 갱신은 한 줄로 묶어요</p></div>' +
+      Modal.show('<div class="lgh"><span class="slg-ic">' + PI.refresh + '</span><div class="k-col slg-t"><h3 id="modalT">사번 갱신 기록</h3><p class="lgs">세일즈온 사번 목록을 1시간마다 가져온 기록이에요 · 최근 것이 위 · 변경 없는 자동 갱신은 한 줄로 묶어요</p></div>' +
         '<button type="button" class="xx rp" data-close aria-label="닫기">' + IC_X + '</button></div><div class="slg-b"><div class="tbl cards scrollx" id="logTbl" style="--mw:1060px"></div></div>', "logm syncm pv2");
       page = 1; show();
     }
@@ -5182,10 +5379,10 @@
         if (!r.rows.length){ t.innerHTML = emptyHtml("log", "아직 사번 갱신 기록이 없어요.", "명단 갱신에서 [지금 갱신]을 누르거나 자동 갱신을 켜면 여기에 쌓여요."); return; }
         rows = r.rows;
         t.innerHTML = HEAD + r.rows.map(function(x, i){
-          /* #273 바뀐 것 없는 자동 갱신 묶음 한 줄: '11.28 06:02 ~ 13:02' · 숫자 · 글자 흐리게 · '8번 · 바뀐 것 없음 (한 줄로 묶음)' */
+          /* #273 바뀐 것 없는 자동 갱신 묶음 한 줄: '11.28 06:02 ~ 13:02' · 숫자 · 글자 흐리게 · '8번 · 변경 없음 (한 줄로 묶음)' */
           if (x.q) return '<div class="tr g-log grp" role="row"><span class="t3">' + rangeAt(x.at0, x.at) + '</span><span class="t3" data-k="방식">' + esc(x.how) + '</span>' +
             '<span><span class="k-pill ok s">성공</span></span>' + n(x.normal, 1) + n(x.abnormal, 1) + n(x.nosabun, 1) + '<span class="r t3">0</span><span class="r t3">0</span>' +
-            '<span class="el t3">' + nf(x.n) + '번 · 바뀐 것 없음 (한 줄로 묶음)</span></div>';
+            '<span class="el t3">' + nf(x.n) + '번 · 변경 없음 (한 줄로 묶음)</span></div>';
           return '<div class="tr g-log' + (x.ok ? '' : ' bad') + '" role="row"><span class="t2">' + esc(fmtAt(x.at, "dot")) + '</span><span class="t2" data-k="방식">' + esc(x.how) + '</span>' +
             '<span>' + (x.ok ? '<span class="k-pill ok s">성공</span>' : '<span class="k-pill er s">실패</span>') + '</span>' +
             (x.ok ? n(x.normal) + n(x.abnormal, 1) + n(x.nosabun, 1) + '<span class="r">' + (x.added == null ? "—" : x.added ? "+" + nf(x.added) : "0") + '</span>' : n(null) + n(null, 1) + n(null, 1) + n(null)) +

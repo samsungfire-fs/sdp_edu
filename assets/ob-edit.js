@@ -233,7 +233,7 @@
     A.publishDocs([x], { force: true, revert: r.n }).then(function () {
       if (!E) return; E.fresh = null; mount(x, "swap"); saveBtn("saved"); dotsSync(); A.H.toast(r.lb + " 내용으로 v" + (x.ver || "") + josa("v" + (x.ver || "")) + " 업로드했어요");
     }, function (er) {
-      try { console.error("되돌리기 실패", er); } catch (e) {} if (E) { mount(x, "swap"); saveBtn("fail"); } A.H.toast(er && er.busy ? "다른 업로드와 겹침 · 잠시 뒤 다시 시도" : "되돌리지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요");
+      try { console.error("되돌리기 실패", er); } catch (e) {} if (E) { mount(x, "swap"); saveBtn("fail"); } A.H.toast(er && er.busy ? "다른 업로드와 겹침 · 잠시 후 다시 시도" : "되돌리지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요");
     });
   }
   function sb(cmd, label, ic, extra) { return '<button type="button" class="oe-sb" data-cmd="' + cmd + '" aria-pressed="false"' + (extra || "") + '>' + (ic ? svg(ic, 16, 2.2) : '') + '<span>' + label + '</span></button>'; }
@@ -997,7 +997,7 @@
       if (er && er.conflict && E) { saveBtn("dirty"); return conflictDlg(er.conflict[0]); }
       try { console.error("온보딩북 저장 실패", er && (er.stack || er.message || er)); } catch (e) {}
       if (E) saveBtn("fail");
-      A.H.toast(er && er.message === "notoken" ? "저장소에 연결되지 않아 업로드하지 못했어요. 설정에서 연결을 확인해 주세요" : er && er.busy ? "다른 업로드와 겹침 · 잠시 뒤 [다시 업로드]" : "업로드하지 못했어요. 인터넷 연결을 확인하고 [다시 업로드]를 눌러 주세요");
+      A.H.toast(er && er.message === "notoken" ? "사이트 연결이 끊겨서 업로드하지 못했어요. 설정에서 연결을 확인해 주세요" : er && er.busy ? "다른 업로드와 겹침 · 잠시 후 [다시 업로드]" : "업로드하지 못했어요. 인터넷 연결을 확인하고 [다시 업로드]를 눌러 주세요");
       return false;
     });
   }
@@ -1446,7 +1446,7 @@
       c0.addEventListener("click", function (e) { var b = e.target.closest("[data-lc]"); if (!b || !E || !E.lcA) return; var a = E.lcA, k = b.dataset.lc;
         if (k === "open") lkOpen(a);
         else if (k === "edit") { var r = d.createRange(); r.selectNodeContents(a); r.collapse(false); var s = w.getSelection(); s.removeAllRanges(); s.addRange(r); linkPop(a, a); }
-        else if (k === "x") { var pr = a.parentNode, last = a.lastChild; while (a.firstChild) pr.insertBefore(a.firstChild, a); a.remove(); lcHide(); if (last) { var r2 = d.createRange(); r2.setStartAfter(last); r2.collapse(true); var s2 = w.getSelection(); s2.removeAllRanges(); s2.addRange(r2); } changed(true); A.H.toast("링크를 뺐어요 · 글은 그대로예요"); }
+        else if (k === "x") { var pr = a.parentNode, last = a.lastChild; while (a.firstChild) pr.insertBefore(a.firstChild, a); a.remove(); lcHide(); if (last) { var r2 = d.createRange(); r2.setStartAfter(last); r2.collapse(true); var s2 = w.getSelection(); s2.removeAllRanges(); s2.addRange(r2); } changed(true); A.H.toast("링크만 삭제했어요"); }
       }); }
     var h = lkHrefOf(a), m = /^#ob:(.+)$/.exec(h), x = m ? docById(m[1]) : null;
     c0.innerHTML = '<span class="lu" title="' + esc(m ? "세부 업무: " + (x ? x.title : "없어진 업무") : h) + '">' + (m ? svg('<path d="M4 6.5h16M4 12h16M4 17.5h10"/>', 13, 2.4) + esc(x ? x.title : "없어진 업무") : esc(lkShort(h, 34))) + '</span>' +
@@ -2487,7 +2487,7 @@
   function cropStart(pi, id) {
     if (!E || (E.ro && !E.ro.free)) return; imClose(); if (CR) cropEnd(false);
     var m = imgOf(pi, id), pg = pageOf(pi), box = pg && pg.querySelector('.ob-img[data-img="' + id + '"]'), im = box && box.querySelector("img");
-    if (!m || !im || !im.naturalWidth) { A.H.toast("사진을 아직 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요"); return; }
+    if (!m || !im || !im.naturalWidth) { A.H.toast("사진을 아직 불러오는 중이에요. 잠시 후 다시 시도해 주세요"); return; }
     imgSel(pi, id); mtHide();
     var R = im.naturalWidth / im.naturalHeight, c = w.OBP.cropOf(m), sel, B = m.w / m.h;
     if (c) sel = { x: c.x, y: c.y, w: c.w, h: c.h };
@@ -4628,7 +4628,7 @@
         onNo: function () { me.hold = false; var x = d.getElementById("oeTelIn"); if (x) { x.focus(); x.select(); } },
         onOk: function () {
           A.setMyTel(t.p, nv).then(function () { me.hold = false; refreshHeads(); if (OW !== me) return; telBack(true); },
-            function (e) { me.hold = false; A.H.toast(e && e.message === "notoken" ? "저장소에 연결되지 않아 바꾸지 못했어요" : e && e.busy ? "다른 업로드와 겹침 · 잠시 뒤 다시 시도" : "전화번호를 바꾸지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요"); var x = d.getElementById("oeTelIn"); if (x) x.focus(); });
+            function (e) { me.hold = false; A.H.toast(e && e.message === "notoken" ? "사이트 연결이 끊겨서 바꾸지 못했어요" : e && e.busy ? "다른 업로드와 겹침 · 잠시 후 다시 시도" : "전화번호를 바꾸지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요"); var x = d.getElementById("oeTelIn"); if (x) x.focus(); });
         } });
     }
     function add(o) { var os = ownersOf(E.doc).slice(); if (os.length >= OMAX || has(o)) return; os.push(o); setOwners(os); redraw(); }

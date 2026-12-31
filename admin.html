@@ -14,8 +14,8 @@
 <!-- #126 모든 글자 = 삼성금융서체(SFN) -->
 <link rel="preload" href="assets/sfn400.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/sfn700.woff2?v=2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=20261230d">
-<link rel="stylesheet" href="assets/admin.css?v=20261230d">
+<link rel="stylesheet" href="assets/site.css?v=20261231c">
+<link rel="stylesheet" href="assets/admin.css?v=20261231c">
 </head>
 <body>
 <script>/* 11-12: 저장된 관리자 로그인이 있으면 처음부터 관리자 화면으로 그림('확인 중' 화면 없이). 확인은 admin.js가 뒤에서 */(function(){try{var k="sdp-admin-sid",o=JSON.parse(localStorage.getItem(k)||sessionStorage.getItem(k)||"null"),n=new Date(Date.now()+324e5).toISOString().slice(0,19);if(o&&o.sid&&o.p&&localStorage.getItem("sdp-gate-url")&&!(o.exp&&String(o.exp).slice(0,19)<=n))document.body.classList.add("authed")}catch(e){}})();</script>
@@ -27,7 +27,7 @@
     <div class="abar-right">
       <button type="button" class="bar-gd rp" id="barGd" title="이 화면 가이드를 처음부터 다시 봐요" aria-label="이 화면 가이드를 처음부터 다시 봐요"><span class="q" aria-hidden="true">?</span><span class="bar-gd-t">가이드 다시 보기</span></button>
       <a class="svs" id="svs" href="#" target="_blank" rel="noopener" data-st="none" role="status" aria-live="polite" aria-describedby="svsTip"><span class="d" aria-hidden="true"></span><span class="svs-t" id="svsT"></span></a><span class="svs-tip" id="svsTip" role="tooltip" hidden><b id="svsTip1"></b><span id="svsTip2" class="tl"></span></span>
-      <button type="button" class="upd rp" id="barUpd" title="바뀐 파일을 사이트에 올려요 (마스터만 보여요)" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5M7 9.5 12 4.5l5 5M5 19.5h14"/></svg><span id="barUpdT">업데이트</span></button>
+      <button type="button" id="barPv" class="upd pv rp" aria-label="미리보기" title="업데이트하기 전에 먼저 볼 수 있어요." hidden><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span>미리보기</span></button><button type="button" class="upd rp" id="barUpd" title="사이트를 업데이트할 수 있어요." hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5M7 9.5 12 4.5l5 5M5 19.5h14"/></svg><span id="barUpdT">업데이트</span></button>
       <span class="bar-sep sep-svs" aria-hidden="true"></span>
       <button type="button" class="bar-ic rp" id="thIc" aria-label="다크 모드로 바꾸기"></button>
       <div class="thsw" id="thBox"><span class="lb-l" data-theme-set="light" aria-hidden="true">라이트</span><button type="button" class="thsw-b" id="thSw" role="switch" aria-checked="false" aria-label="다크 모드"><i class="kn" aria-hidden="true"></i></button><span class="lb-d" data-theme-set="dark" aria-hidden="true">다크</span></div>
@@ -195,7 +195,7 @@
       <!-- 🔒 #603 권한 — 사원마다 관리할 페이지 · 온보딩북에서 볼 파트 -->
       <div class="spage" data-page="perm" hidden>
         <div class="ph"><div class="k-row k-g8"><h1 class="k-h1">권한</h1><span class="lock"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>마스터 전용</span></div>
-          <p class="k-lead">사원을 고르고, 관리할 페이지와 온보딩북에서 볼 파트를 정해요.</p></div>
+          <p class="k-lead">권한을 부여하는 페이지예요.</p></div>
         <div id="pmBox"></div>
       </div>
       <!-- 🔒 #438 · #440 사원 명단 — 본사 직원 · 소속 파트 · 로그인 -->
@@ -304,8 +304,8 @@
         <div class="ntc-save" id="noticeRow" hidden><button type="button" class="tb rp" id="noticeUndo">되돌리기</button><button type="button" class="bb p rp" id="noticeSave"><span class="dt" aria-hidden="true"></span><span id="noticeSaveT">저장</span></button></div>
         <div class="k-stamp" id="noticeStamp" hidden></div></div></section>
 <section class="pgcard" id="updBox" data-page="update" hidden><div class="pgcard-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span><span class="tt">사이트 업데이트</span><span class="sm" id="updSum"></span></div><div class="k-acc-b pg-b">
-        <p class="k-p">Claude가 고친 파일을 컴퓨터의 <b>sdp_edu</b> 폴더에서 읽어, 바뀐 것만 한&nbsp;번에 올려요. 강의 목록은 건드리지 않아요.</p>
-        <button type="button" class="k-btn sm rp" id="updRun">지금 업데이트</button>
+        <p class="k-p"><b>sdp_edu</b> 폴더에서 수정된 파일만 업데이트해요. 강의&nbsp;목록은 바뀌지 않아요.</p>
+        <div class="upd-bt"><button type="button" class="k-btn sm rp" id="updRun">지금 업데이트</button><button type="button" class="k-btn k-btn2 sm rp" id="nxRun">미리보기 올리기</button></div>
         <div class="k-kv" id="updFolder"></div>
         <input type="file" class="pick" id="updPick" webkitdirectory directory multiple tabindex="-1" aria-hidden="true">
         <ul class="upd-log" id="updLog"></ul>
@@ -333,7 +333,7 @@
         <div class="gate-open" id="gateOpen" hidden><a class="k-btn k-btn3 sm k-grow rp" id="gateSheet" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M4 9h16M4 14.5h16M10 9v11.5"/></svg>구글 시트 열기<span class="ext" aria-hidden="true">↗</span></a><a class="k-btn k-btn3 sm k-grow rp" id="gateScript" href="https://script.google.com/u/0/home/projects/1gq8_W7tE25FrOxcws0xbun4pj72lIY3eJywh-XkulrjDFzvSQvLKtbuc/edit" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 8L4.5 12l4 4M15.5 8l4 4-4 4M13.5 5.5l-3 13"/></svg>Apps Script 열기<span class="ext" aria-hidden="true">↗</span></a></div>
         <p class="k-note gate-hint" id="gateHint" hidden>웹 앱 주소를 넣고 [연결]을 누르면 시트 · Apps Script 바로가기가 여기 생겨요.</p>
         <div class="k-fld"><label class="k-lab sm" for="gateUrl">웹 앱 주소</label><div class="k-row k-g8"><input id="gateUrl" class="k-in h48 f14 k-grow" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"><button type="button" class="k-btn k-btn2 sm h48 rp" id="gateConnect">연결</button></div></div>
-        <p class="k-note">코드를 고칠 땐 '배포 관리 → 편집 → 새 버전'으로 하면 주소가 그대로예요. 새 배포를 만들면 주소가 바뀌니 여기서 다시 연결해 주세요.</p>
+        <p class="k-note">코드를 고칠 땐 '배포 관리 → 편집 → 새 버전'으로 하면 주소가 유지돼요. 새 배포를 만들면 주소가 바뀌니 여기서 다시 연결해 주세요.</p>
         <div class="k-msg" id="gateMsg" role="status" hidden></div>
         <div class="k-stamp" id="gateStamp" hidden></div>
         <div class="k-msg wa" id="gateOld" hidden></div></div></section>
@@ -394,7 +394,7 @@
 <div class="dimm" id="modal" hidden><div class="modal" id="modalBox" role="alertdialog" aria-modal="true" aria-labelledby="modalT"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/common.js?v=20261230d"></script>
-<script src="assets/admin.js?v=20261230d"></script>
+<script src="assets/common.js?v=20261231c"></script>
+<script src="assets/admin.js?v=20261231c"></script>
 </body>
 </html>

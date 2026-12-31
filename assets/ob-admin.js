@@ -682,11 +682,11 @@
   function verOf(o) { var v = { ver: o.ver || 1, at: o.edited || o.updated || "", by: o.editedBy || "" }; if (o.eds && o.eds.length > 1) v.eds = o.eds.slice(); if (o.savedBy) v.sb = o.savedBy; if (o.savedSa) v.ss = o.savedSa; if (o.editedSa) v.sa = o.editedSa; if (o.editedRk) v.rk = o.editedRk; ["title", "desc", "owner", "rank", "tel", "owners", "pages", "cover"].forEach(function (k) { if (o[k] !== undefined) v[k] = clone(o[k]); }); if (o.revFrom) v.revFrom = o.revFrom; return v; }
   function remoteDoc(id) { return R ? R.docs.filter(function (z) { return z.id === id; })[0] || null : null; }
   /* 목록 바꿈(업무 이름 · 순서 · 세부 업무 옮기기 · 지우기 · 공개 스위치) — 그때그때 */
-  function pushShape(msg) { return push(null, "온보딩북: " + (msg || "목록 바꿈")).then(function () { return true; }, function (e) { H.toast(e && e.message === "notoken" ? "저장소에 연결되지 않아 자료실에 반영하지 못했어요" : e && e.busy ? "다른 업로드와 겹침 · 잠시 뒤 다시 시도" : "자료실에 반영하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요"); return false; }); }   /* #580 D ① 8번 모두 겹쳐서 못 올린 것은 인터넷 글 대신 */
+  function pushShape(msg) { return push(null, "온보딩북: " + (msg || "목록 바꿈")).then(function () { return true; }, function (e) { H.toast(e && e.message === "notoken" ? "사이트 연결이 끊겨서 자료실에 반영하지 못했어요" : e && e.busy ? "다른 업로드와 겹침 · 잠시 후 다시 시도" : "자료실에 반영하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요"); return false; }); }   /* #580 D ① 8번 모두 겹쳐서 못 올린 것은 인터넷 글 대신 */
   /* #349 ② 한 번이라도 저장한 세부 업무는 목록에서 이름만 바꿔도 자료실 이름이 바로 바뀜 */
   function pushTitle(x) { return push(function (r) { var o = r.docs.filter(function (z) { return z.id === x.id; })[0]; if (o) { o.title = x.title; o.edited = x.edited; o.editedBy = x.editedBy; if (x.editedSa) o.editedSa = x.editedSa; if (x.editedRk) o.editedRk = x.editedRk; } }, "온보딩북: 이름 — " + (x.title || "")).then(function () { return true; }, function () { H.toast("자료실 이름을 바꾸지 못했어요. [업로드]를 눌러 주세요"); return false; }); }
   function setOff(x, off) { if (x.team && (!canTeam(x.team) || roTeam(x.team))) { H.toast("이 파트 업무는 보기만 할 수 있어요"); return Promise.resolve(false); } x.off = !!off; logAdd(x, off ? "off" : "on"); if (!isLive(x)) { stash(); return Promise.resolve(true); }
-    return push(function (r) { var o = r.docs.filter(function (z) { return z.id === x.id; })[0]; if (o) { o.log = logMerge(o.log, x.log); x.log = o.log; } }, "온보딩북: " + (off ? "비공개 — " : "공개 — ") + (x.title || "")).then(function () { return true; }, function (e) { H.toast(e && e.message === "notoken" ? "저장소에 연결되지 않아 자료실에 반영하지 못했어요" : e && e.busy ? "다른 업로드와 겹침 · 잠시 뒤 다시 시도" : "자료실에 반영하지 못했어요. 인터넷 연결을 확인해 주세요"); return false; }); }
+    return push(function (r) { var o = r.docs.filter(function (z) { return z.id === x.id; })[0]; if (o) { o.log = logMerge(o.log, x.log); x.log = o.log; } }, "온보딩북: " + (off ? "비공개 — " : "공개 — ") + (x.title || "")).then(function () { return true; }, function (e) { H.toast(e && e.message === "notoken" ? "사이트 연결이 끊겨서 자료실에 반영하지 못했어요" : e && e.busy ? "다른 업로드와 겹침 · 잠시 후 다시 시도" : "자료실에 반영하지 못했어요. 인터넷 연결을 확인해 주세요"); return false; }); }
   function forget(x) { GONE[x.id] = 1; }
   function revert(x) {   /* [저장 안 함] — 마지막으로 저장한 내용으로(저장한 적 없으면 없앰) */
     var o = R && R.docs.filter(function (z) { return z.id === x.id; })[0];
@@ -751,7 +751,7 @@
     bk.m.forEach(function (x) { delete GONE[x.id]; if (!docOf(x.id)) M.docs.push(x); if (x.id in bk.base) BASE[x.id] = bk.base[x.id]; if (x.id in bk.basev) BASEV[x.id] = bk.basev[x.id]; });
     bk.nos.forEach(function (o) { var x = docOf(o[0]); if (x) { x.gid = o[1]; x.no = o[2]; par(x, o[3]); } });
     if (!bk.r.length) return stash().then(function () { return true; });
-    return push(function (r) { bk.r.forEach(function (o) { if (!r.docs.some(function (z) { return z.id === o.id; })) r.docs.push(clone(o)); }); }, "온보딩북: 지운 세부 업무 되돌리기 — " + (bk.m[0].title || "")).then(function () { return true; }, function (e) { H.toast(e && e.busy ? "다른 업로드와 겹침 · 잠시 뒤 다시 시도" : "되돌리지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요"); return false; });
+    return push(function (r) { bk.r.forEach(function (o) { if (!r.docs.some(function (z) { return z.id === o.id; })) r.docs.push(clone(o)); }); }, "온보딩북: 지운 세부 업무 되돌리기 — " + (bk.m[0].title || "")).then(function () { return true; }, function (e) { H.toast(e && e.busy ? "다른 업로드와 겹침 · 잠시 후 다시 시도" : "되돌리지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요"); return false; });
   }
 
   /* ---------- #320 담당자 목록(사무실 배치도 · 창구에서 받아 이 창에서만 씀) ---------- */
@@ -1303,7 +1303,7 @@
       (isRev ? rvBarHtml() + '<div class="rq-wrap rv-wrap">' + rvHtml() + '</div>' : isReq ? rqBarHtml() + '<div class="rq-wrap' + (rqPfHtml() ? ' pf' : '') + '">' + reqHtml() + '</div>' : '') +
       (srch ? '<div class="oa-tools">' + srch + flt + '<span class="oa-fold"' + (ST.none && !ST.mineOnly ? ' hidden' : '') + '><button type="button" class="oa-fb" data-oa="foldall">' + svg('<path d="M6 15l6-6 6 6"/>', 15, 2.6) + '<span class="fx">모두 접기</span></button><button type="button" class="oa-fb" data-oa="openall">' + svg('<path d="M6 9l6 6 6-6"/>', 15, 2.6) + '<span class="fx">모두 펴기</span></button></span></div>' : '') +
       (isReq ? '' : '<div class="oa-teams">' + body + '</div>') +
-      (ST.ro && !isReq ? '<p class="oa-note">' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', 16, 2.3) + '<span>저장소에 연결되지 않아 보기만 할 수 있어요. 설정에서 연결을 확인해 주세요.</span></p>' : '') + '</div>');   /* 한글을 치는 중이면 검색칸은 그대로 */
+      (ST.ro && !isReq ? '<p class="oa-note">' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', 16, 2.3) + '<span>사이트 연결이 끊겨서 보기만 할 수 있어요. 설정에서 연결을 확인해 주세요.</span></p>' : '') + '</div>');   /* 한글을 치는 중이면 검색칸은 그대로 */
     if (ST.nw) nwWire();
     tabInd(); if (isReq) { rqThumbs(); if (focusR && !imeK) { var rqi = d.getElementById(isRev ? "rvQ" : "rqQ"); if (rqi) { rqi.focus(); try { rqi.setSelectionRange(selR, selR); } catch (e) {} } } }
     ttlFit(); if (d.fonts && d.fonts.ready && !ST.fontFit) { ST.fontFit = 1; d.fonts.ready.then(function () { ttlFit(); }); }   /* 글꼴이 늦게 오면 다시 잼 */
@@ -2230,7 +2230,7 @@
      카드 · 창 · 쓰는 칸 · 사진 · 움직임은 업무요청 것(rq…)을 같이 씀. 창 안 버튼 = data-rv */
   var RV = { d: null, P: null, err: "", q: "", col: "todo", view: "", cmp: null, w: null, who: "", at: 0, sk: false, jump: null };
   var RV_ST = { draft: "작성 중", req: "개발 요청", ask: "질문", hold: "보류", done: "반영됨", ok: "확인 완료" }, RV_COL = { ask: 0, done: 0, draft: 0, req: 1, hold: 1, ok: 2 }, RV_ORD = { ask: 0, done: 1, draft: 2, req: 0, hold: 1, ok: 0 }, RV_CK = ["todo", "dev", "end"];
-  var RV_NK = { add: "추가", ans: "답", re: "보완요청", dev: "개발팀 답" }, RV_PH = { add: "추가할 내용", ans: "답할 내용", re: "다시 고칠 내용", done: "무엇을 바꿨는지", ask: "물어볼 내용", hold: "기다리는 까닭" };
+  var RV_NK = { add: "추가", ans: "답", re: "보완요청", dev: "개발팀 답" }, RV_PH = { add: "추가할 내용", ans: "답할 내용", re: "다시 고칠 내용", done: "무엇을 바꿨는지", ask: "물어볼 내용", hold: "보류 사유" };
   var RV_LK = '<path d="M10 13.5a4.5 4.5 0 0 0 6.4.3l2.8-2.8a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10.5a4.5 4.5 0 0 0-6.4-.3l-2.8 2.8a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/>', RV_AR = '<path d="M5 12h13M12.5 6.5L18 12l-5.5 5.5"/>', RV_BX = '<rect x="5" y="4.5" width="14" height="16" rx="3"/><path d="M9 4.5h6M9 12.5l2.2 2.2L15.2 10.6"/>', RV_DN = '<path d="M6 9l6 6 6-6"/>';
   function rvCan() { return !!(H && (H.who() || {}).rev); }   /* 검수 탭을 보는 사람(창구 로그인 답 — 글은 창구가 요청마다 다시 확인) */
   function rvOn() { return ST.tab === "rev" && !!V && !V.hidden && canDraw(); }
@@ -2489,7 +2489,7 @@
     sh.innerHTML = '<button type="button" class="rv-q" data-rv="guide" aria-label="가이드 다시 보기" title="이 창 가이드를 다시 봐요"><i>?</i></button><button type="button" class="rq-x" data-rv="wclose" aria-label="닫기">' + svg(IC.x, 18, 2.4) + '</button><div class="rv-2"><div class="rv-l">' +
       '<div class="rq-sh"><span class="rq-hh" id="rvWT">' + (x ? "개발 요청 수정" : "개발 요청") + '</span>' + (q ? '' : '<span class="rv-self">직접 추가</span>') + '</div>' +
       '<input class="rq-ti" id="rvT" maxlength="' + ((RV.d && RV.d.max && RV.d.max.t) || 60) + '" aria-label="제목" placeholder="제목" autocomplete="off" value="' + esc(x ? x.title : "") + '">' + Q.fold + edHtml("고칠 내용", "내용") +
-      '<div class="rq-shf"><span class="rq-hint">' + (keep ? (x.st === "req" ? "개발팀은 고친 글로 읽어요." : "저장해도 상태는 그대로예요.") : "개발 요청을 누르면 개발팀이 읽어요.") + '</span><span class="sp"></span><button type="button" class="ob-btn ob-b2" data-rv="wclose">취소</button>' + (keep ? '<button type="button" class="ob-btn ob-b1" data-rv="wsave" disabled>저장</button>' : '<button type="button" class="ob-btn ob-b2" data-rv="wsave" disabled>임시 저장</button><button type="button" class="ob-btn ob-b1" data-rv="wgo" disabled>개발 요청</button>') + '</div><p class="rq-er r" role="alert"></p></div>' + Q.side + '</div>';
+      '<div class="rq-shf"><span class="rq-hint">' + (keep ? (x.st === "req" ? "개발팀은 고친 글로 읽어요." : "저장해도 상태는 유지돼요.") : "개발 요청을 누르면 개발팀이 읽어요.") + '</span><span class="sp"></span><button type="button" class="ob-btn ob-b2" data-rv="wclose">취소</button>' + (keep ? '<button type="button" class="ob-btn ob-b1" data-rv="wsave" disabled>저장</button>' : '<button type="button" class="ob-btn ob-b2" data-rv="wsave" disabled>임시 저장</button><button type="button" class="ob-btn ob-b1" data-rv="wgo" disabled>개발 요청</button>') + '</div><p class="rq-er r" role="alert"></p></div>' + Q.side + '</div>';
     var vs = rvVS(), swap = !!(vs && !vs.hidden); if (swap) sh.hidden = true;
     o.appendChild(sh); sh._rev = 1;
     var W = RV.w = { id: id || "", req: q && !x ? q.id : "", el: sh, busy: false, keep: keep, t0: x ? x.title : "", b0: "", sig: x ? x.sig : "" }, ed = sh.querySelector(".rq-ed"), ti = sh.querySelector(".rq-ti");
@@ -2682,20 +2682,20 @@
     } else if (ctx === "view") {
       var x = rvItem(RV.view), st = x ? x.st : "", vq = function (sel) { return function () { var sh = rvVS(); return sh ? gtVis(sh.querySelector(sel)) : null; }; };
       var lastBox = function (t) { return function () { var sh = rvVS(); if (!sh) return null; var a = sh.querySelectorAll('.rq-shb > .rv-bk.dev[data-t="' + t + '"]'); return a.length ? gtVis(a[a.length - 1]) : null; }; };
-      add("rvvst", function () { return vq(".rv-l > .rq-sh .rv-sb > button")() || vq(".rv-l > .rq-sh .rv-st")(); }, "bottom", "상태", "이 글이 어디까지 왔는지 보여요." + (g76() ? "\n누르면 상태를 바꿀 수 있어요." : ""));
+      add("rvvst", function () { return vq(".rv-l > .rq-sh .rv-sb > button")() || vq(".rv-l > .rq-sh .rv-st")(); }, "bottom", "상태", "진행 상태를 확인할 수 있어요." + (g76() ? "\n누르면 상태를 바꿀 수 있어요." : ""));
       add("revreq", function () { var sh = rvVS(); return sh ? gtVis(sh.querySelector(".rv-r")) || gtVis(sh.querySelector(".rv-fold .rv-fh")) : null; }, "left", "요청 글", "업무요청 페이지에서 넘어온 글이에요.\n옆에 두고 볼 수 있어요.");
       add("rvvlog", function () { var sh = rvVS(); return sh ? gtBox(Array.prototype.slice.call(sh.querySelectorAll(".rq-shb > .rv-ln, .rq-shb > .rv-bk")), 0, sh) : null; }, "right", "기록", "개발 요청, 개발팀 답, 추가한 글이\n차례로 쌓여요.");
       add("rvvedit", function () { var sh = rvVS(); return sh && g76() ? gtBox([sh.querySelector('.rq-shf [data-rv="edit"]'), sh.querySelector('.rq-shf [data-rv="del"]')], 0, sh) : null; }, "top", "수정 · 삭제", "누가 쓴 글이든\n언제든 고치거나 지울 수 있어요.");   /* #601 ⑤ */
       if (st === "draft") add("rvsdraft", vq('.rq-shf [data-rv="go"]'), "top", "개발 요청", "눌러야 개발팀이 읽어요.\n안 누르면 작성 중으로 남아요.");
       else if (st === "req") add("rvsreq", vq('.rq-shf [data-rv="add"]'), "top", "추가", "더 시킬 것이 생기면 남겨 주세요.\n개발팀은 영업일 오전 9시에 읽어요.");
-      else if (st === "ask") { add("rvsaskbox", lastBox("ask"), "right", "질문", "개발팀이 고치다가\n물어본 내용이에요."); add("rvsaskbtn", vq('.rq-shf [data-rv="ans"]'), "top", "답하기", "답을 남기면\n개발팀이 다시 읽어요."); }
-      else if (st === "hold") add("rvshold", lastBox("hold"), "right", "보류", "까닭이 있어 기다리는 글이에요.\n더 알릴 것은 [추가]로 남겨 주세요.");
+      else if (st === "ask") { add("rvsaskbox", lastBox("ask"), "right", "질문", "개발팀이 질문한 내용이에요.\n확인하고 답변해 주세요."); add("rvsaskbtn", vq('.rq-shf [data-rv="ans"]'), "top", "답하기", "답을 남기면\n개발팀이 다시 읽어요."); }
+      else if (st === "hold") add("rvshold", lastBox("hold"), "right", "보류", "보류된 글이에요.\n보류 사유를 확인해 주세요.");
       else if (st === "done") { add("rvsdonebox", lastBox("done"), "right", "반영됨", "개발팀이 고친 내용이에요.\n사이트에서 직접 확인해 주세요."); add("rvsdoneok", vq('.rq-shf [data-rv="ok"]'), "top", "확인 완료", "잘 고쳐졌으면 눌러 주세요.\n글이 완료로 가요."); add("rvsdonere", vq('.rq-shf [data-rv="re"]'), "top", "보완요청", "덜 고쳐졌으면\n다시 고칠 내용을 남겨 주세요."); }
       else if (st === "ok") add("rvsok", vq('.rq-shf [data-rv="re"]'), "top", "보완요청", "완료된 글도 고칠 것이 생기면\n보완요청을 할 수 있어요.");
     } else if (ctx === "rqlist") {
       if (g76()) add("rqrvnum", num("req"), "bottom", "넘기지 않은 요청", nbN("req") ? "아직 개발로 넘기지 않은 요청이\n몇 건인지 보여요." : "개발로 넘기지 않은 요청이 있으면\n여기에 숫자가 보여요.");   /* #601 ⑤ 업무요청 3단계 */
       add("rqrvgo", function () { return Array.prototype.filter.call(V.querySelectorAll(".rq-cols:not(.rq-skel) .rq-c:not(.rqd)"), function (c) { return gtVis(c) && !c.querySelector(".rv-mk"); })[0] || null; }, "right", "개발로 넘기기", "글을 열고 [개발 요청]을 누르면\n개발로 넘어가요.");
-      add("rqrvmark", function () { return first(".rq-cols:not(.rq-skel) .rq-c .rv-mk"); }, "bottom", "개발 표시", "개발 요청을 한 글이에요.\n지금 상태가 같이 보여요.");
+      add("rqrvmark", function () { return first(".rq-cols:not(.rq-skel) .rq-c .rv-mk"); }, "bottom", "개발 표시", "개발 요청을 한 글이에요.\n진행 상태도 확인할 수 있어요.");
     }
     return S;
   }
@@ -2790,7 +2790,7 @@
   function edLoad() {
     if (w.OBEdit) return Promise.resolve();
     return EDL || (EDL = new Promise(function (ok, no) {
-      ["assets/onboard.css?v=20261230d", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
+      ["assets/onboard.css?v=20261231c", "assets/ob-edit.css?v=" + SELF_V].forEach(function (h) { if (!d.querySelector('link[href="' + h + '"]')) { var l = d.createElement("link"); l.rel = "stylesheet"; l.href = h; d.head.appendChild(l); } });
       var sc = d.createElement("script"); sc.src = "assets/ob-edit.js?v=" + SELF_V; sc.onload = ok; sc.onerror = function () { EDL = null; no(new Error("load")); }; d.head.appendChild(sc);
     }));
   }
@@ -3110,7 +3110,7 @@
   /* #371 저장 상태(맨 위 '사이트 반영') 설명 한 단계 */
   function saveStep() {
     return { el: function () { return vis(d.getElementById("svs")); }, side: "bottom", title: "업로드 상태 확인", text: "업로드하면 교육 자료실에 올라갔는지\n여기서 알려 줘요.",
-      lg: [["y", "올라가는 중이에요. 1~2분 걸려요."], ["g", "올라갔어요. 이제 RC도 볼 수 있어요."], ["r", "실패했어요. 쓴 내용은 그대로 있어요.\n소희수 프로에게 알려 주세요."]] };
+      lg: [["y", "올라가는 중이에요. 1~2분 걸려요."], ["g", "올라갔어요. 이제 RC도 볼 수 있어요."], ["r", "실패했어요. 쓴 내용은 유지돼요.\n소희수 프로에게 문의해 주세요."]] };
   }
   var AGAIN = null;
   w.OBTour = { remote: function (m, saver) { REMOTE = m || {}; SAVER = saver || null; }, start: start, seen: seen, seenAny: seenAny, stop: function () { stop(true); }, isOn: function () { return !!CUR; },
